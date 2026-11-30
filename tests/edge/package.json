@@ -20,6 +20,6 @@
     "esbuild": "^0.28.2",
     "hono": "^4.13.19",
     "miniflare": "4.20260730.0",
-    "typescript": "^5.9.3"
+    "typescript": "^7.0.2"
   }
 }
