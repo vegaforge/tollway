@@ -23,7 +23,7 @@
     "@vegaforge/tollway-server": "workspace:*",
     "express": "^5.3.0",
     "fastify": "^5.12.8",
-    "hono": "^4.13.19",
+    "hono": "^4.13.23",
     "ioredis-mock": "^8.13.1",
     "tsx": "^4.23.15",
     "typescript": "^5.9.3",

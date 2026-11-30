@@ -16,7 +16,7 @@
     "@vegaforge/tollway-adapter-next": "workspace:*",
     "@vegaforge/tollway-core": "workspace:*",
     "@vegaforge/tollway-server": "workspace:*",
-    "@x402/stellar": "^2.31.0",
+    "@x402/stellar": "^2.32.0",
     "ioredis": "^5.11.1",
     "next": "^16.4.6",
     "react": "^19.3.1",
