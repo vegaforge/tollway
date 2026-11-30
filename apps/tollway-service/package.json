@@ -14,7 +14,7 @@
   "dependencies": {
     "@hono/node-server": "^2.1.11",
     "@vegaforge/tollway-core": "workspace:*",
-    "hono": "^4.8.5",
+    "hono": "^4.13.23",
     "zod": "^4.6.7"
   },
   "devDependencies": {
