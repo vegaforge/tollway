@@ -45,7 +45,7 @@
     "zod": "^4.0.0"
   },
   "devDependencies": {
-    "@types/node": "^22.20.5",
+    "@types/node": "^26.6.11",
     "@vegaforge/tollway-client": "workspace:*",
     "ai": "7.0.165",
     "tsup": "^9.0.0",
