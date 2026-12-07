@@ -16,12 +16,12 @@
     "@vegaforge/tollway-ai-sdk": "workspace:*",
     "@vegaforge/tollway-client": "workspace:*",
     "@vegaforge/tollway-core": "workspace:*",
-    "ai": "7.0.165",
+    "ai": "7.1.0",
     "zod": "^4.6.7"
   },
   "devDependencies": {
     "@types/node": "^22.20.5",
-    "@x402/core": "^2.31.0",
+    "@x402/core": "^2.33.0",
     "tsx": "^4.23.15",
     "typescript": "^5.9.3",
     "vitest": "^4.1.12"

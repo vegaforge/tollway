@@ -40,7 +40,7 @@
   "dependencies": {
     "@vegaforge/tollway-core": "workspace:*",
     "@vegaforge/tollway-server": "workspace:*",
-    "@x402/core": "^2.31.0"
+    "@x402/core": "^2.33.0"
   },
   "devDependencies": {
     "@modelcontextprotocol/sdk": "^1.32.2",

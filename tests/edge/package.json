@@ -18,7 +18,7 @@
     "@vegaforge/tollway-core": "workspace:*",
     "@vegaforge/tollway-server": "workspace:*",
     "esbuild": "^0.28.2",
-    "hono": "^4.13.19",
+    "hono": "^4.13.23",
     "miniflare": "4.20260730.0",
     "typescript": "^5.9.3"
   }
