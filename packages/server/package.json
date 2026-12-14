@@ -64,7 +64,7 @@
     "fast-check": "^4.10.3",
     "ioredis-mock": "^8.13.1",
     "tsup": "^9.0.0",
-    "typescript": "^5.9.3",
+    "typescript": "^7.0.2",
     "vitest": "^4.1.12"
   },
   "publishConfig": {
