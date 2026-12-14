@@ -21,7 +21,7 @@
   },
   "devDependencies": {
     "@types/node": "^22.20.5",
-    "@x402/core": "^2.34.0",
+    "@x402/core": "^2.31.0",
     "tsx": "^4.23.15",
     "typescript": "^5.9.3",
     "vitest": "^4.1.12"

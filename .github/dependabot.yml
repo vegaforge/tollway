@@ -48,6 +48,15 @@ updates:
       - dependency-name: "typescript"
         update-types:
           - version-update:semver-major
+      # @x402/* 2.32 and later need @stellar/stellar-sdk 17, and mppx 0.9 and
+      # later hang the package-consumer check. The upgrade is tracked in #501;
+      # remove both entries in that PR.
+      - dependency-name: "@x402/*"
+        versions:
+          - ">=2.32.0"
+      - dependency-name: "mppx"
+        versions:
+          - ">=0.9.0"
       # The engines field supports Node 22 and later, so the Node types must
       # describe Node 22. Newer majors would let code use APIs Node 22 lacks.
       # Raise this together with engines.node.

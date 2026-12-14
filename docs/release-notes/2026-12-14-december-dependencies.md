@@ -14,9 +14,13 @@ pull requests that cannot pass on their own.
 
 ## Dependency updates
 
-- The production group (Dependabot #495): `@x402/*` 2.34, `next` 16.5.1, `ai`
-  7.1.4, `mppx` 0.22.11, `@hono/node-server` 2.1.11, `jose` 6.3.1, fumadocs
-  16.20.4 and `ioredis` 6.1.1.
+- The production group (Dependabot #495): `next` 16.5.1, `ai` 7.1.4,
+  `@hono/node-server` 2.1.11, `jose` 6.3.1, fumadocs 16.20.4 and `ioredis`
+  6.1.1. Two updates from that group are held back (#501): `@x402/*` 2.34
+  depends on `@stellar/stellar-sdk` 17, whose XDR objects the gate's local
+  validation does not accept from Tollway's stellar-sdk 16, so every x402
+  payment on a local network was rejected; and `mppx` 0.22 makes `npm install`
+  hang in the package-consumer check.
 - The development group (Dependabot #389): api-extractor, knip, lefthook,
   turbo, fast-check, Playwright, axe, `@types/react` and jsdom.
 - `actions/setup-node` 7.2.0 and `github/codeql-action` 4.39.6. CodeQL's
@@ -50,7 +54,8 @@ behaves as before.
 ## Dependabot
 
 - CodeQL action updates arrive as one grouped pull request.
-- Majors that need deliberate work are held: Vitest 5, whose rewritten
+- Updates that need deliberate work are held: `@x402/*` above 2.31 and
+  `mppx` above 0.8 (#501), Vitest 5, whose rewritten
   benchmark API breaks the benchmark and mutation workflows (#496),
   TypeScript 7 (#497), and `@types/node` majors beyond the Node 22 that
   `engines.node` supports.

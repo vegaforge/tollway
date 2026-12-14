@@ -154,11 +154,11 @@ importers:
         specifier: workspace:*
         version: link:../../packages/server
       '@x402/core':
-        specifier: ^2.34.0
-        version: 2.34.0
+        specifier: ^2.31.0
+        version: 2.31.0
       '@x402/stellar':
-        specifier: ^2.34.0
-        version: 2.34.0
+        specifier: ^2.31.0
+        version: 2.31.0
       express:
         specifier: ^5.3.0
         version: 5.3.0
@@ -219,8 +219,8 @@ importers:
         specifier: workspace:*
         version: link:../../packages/theme
       '@x402/core':
-        specifier: ^2.34.0
-        version: 2.34.0
+        specifier: ^2.31.0
+        version: 2.31.0
       fumadocs-core:
         specifier: ^16.20.4
         version: 16.20.5(@mdx-js/mdx@3.1.1)(@types/estree-jsx@1.0.5)(@types/hast@3.0.5)(@types/mdast@4.0.4)(@types/react@19.3.3)(lucide-react@1.76.0(@types/react@19.3.3)(react@19.3.1))(next@16.5.1(@playwright/test@1.66.0)(@types/node@22.20.5)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(zod@4.6.7)
@@ -320,8 +320,8 @@ importers:
         specifier: ^22.20.5
         version: 22.20.5
       '@x402/core':
-        specifier: ^2.34.0
-        version: 2.34.0
+        specifier: ^2.31.0
+        version: 2.31.0
       tsx:
         specifier: ^4.23.15
         version: 4.23.15
@@ -344,8 +344,8 @@ importers:
         specifier: workspace:*
         version: link:../../packages/server
       '@x402/stellar':
-        specifier: ^2.34.0
-        version: 2.34.0
+        specifier: ^2.31.0
+        version: 2.31.0
       express:
         specifier: ^5.3.0
         version: 5.3.0
@@ -381,8 +381,8 @@ importers:
         specifier: workspace:*
         version: link:../../packages/server
       '@x402/stellar':
-        specifier: ^2.34.0
-        version: 2.34.0
+        specifier: ^2.31.0
+        version: 2.31.0
       express:
         specifier: ^5.3.0
         version: 5.3.0
@@ -418,8 +418,8 @@ importers:
         specifier: workspace:*
         version: link:../../packages/server
       '@x402/stellar':
-        specifier: ^2.34.0
-        version: 2.34.0
+        specifier: ^2.31.0
+        version: 2.31.0
       express:
         specifier: ^5.3.0
         version: 5.3.0
@@ -455,11 +455,11 @@ importers:
         specifier: workspace:*
         version: link:../../packages/server
       '@x402/stellar':
-        specifier: ^2.34.0
-        version: 2.34.0
+        specifier: ^2.31.0
+        version: 2.31.0
       ioredis:
         specifier: ^6.1.1
-        version: 6.1.1
+        version: 6.2.0
       next:
         specifier: ^16.5.1
         version: 16.5.1(@babel/core@7.29.13)(@playwright/test@1.66.0)(@types/node@22.20.5)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -526,11 +526,11 @@ importers:
         specifier: workspace:*
         version: link:../../packages/server
       '@x402/stellar':
-        specifier: ^2.34.0
-        version: 2.34.0
+        specifier: ^2.31.0
+        version: 2.31.0
       ioredis:
         specifier: ^6.1.1
-        version: 6.1.1
+        version: 6.2.0
       zod:
         specifier: ^4.6.7
         version: 4.6.7
@@ -558,8 +558,8 @@ importers:
         specifier: workspace:*
         version: link:../core
       '@x402/core':
-        specifier: ^2.34.0
-        version: 2.34.0
+        specifier: ^2.31.0
+        version: 2.31.0
       express:
         specifier: ^5.3.0
         version: 5.3.0
@@ -683,7 +683,7 @@ importers:
         version: 5.0.6
       '@types/ioredis-mock':
         specifier: ^8.2.8
-        version: 8.2.8(ioredis@6.1.1)
+        version: 8.2.8(ioredis@6.2.0)
       '@types/node':
         specifier: ^22.20.5
         version: 22.20.5
@@ -716,7 +716,7 @@ importers:
         version: 4.13.19
       ioredis-mock:
         specifier: ^8.13.1
-        version: 8.13.1(@types/ioredis-mock@8.2.8(ioredis@6.1.1))(ioredis@6.1.1)
+        version: 8.13.1(@types/ioredis-mock@8.2.8(ioredis@6.2.0))(ioredis@6.2.0)
       tsx:
         specifier: ^4.23.15
         version: 4.23.15
@@ -734,7 +734,7 @@ importers:
     dependencies:
       '@stellar/mpp':
         specifier: 0.7.1
-        version: 0.7.1(@stellar/stellar-sdk@16.4.1)(mppx@0.22.11)
+        version: 0.7.1(@stellar/stellar-sdk@16.4.1)(mppx@0.8.19)
       '@stellar/stellar-sdk':
         specifier: 16.4.1
         version: 16.4.1
@@ -742,8 +742,8 @@ importers:
         specifier: workspace:*
         version: link:../core
       mppx:
-        specifier: 0.22.11
-        version: 0.22.11(@modelcontextprotocol/sdk@1.32.2(zod@4.6.7))(@x402/core@2.34.0)(express@5.3.0)(hono@4.13.19)(next@16.5.1(@playwright/test@1.66.0)(@types/node@22.20.5)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(typescript@5.9.3)(viem@2.58.1)
+        specifier: 0.8.19
+        version: 0.8.19(@modelcontextprotocol/sdk@1.32.2(zod@4.6.7))(express@5.3.0)(hono@4.13.19)(typescript@5.9.3)(viem@2.58.1)
     devDependencies:
       '@types/node':
         specifier: ^22.20.5
@@ -770,8 +770,8 @@ importers:
         specifier: workspace:*
         version: link:../core
       '@x402/core':
-        specifier: ^2.34.0
-        version: 2.34.0
+        specifier: ^2.31.0
+        version: 2.31.0
       zod:
         specifier: ^4.6.7
         version: 4.6.7
@@ -796,7 +796,7 @@ importers:
     dependencies:
       '@stellar/mpp':
         specifier: 0.7.1
-        version: 0.7.1(@stellar/stellar-sdk@16.4.1)(mppx@0.22.11)
+        version: 0.7.1(@stellar/stellar-sdk@16.4.1)(mppx@0.8.19)
       '@stellar/stellar-sdk':
         specifier: 16.4.1
         version: 16.4.1
@@ -804,14 +804,14 @@ importers:
         specifier: workspace:*
         version: link:../core
       '@x402/core':
-        specifier: ^2.34.0
-        version: 2.34.0
+        specifier: ^2.31.0
+        version: 2.31.0
       '@x402/stellar':
-        specifier: ^2.34.0
-        version: 2.34.0
+        specifier: ^2.31.0
+        version: 2.31.0
       mppx:
-        specifier: 0.22.11
-        version: 0.22.11(@modelcontextprotocol/sdk@1.32.2(zod@4.6.7))(@x402/core@2.34.0)(express@5.3.0)(hono@4.13.19)(next@16.5.1(@playwright/test@1.66.0)(@types/node@22.20.5)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(typescript@5.9.3)(viem@2.58.1)
+        specifier: 0.8.19
+        version: 0.8.19(@modelcontextprotocol/sdk@1.32.2(zod@4.6.7))(express@5.3.0)(hono@4.13.19)(typescript@5.9.3)(viem@2.58.1)
       zod:
         specifier: ^4.6.7
         version: 4.6.7
@@ -838,8 +838,8 @@ importers:
   packages/core:
     dependencies:
       '@x402/core':
-        specifier: ^2.34.0
-        version: 2.34.0
+        specifier: ^2.31.0
+        version: 2.31.0
       zod:
         specifier: ^4.6.7
         version: 4.6.7
@@ -890,8 +890,8 @@ importers:
         specifier: workspace:*
         version: link:../server
       '@x402/core':
-        specifier: ^2.34.0
-        version: 2.34.0
+        specifier: ^2.31.0
+        version: 2.31.0
     devDependencies:
       '@modelcontextprotocol/sdk':
         specifier: ^1.32.2
@@ -938,7 +938,7 @@ importers:
     dependencies:
       '@stellar/mpp':
         specifier: 0.7.1
-        version: 0.7.1(@stellar/stellar-sdk@16.4.1)(mppx@0.22.11)
+        version: 0.7.1(@stellar/stellar-sdk@16.4.1)(mppx@0.8.19)
       '@stellar/stellar-sdk':
         specifier: 16.4.1
         version: 16.4.1
@@ -946,8 +946,8 @@ importers:
         specifier: workspace:*
         version: link:../core
       mppx:
-        specifier: 0.22.11
-        version: 0.22.11(@modelcontextprotocol/sdk@1.32.2(zod@4.6.7))(@x402/core@2.34.0)(express@5.3.0)(hono@4.13.19)(next@16.5.1(@playwright/test@1.66.0)(@types/node@22.20.5)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(typescript@5.9.3)(viem@2.58.1)
+        specifier: 0.8.19
+        version: 0.8.19(@modelcontextprotocol/sdk@1.32.2(zod@4.6.7))(express@5.3.0)(hono@4.13.19)(typescript@5.9.3)(viem@2.58.1)
       zod:
         specifier: ^4.6.7
         version: 4.6.7
@@ -972,7 +972,7 @@ importers:
     dependencies:
       '@stellar/mpp':
         specifier: 0.7.1
-        version: 0.7.1(@stellar/stellar-sdk@16.4.1)(mppx@0.22.11)
+        version: 0.7.1(@stellar/stellar-sdk@16.4.1)(mppx@0.8.19)
       '@stellar/stellar-sdk':
         specifier: 16.4.1
         version: 16.4.1
@@ -980,17 +980,17 @@ importers:
         specifier: workspace:*
         version: link:../core
       '@x402/core':
-        specifier: ^2.34.0
-        version: 2.34.0
+        specifier: ^2.31.0
+        version: 2.31.0
       '@x402/extensions':
-        specifier: ~2.34.0
-        version: 2.34.0(mppx@0.22.11)(typescript@5.9.3)
+        specifier: ~2.31.0
+        version: 2.31.0(mppx@0.8.19)(typescript@5.9.3)
       '@x402/stellar':
-        specifier: ^2.34.0
-        version: 2.34.0
+        specifier: ^2.31.0
+        version: 2.31.0
       mppx:
-        specifier: 0.22.11
-        version: 0.22.11(@modelcontextprotocol/sdk@1.32.2(zod@4.6.7))(@x402/core@2.34.0)(express@5.3.0)(hono@4.13.19)(next@16.5.1(@playwright/test@1.66.0)(@types/node@22.20.5)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(typescript@5.9.3)(viem@2.58.1)
+        specifier: 0.8.19
+        version: 0.8.19(@modelcontextprotocol/sdk@1.32.2(zod@4.6.7))(express@5.3.0)(hono@4.13.19)(typescript@5.9.3)(viem@2.58.1)
       zod:
         specifier: ^4.6.7
         version: 4.6.7
@@ -1003,7 +1003,7 @@ importers:
         version: 10.1.1(@stryker-mutator/core@10.1.1(@types/node@22.20.5))(vitest@4.1.12(@types/node@22.20.5)(jsdom@31.3.0(@noble/hashes@2.4.0))(vite@7.3.8(@types/node@22.20.5)(jiti@2.7.0)(lightningcss@1.33.0)(tsx@4.23.15)(yaml@2.9.1)))
       '@types/ioredis-mock':
         specifier: ^8.2.8
-        version: 8.2.8(ioredis@6.1.1)
+        version: 8.2.8(ioredis@6.2.0)
       '@types/node':
         specifier: ^22.20.5
         version: 22.20.5
@@ -1012,7 +1012,7 @@ importers:
         version: 4.11.0
       ioredis-mock:
         specifier: ^8.13.1
-        version: 8.13.1(@types/ioredis-mock@8.2.8(ioredis@6.1.1))(ioredis@6.1.1)
+        version: 8.13.1(@types/ioredis-mock@8.2.8(ioredis@6.2.0))(ioredis@6.2.0)
       tsup:
         specifier: ^9.0.0
         version: 9.0.0(@microsoft/api-extractor@7.61.0(@types/node@22.20.5))(jiti@2.7.0)(postcss@8.5.33)(tsx@4.23.15)(typescript@5.9.3)(yaml@2.9.1)
@@ -1128,7 +1128,7 @@ importers:
     devDependencies:
       '@stellar/mpp':
         specifier: 0.7.1
-        version: 0.7.1(@stellar/stellar-sdk@16.4.1)(mppx@0.22.11)
+        version: 0.7.1(@stellar/stellar-sdk@16.4.1)(mppx@0.8.19)
       '@stellar/stellar-sdk':
         specifier: ^16.4.1
         version: 16.4.1
@@ -1148,17 +1148,17 @@ importers:
         specifier: workspace:*
         version: link:../../packages/server
       '@x402/core':
-        specifier: ^2.34.0
-        version: 2.34.0
+        specifier: ^2.31.0
+        version: 2.31.0
       '@x402/stellar':
-        specifier: ^2.34.0
-        version: 2.34.0
+        specifier: ^2.31.0
+        version: 2.31.0
       express:
         specifier: ^5.3.0
         version: 5.3.0
       mppx:
-        specifier: 0.22.11
-        version: 0.22.11(@modelcontextprotocol/sdk@1.32.2(zod@4.6.7))(@x402/core@2.34.0)(express@5.3.0)(hono@4.13.19)(next@16.5.1(@playwright/test@1.66.0)(@types/node@22.20.5)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(typescript@5.9.3)(viem@2.58.1)
+        specifier: 0.8.19
+        version: 0.8.19(@modelcontextprotocol/sdk@1.32.2(zod@4.6.7))(express@5.3.0)(hono@4.13.19)(typescript@5.9.3)(viem@2.58.1)
       typescript:
         specifier: ^5.9.3
         version: 5.9.3
@@ -3627,10 +3627,6 @@ packages:
     resolution: {integrity: sha512-+NmNa7Tk5BI5XFdy/6xGTqAN4J9a9KgCrCGhj2uEUTCBhLkch0M+QbKzNH8zEnejWe0p8w+0q5hUVX6L3OzoVA==}
     engines: {node: '>=20.0.0', pnpm: '>=9.0.0'}
 
-  '@stellar/js-xdr@5.0.0':
-    resolution: {integrity: sha512-HBDNKnxr+ecdaEmbZ0mcKkirOF8tXXEbWSw34P3wT40Tn3g+u+cCH17xAWZymzscq8cojHB8340pR8QNVaD32w==}
-    engines: {node: '>=22.0.0', pnpm: '>=10.0.0'}
-
   '@stellar/mpp@0.7.1':
     resolution: {integrity: sha512-L0bwohQU4jKgm3yBFxvrhcYuroRITnUMGmr4N+aJY6q2GYY1bnhenFeTU5Bi0sxXP/5PIRA4ulRHPtqeZ8oTpA==}
     engines: {node: '>=22'}
@@ -3648,10 +3644,9 @@ packages:
     engines: {node: '>=22.0.0'}
     hasBin: true
 
-  '@stellar/stellar-sdk@17.5.0':
-    resolution: {integrity: sha512-jjxOLZOC/7EPK2ck8IRA5SpZzE4rqPeB7SwsPmzHwOw8rFDJY8v26ovMJTLcCXsbp9spvqqYkJrkGQSxTyhbWg==}
-    engines: {node: '>=22.12.0'}
-    hasBin: true
+  '@stripe/stripe-js@9.13.0':
+    resolution: {integrity: sha512-/0c72BUgzzVkVTlsw5uBn8x3waTdVJ/PZGfQ6jY1eu6K7olUPf4d9lgDPA9/0sIdsR8j7o3QIG8fOCO6ItcL7A==}
+    engines: {node: '>=12.16'}
 
   '@stryker-mutator/api@10.1.1':
     resolution: {integrity: sha512-3s/ECsrD1Tf1WEB7amBk0HxjN7zgkabKvmqnI2C831rTNszJ6o2HoV9PVxtElDEWxb2+t4iavK5x25G+DTUOUA==}
@@ -3888,9 +3883,6 @@ packages:
   '@types/jsesc@2.5.1':
     resolution: {integrity: sha512-9VN+6yxLOPLOav+7PwjZbxiID2bVaeq0ED4qSQmdQTdjnXJSaCVKTR58t15oqH1H5t8Ng2ZX1SabJVoN9Q34bw==}
 
-  '@types/json-schema@7.0.15':
-    resolution: {integrity: sha512-5+fP8P8MFNC+AyZCDxrB2pkZFPGzqQWUzpSeuuVLvm8VMcorNYavBqoFcxK8bQz4Qsbn4oUEEem4wDLfcysGHA==}
-
   '@types/mdast@4.0.4':
     resolution: {integrity: sha512-kGaNbPh1k7AFzgpud/gMdvIm5xuECykRR+JnWKQno9TAXVa6WIVCGTPvYGekIDL4uwCZQSYbUxNBSb1aUo79oA==}
 
@@ -3977,15 +3969,15 @@ packages:
   '@workflow/serde@4.1.0':
     resolution: {integrity: sha512-pav4F2BoirECWR7Nf1TKt+2eETcBj7jj4cBefQ8VXQCA6NPkaKeLfj/zMgi+3zYV5ZIBT4GuUiphsj0/b9hPQQ==}
 
-  '@x402/core@2.34.0':
-    resolution: {integrity: sha512-4cOv3NfmNOpiLVMY5H8EYPFOI6OXKds0DMZNlJX5jKkkO+352EoZjyUhsxMqTE0zXa5AQsFhby/a37o5gFJbtg==}
+  '@x402/core@2.31.0':
+    resolution: {integrity: sha512-7ToCOwHfftfFEERW5Mp6Fc5U1+JrtCLTkbQnEVsBl13IutltP9lWIBYi/J+zy8vQWaLUmACq8A2qywzdt/RRIQ==}
 
-  '@x402/extensions@2.34.0':
-    resolution: {integrity: sha512-pNRYp9BYZtYblXpFKPRdk3K4zV3joNT/4wI2XVSvJsa+eVv9TXtMw7+WwK6Pk1IeqYx10QqxHn41B3xfu72Czg==}
+  '@x402/extensions@2.31.0':
+    resolution: {integrity: sha512-hFq11UtXNWPirZSZjZuWFHvjetYvFQmkQSZcNEMaQYxOz70ZLNFmIdXfG2J/B8YGE2nS2d223Hz9Lnkrxw+Sqw==}
 
-  '@x402/stellar@2.34.0':
-    resolution: {integrity: sha512-fO69gJ9McljytC48sMoFQJU6MOVyE7UtCjc24ekW9d6DrBYRB3Cd/62Nr7J1XV5EfOGZEMJVxMJltbRtnXpnqA==}
-    engines: {node: '>=22.12.0'}
+  '@x402/stellar@2.31.0':
+    resolution: {integrity: sha512-UCohyXXxTdcvnhU2YrELCMj0WATzgLwAZk2gAe3ewDA5pp0m1M+ndw/bJoHFvJ9vs/5WpKUOukKwwzhLxC5Pcg==}
+    engines: {node: '>=22.0.0'}
 
   abitype@1.2.3:
     resolution: {integrity: sha512-Ofer5QUnuUdTFsBRwARMoWKOH1ND5ehwYhJ3OJ/BQO+StkwQjHw0XyVh4vDttzHB7QOFhPHa/o413PJ82gU/Tg==}
@@ -5039,8 +5031,8 @@ packages:
       '@types/ioredis-mock': ^8
       ioredis: ^5
 
-  ioredis@6.1.1:
-    resolution: {integrity: sha512-aLLXoW/hhTysX3B2DFhVRZSaJ2J58xWDh7Z96Eyvph8sYQI7TBTzQ2emR7dqdHO+2+JpfVJut5zaXHYFJQRhVQ==}
+  ioredis@6.2.0:
+    resolution: {integrity: sha512-83CkI1bvtxX/Cw02kXUpLe4vrc5UX1N4q3iQawwXTiM2/+G0zSzkvUrTxn8fW4dCuWe5yDOd/HoYfmGLtk4Nfg==}
     engines: {node: '>=20.0.0'}
 
   ip-address@10.7.6:
@@ -5655,47 +5647,23 @@ packages:
   mlly@1.8.2:
     resolution: {integrity: sha512-d+ObxMQFmbt10sretNDytwt85VrbkhhUA/JBGm1MPaWJ65Cl4wOgLaB1NYvJSZ0Ef03MMEU/0xpPMXUIQ29UfA==}
 
-  mppx@0.22.11:
-    resolution: {integrity: sha512-J/mZsSlt+t+j7uKbIR8JTsQ4Bb8yoGtp8NMpMG23WqV70rTpMm8tfCdHxANP0sidk/ZYvX9UHkZoDGa7lnpMgA==}
+  mppx@0.8.19:
+    resolution: {integrity: sha512-Rt4aq67bfeOGjK3/jt0oVPZGwULg8fb8yUlTjjb+tfMltjRXuUE7JfQ2AutmI6bhZG3TtXJmI4BK2AxxjC0Ntw==}
     hasBin: true
     peerDependencies:
       '@modelcontextprotocol/sdk': '>=1.25.0'
-      '@stripe/agent-identity': '>=0.3.0'
-      '@x402/core': '>=2.22.0'
-      '@x402/evm': '>=2.22.0'
-      '@x402/express': '>=2.22.0'
-      '@x402/hono': '>=2.22.0'
-      '@x402/mcp': '>=2.22.0'
-      '@x402/next': '>=2.22.0'
-      elysia: '>=1.2.0'
+      elysia: '>=1'
       express: '>=5'
       hono: '>=4.12.25'
-      next: '>=16.2.6'
-      viem: '>=2.57.19'
+      viem: '>=2.54.0'
     peerDependenciesMeta:
       '@modelcontextprotocol/sdk':
-        optional: true
-      '@stripe/agent-identity':
-        optional: true
-      '@x402/core':
-        optional: true
-      '@x402/evm':
-        optional: true
-      '@x402/express':
-        optional: true
-      '@x402/hono':
-        optional: true
-      '@x402/mcp':
-        optional: true
-      '@x402/next':
         optional: true
       elysia:
         optional: true
       express:
         optional: true
       hono:
-        optional: true
-      next:
         optional: true
 
   mri@1.2.0:
@@ -5813,8 +5781,8 @@ packages:
   outdent@0.5.0:
     resolution: {integrity: sha512-/jHxFIzoMXdqPzTaCpFzAAWhpkSjZPF4Vsn6jAfNpmbH/ymsmd7Qc6VE9BGn0L6YMj6uwpQLxCECpus4ukKS9Q==}
 
-  ox@0.14.65:
-    resolution: {integrity: sha512-K7oj+jvEP4Gf78ZOYuWAWzKEX/g5z7p6ukj84gdbFnezmFSt6SpprEp9tH5tymXsywSqRdeqk+8JL4+9o0Schw==}
+  ox@0.14.33:
+    resolution: {integrity: sha512-rooA/4o7bBof4Ge2VH/eovfNPb/AEEYyrNj03wggc55g5HZD8Pjs/OeWhttgjic3dDcqn0r29bDuvQEdTiUemQ==}
     peerDependencies:
       typescript: '>=5.4.0'
     peerDependenciesMeta:
@@ -6437,8 +6405,8 @@ packages:
     resolution: {integrity: sha512-1tB5mhVo7U+ETBKNf92xT4hrQa3pm0MZ0PQvuDnWgAAGHDsfp4lPSpiS6psrSiet87wyGPh9ft6wmhOMQ0hDiw==}
     engines: {node: '>=14.16'}
 
-  structured-headers@2.1.0:
-    resolution: {integrity: sha512-ClzykN+XQVaSW5UfpOdEWfDplZ1Th7mISdaFvaC2+GjLTeBhGMJw83D/Rw9jPkHOml4oYd3EXaZhbz3gnE5nBQ==}
+  structured-headers@2.0.3:
+    resolution: {integrity: sha512-4g5yxhlDMClRwCcfKfLeS7Z8yAVdOWGDADwm80Poh1iReU2KVKLGBlqwpHWJ2qovq0+ZIf1atAEO1eua2o9Rgg==}
     engines: {node: '>=18', npm: '>=6'}
 
   style-to-js@1.1.21:
@@ -9146,7 +9114,7 @@ snapshots:
     dependencies:
       '@signinwithethereum/siwe-parser': 4.2.1
     optionalDependencies:
-      viem: 2.58.1(mppx@0.22.11)(typescript@5.9.3)(zod@4.6.7)
+      viem: 2.58.1(mppx@0.8.19)(typescript@5.9.3)(zod@4.6.7)
 
   '@sindresorhus/is@4.6.0': {}
 
@@ -9160,12 +9128,10 @@ snapshots:
 
   '@stellar/js-xdr@4.0.0': {}
 
-  '@stellar/js-xdr@5.0.0': {}
-
-  '@stellar/mpp@0.7.1(@stellar/stellar-sdk@16.4.1)(mppx@0.22.11)':
+  '@stellar/mpp@0.7.1(@stellar/stellar-sdk@16.4.1)(mppx@0.8.19)':
     dependencies:
       '@stellar/stellar-sdk': 16.4.1
-      mppx: 0.22.11(@modelcontextprotocol/sdk@1.32.2(zod@4.6.7))(@x402/core@2.34.0)(express@5.3.0)(hono@4.13.19)(next@16.5.1(@playwright/test@1.66.0)(@types/node@22.20.5)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(typescript@5.9.3)(viem@2.58.1)
+      mppx: 0.8.19(@modelcontextprotocol/sdk@1.32.2(zod@4.6.7))(express@5.3.0)(hono@4.13.19)(typescript@5.9.3)(viem@2.58.1)
       zod: 4.6.7
 
   '@stellar/stellar-base@15.0.0':
@@ -9195,23 +9161,7 @@ snapshots:
       - debug
       - supports-color
 
-  '@stellar/stellar-sdk@17.5.0':
-    dependencies:
-      '@exodus/bytes': 1.16.0(@noble/hashes@2.4.0)
-      '@noble/ed25519': 3.2.0
-      '@noble/hashes': 2.4.0
-      '@stellar/js-xdr': 5.0.0
-      '@types/json-schema': 7.0.15
-      axios: 1.20.0
-      bignumber.js: 11.1.5
-      commander: 14.0.3
-      eventsource: 4.1.1
-      feaxios: 0.0.23
-      smol-toml: 1.9.1
-      uint8array-extras: 1.6.0
-    transitivePeerDependencies:
-      - debug
-      - supports-color
+  '@stripe/stripe-js@9.13.0': {}
 
   '@stryker-mutator/api@10.1.1':
     dependencies:
@@ -9475,13 +9425,11 @@ snapshots:
 
   '@types/http-errors@2.0.5': {}
 
-  '@types/ioredis-mock@8.2.8(ioredis@6.1.1)':
+  '@types/ioredis-mock@8.2.8(ioredis@6.2.0)':
     dependencies:
-      ioredis: 6.1.1
+      ioredis: 6.2.0
 
   '@types/jsesc@2.5.1': {}
-
-  '@types/json-schema@7.0.15': {}
 
   '@types/mdast@4.0.4':
     dependencies:
@@ -9581,20 +9529,20 @@ snapshots:
 
   '@workflow/serde@4.1.0': {}
 
-  '@x402/core@2.34.0':
+  '@x402/core@2.31.0':
     dependencies:
       zod: 4.6.7
 
-  '@x402/extensions@2.34.0(mppx@0.22.11)(typescript@5.9.3)':
+  '@x402/extensions@2.31.0(mppx@0.8.19)(typescript@5.9.3)':
     dependencies:
       '@noble/curves': 1.9.7
       '@scure/base': 1.2.6
       '@signinwithethereum/siwe': 4.2.1(viem@2.58.1)
-      '@x402/core': 2.34.0
+      '@x402/core': 2.31.0
       ajv: 8.20.0
       jose: 5.10.0
       tweetnacl: 1.0.3
-      viem: 2.58.1(mppx@0.22.11)(typescript@5.9.3)(zod@4.6.7)
+      viem: 2.58.1(mppx@0.8.19)(typescript@5.9.3)(zod@4.6.7)
       zod: 4.6.7
     transitivePeerDependencies:
       - bufferutil
@@ -9603,10 +9551,10 @@ snapshots:
       - typescript
       - utf-8-validate
 
-  '@x402/stellar@2.34.0':
+  '@x402/stellar@2.31.0':
     dependencies:
-      '@stellar/stellar-sdk': 17.5.0
-      '@x402/core': 2.34.0
+      '@stellar/stellar-sdk': 16.4.1
+      '@x402/core': 2.31.0
     transitivePeerDependencies:
       - debug
       - supports-color
@@ -10730,17 +10678,17 @@ snapshots:
 
   inline-style-parser@0.2.9: {}
 
-  ioredis-mock@8.13.1(@types/ioredis-mock@8.2.8(ioredis@6.1.1))(ioredis@6.1.1):
+  ioredis-mock@8.13.1(@types/ioredis-mock@8.2.8(ioredis@6.2.0))(ioredis@6.2.0):
     dependencies:
       '@ioredis/as-callback': 3.0.0
       '@ioredis/commands': 1.11.0
-      '@types/ioredis-mock': 8.2.8(ioredis@6.1.1)
+      '@types/ioredis-mock': 8.2.8(ioredis@6.2.0)
       fengari: 0.1.5
       fengari-interop: 0.1.4(fengari@0.1.5)
-      ioredis: 6.1.1
+      ioredis: 6.2.0
       semver: 7.8.6
 
-  ioredis@6.1.1:
+  ioredis@6.2.0:
     dependencies:
       '@ioredis/commands': 2.4.0
       debug: 4.4.3
@@ -11579,18 +11527,18 @@ snapshots:
       pkg-types: 1.3.1
       ufo: 1.6.4
 
-  mppx@0.22.11(@modelcontextprotocol/sdk@1.32.2(zod@4.6.7))(@x402/core@2.34.0)(express@5.3.0)(hono@4.13.19)(next@16.5.1(@playwright/test@1.66.0)(@types/node@22.20.5)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(typescript@5.9.3)(viem@2.58.1):
+  mppx@0.8.19(@modelcontextprotocol/sdk@1.32.2(zod@4.6.7))(express@5.3.0)(hono@4.13.19)(typescript@5.9.3)(viem@2.58.1):
     dependencies:
-      ox: 0.14.65(typescript@5.9.3)(zod@4.6.7)
-      structured-headers: 2.1.0
-      viem: 2.58.1(mppx@0.22.11)(typescript@5.9.3)(zod@4.6.7)
+      '@stripe/stripe-js': 9.13.0
+      eventsource-parser: 3.1.1
+      ox: 0.14.33(typescript@5.9.3)(zod@4.6.7)
+      structured-headers: 2.0.3
+      viem: 2.58.1(mppx@0.8.19)(typescript@5.9.3)(zod@4.6.7)
       zod: 4.6.7
     optionalDependencies:
       '@modelcontextprotocol/sdk': 1.32.2(zod@4.6.7)
-      '@x402/core': 2.34.0
       express: 5.3.0
       hono: 4.13.19
-      next: 16.5.1(@babel/core@7.29.13)(@playwright/test@1.66.0)(@types/node@22.20.5)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
     transitivePeerDependencies:
       - typescript
 
@@ -11701,7 +11649,7 @@ snapshots:
 
   outdent@0.5.0: {}
 
-  ox@0.14.65(typescript@5.9.3)(zod@4.6.7):
+  ox@0.14.33(typescript@5.9.3)(zod@4.6.7):
     dependencies:
       '@adraffy/ens-normalize': 1.11.1
       '@noble/ciphers': 1.3.0
@@ -12458,7 +12406,7 @@ snapshots:
 
   strip-json-comments@5.0.3: {}
 
-  structured-headers@2.1.0: {}
+  structured-headers@2.0.3: {}
 
   style-to-js@1.1.21:
     dependencies:
@@ -12776,7 +12724,7 @@ snapshots:
       '@types/unist': 3.0.3
       vfile-message: 4.0.4
 
-  viem@2.58.1(mppx@0.22.11)(typescript@5.9.3)(zod@4.6.7):
+  viem@2.58.1(mppx@0.8.19)(typescript@5.9.3)(zod@4.6.7):
     dependencies:
       '@noble/curves': 1.9.1
       '@noble/hashes': 1.8.0
@@ -12787,7 +12735,7 @@ snapshots:
       ox: 0.14.67(typescript@5.9.3)(zod@4.6.7)
       ws: 8.23.2
     optionalDependencies:
-      mppx: 0.22.11(@modelcontextprotocol/sdk@1.32.2(zod@4.6.7))(@x402/core@2.34.0)(express@5.3.0)(hono@4.13.19)(next@16.5.1(@playwright/test@1.66.0)(@types/node@22.20.5)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(typescript@5.9.3)(viem@2.58.1)
+      mppx: 0.8.19(@modelcontextprotocol/sdk@1.32.2(zod@4.6.7))(express@5.3.0)(hono@4.13.19)(typescript@5.9.3)(viem@2.58.1)
       typescript: 5.9.3
     transitivePeerDependencies:
       - bufferutil
