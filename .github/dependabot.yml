@@ -34,6 +34,26 @@ updates:
         update-types:
           - version-update:semver-minor
           - version-update:semver-major
+      # Vitest 5 rewrote the benchmark API, which breaks packages/bench and the
+      # benchmark and mutation workflows. The move is tracked in #496; remove
+      # this entry in that PR.
+      - dependency-name: "vitest"
+        update-types:
+          - version-update:semver-major
+      - dependency-name: "@vitest/*"
+        update-types:
+          - version-update:semver-major
+      # TypeScript 7 is the native compiler and breaks tools that use the
+      # compiler API. The move is tracked in #497; remove this entry in that PR.
+      - dependency-name: "typescript"
+        update-types:
+          - version-update:semver-major
+      # The engines field supports Node 22 and later, so the Node types must
+      # describe Node 22. Newer majors would let code use APIs Node 22 lacks.
+      # Raise this together with engines.node.
+      - dependency-name: "@types/node"
+        update-types:
+          - version-update:semver-major
 
   # Keep the GitHub Actions in our workflows current.
   - package-ecosystem: github-actions
@@ -42,6 +62,12 @@ updates:
     schedule:
       interval: weekly
     open-pull-requests-limit: 5
+    groups:
+      # codeql-action/init and codeql-action/analyze must run the same
+      # version. Separate pull requests for each fail CodeQL until both merge.
+      codeql-action:
+        patterns:
+          - "github/codeql-action*"
     ignore:
       # changesets/action v2 only works with @changesets/cli v3. Tollway is on
       # CLI v2, so stay on action v1 until the CLI moves to v3 in its own PR.

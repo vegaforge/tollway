@@ -50,10 +50,10 @@
     "@stellar/mpp": "0.7.1",
     "@stellar/stellar-sdk": "16.4.1",
     "@vegaforge/tollway-core": "workspace:*",
-    "@x402/core": "^2.31.0",
-    "@x402/extensions": "~2.31.0",
-    "@x402/stellar": "^2.31.0",
-    "mppx": "0.8.19",
+    "@x402/core": "^2.34.0",
+    "@x402/extensions": "~2.34.0",
+    "@x402/stellar": "^2.34.0",
+    "mppx": "0.22.11",
     "zod": "^4.6.7"
   },
   "devDependencies": {
@@ -61,7 +61,7 @@
     "@stryker-mutator/vitest-runner": "^10.1.1",
     "@types/ioredis-mock": "^8.2.8",
     "@types/node": "^22.20.5",
-    "fast-check": "^4.10.3",
+    "fast-check": "^4.11.0",
     "ioredis-mock": "^8.13.1",
     "tsup": "^9.0.0",
     "typescript": "^5.9.3",
