@@ -139,6 +139,13 @@ jobs:
       - name: Demo all-models (mock mode)
         run: MOCK_MODE=true pnpm --filter @vegaforge/tollway-demo start -- all-models
 
+      # Every SDK client pays every SDK gate (spec/interop.md, #399).
+      - name: Build interop dependencies
+        run: pnpm --filter "@vegaforge/tollway-interop^..." build
+
+      - name: Interop matrix
+        run: bash scripts/interop/run-matrix.sh
+
   adapter-next-matrix:
     name: Next adapter (Next ${{ matrix.major }})
     runs-on: ubuntu-latest

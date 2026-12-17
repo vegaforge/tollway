@@ -29,7 +29,7 @@ import {
   type StellarNetwork,
   TollwayError,
 } from "@vegaforge/tollway-core";
-import { offerFromChallenge } from "./challenge.js";
+import { bindOfferToBody, offerFromChallenge } from "./challenge.js";
 import { type ReplayableRequest, type ReplayOptions, replayInit } from "./exchange.js";
 import type { TollwayClient } from "./index.js";
 
@@ -84,7 +84,11 @@ export function createPaidFetch(options: PaidFetchOptions): PaidFetch {
     const first = await doFetch(request.url, replayInit(request));
     if (first.status !== 402) return first;
 
-    const offer = offerFromChallenge(first, request.url, network);
+    const offer = await bindOfferToBody(
+      offerFromChallenge(first, request.url, network),
+      first,
+      request.body,
+    );
     const result = await client.pay({
       resource: request.url,
       offer,

@@ -1166,6 +1166,43 @@ importers:
         specifier: ^4.1.12
         version: 4.1.12(@types/node@22.20.5)(jsdom@31.3.0(@noble/hashes@2.4.0))(vite@7.3.8(@types/node@22.20.5)(jiti@2.7.0)(lightningcss@1.33.0)(tsx@4.23.15)(yaml@2.9.1))
 
+  tests/interop:
+    dependencies:
+      '@hono/node-server':
+        specifier: 2.1.11
+        version: 2.1.11(hono@4.13.19)
+      '@stellar/stellar-sdk':
+        specifier: 16.4.1
+        version: 16.4.1
+      '@vegaforge/tollway-adapter-hono':
+        specifier: workspace:*
+        version: link:../../packages/adapter-hono
+      '@vegaforge/tollway-client':
+        specifier: workspace:*
+        version: link:../../packages/client
+      '@vegaforge/tollway-core':
+        specifier: workspace:*
+        version: link:../../packages/core
+      '@vegaforge/tollway-server':
+        specifier: workspace:*
+        version: link:../../packages/server
+      '@x402/stellar':
+        specifier: ^2.31.0
+        version: 2.31.0
+      hono:
+        specifier: ^4.13.19
+        version: 4.13.19
+    devDependencies:
+      '@types/node':
+        specifier: ^22.20.5
+        version: 22.20.5
+      tsx:
+        specifier: ^4.23.15
+        version: 4.23.15
+      typescript:
+        specifier: ^5.9.3
+        version: 5.9.3
+
 packages:
 
   '@adobe/css-tools@4.5.0':
