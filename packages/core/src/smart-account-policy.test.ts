@@ -58,4 +58,18 @@ describe("smart-account policy mapping", () => {
     });
     expect(result.map((entry) => entry.status)).toEqual(["weaker", "equal", "stronger", "missing"]);
   });
+
+  it("treats a shorter rolling window as weaker and a longer one as stronger", async () => {
+    const plan = planSmartAccountPolicy(
+      { policyVersion: 1, budgets: { daily: "100" } },
+      { tokenContracts: { A: "CA", B: "CB" }, dailyPeriodLedgers: 10 },
+    );
+    const result = await checkSmartAccountPolicy(plan, {
+      readSpendingLimits: async () => [
+        { asset: "A", tokenContract: "CA", limit: "100", periodLedgers: 9 },
+        { asset: "B", tokenContract: "CB", limit: "100", periodLedgers: 11 },
+      ],
+    });
+    expect(result.map((entry) => entry.status)).toEqual(["weaker", "stronger"]);
+  });
 });

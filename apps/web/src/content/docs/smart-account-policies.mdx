@@ -7,14 +7,11 @@ Tollway can plan an OpenZeppelin Stellar spending-limit policy, but it never
 holds a smart-account key or submits the installation transaction. The account
 owner signs the unsigned invocation description returned by the planner.
 
-The mapping was checked against the [OpenZeppelin Stellar policy documentation](https://docs.openzeppelin.com/stellar-contracts/accounts/policies)
-and its [spending-limit source](https://github.com/OpenZeppelin/stellar-contracts/tree/main/packages/stellar-contracts/src/accounts/policies/spending_limit).
+The mapping was checked against OpenZeppelin `stellar-contracts` v0.8.0: its
+[policy documentation](https://docs.openzeppelin.com/stellar-contracts/accounts/policies)
+and its [spending-limit source](https://github.com/OpenZeppelin/stellar-contracts/blob/v0.8.0/packages/accounts/src/policies/spending_limit.rs).
 The policy applies to token `transfer` calls scoped to a token contract and
 counts amount in a rolling ledger window.
-
-OpenZeppelin version, e.g.
-Mapping checked against OpenZeppelin stellar-contracts vX.Y.Z.
-Whether @x402/stellar 2.31 allows a smart-account payer (C…) in the exact scheme, with a link to the upstream source.
 
 | Tollway rule | On-chain equivalent | Residual application enforcement |
 | --- | --- | --- |
@@ -29,8 +26,49 @@ Whether @x402/stellar 2.31 allows a smart-account payer (C…) in the exact sche
 `planSmartAccountPolicy()` returns constraints, unsigned installation
 descriptions, and residuals. `checkSmartAccountPolicy()` accepts a reader
 backed by Soroban simulation and reports installed limits as weaker, equal,
-stronger, or missing.
+stronger, or missing. The limit covers a rolling window, so the same limit over
+fewer ledgers refills sooner and counts as weaker.
+
+## Read the installed limits
+
+`createSorobanSmartAccountPolicyReader()` in `@vegaforge/tollway-client` reads
+the limits with Soroban RPC simulations. It signs and submits nothing.
+
+```ts
+import { rpc } from "@stellar/stellar-sdk";
+import { createSorobanSmartAccountPolicyReader } from "@vegaforge/tollway-client";
+import { checkSmartAccountPolicy, planSmartAccountPolicy } from "@vegaforge/tollway-core";
+
+const plan = planSmartAccountPolicy(policy, {
+  tokenContracts: { USDC: usdcContract },
+  dailyPeriodLedgers: 17_280,
+});
+const reader = createSorobanSmartAccountPolicyReader({
+  rpc: new rpc.Server("https://soroban-testnet.stellar.org"),
+  network: "testnet",
+  accountContract, // the smart account, C...
+  policyContract, // the deployed spending-limit policy, C...
+  targets: { USDC: { tokenContract: usdcContract, contextRuleId: 1 } },
+});
+const checks = await checkSmartAccountPolicy(plan, reader);
+```
+
+`contextRuleId` is the context rule the agent signs under. The account has no
+call that lists rule ids, so you have to name it. A limit is reported as
+missing when the rule does not exist, has expired, is scoped to another
+contract, or does not carry the policy.
+
+The check covers the rules you name and no others. Another rule on the same
+account, such as a default rule held by the owner, can still allow transfers
+without a limit.
 
 The on-chain policy only helps when the payment actually authorises through the
 smart account. A facilitator or client path that signs from another payer does
 not receive this protection.
+
+The x402 `exact` scheme cannot pay from a smart account today. The client in
+`@x402/stellar` 2.31 accepts a `C...` payer and
+[hands the authorization entry to the Stellar SDK](https://github.com/x402-foundation/x402/blob/npm-@x402/stellar@v2.31.0/typescript/packages/mechanisms/stellar/src/exact/client/scheme.ts).
+The SDK version Tollway uses, 16.4.1, then
+[reads the payer address as an Ed25519 public key](https://github.com/stellar/js-stellar-sdk/blob/v16.4.1/src/base/auth.ts),
+so signing fails with `invalid version byte` before any payment is sent.
