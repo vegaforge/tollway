@@ -1,0 +1,30 @@
+{
+  "name": "@vegaforge/tollway-interop",
+  "version": "0.0.0",
+  "private": true,
+  "description": "The TypeScript side of the cross-SDK interop matrix (spec/interop.md)",
+  "license": "Apache-2.0",
+  "type": "module",
+  "scripts": {
+    "interop": "bash ../../scripts/interop/run-matrix.sh",
+    "interop:facilitator": "node --import tsx src/facilitator.ts",
+    "interop:sdk": "node --import tsx src/interop.ts",
+    "interop:check": "node --import tsx src/check.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@hono/node-server": "2.1.11",
+    "@stellar/stellar-sdk": "16.4.1",
+    "@vegaforge/tollway-adapter-hono": "workspace:*",
+    "@vegaforge/tollway-client": "workspace:*",
+    "@vegaforge/tollway-core": "workspace:*",
+    "@vegaforge/tollway-server": "workspace:*",
+    "@x402/stellar": "^2.31.0",
+    "hono": "^4.13.19"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.5",
+    "tsx": "^4.23.15",
+    "typescript": "^5.9.3"
+  }
+}
