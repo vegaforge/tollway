@@ -108,6 +108,15 @@ export class ApprovalTimeoutError extends TollwayError {
 }
 
 // @public
+export type BudgetWarningSink = {
+    emit(event: {
+        type: "budget.warning";
+        at: string;
+        data: Record<string, unknown>;
+    }): unknown;
+};
+
+// @public
 export type CachedPolicyEntry = {
     agentId: string;
     version: number;
@@ -190,9 +199,23 @@ export type ClientEvent = {
     type: "error";
     resource: string;
     error: Error;
-} | {
+}
+/**
+* One budget ceiling crossed a warning threshold (#364). Emitted once per
+* threshold and period, after the payment's spend is final. `remaining`
+* keeps the original field; the rest describe the crossing.
+*/
+| {
     type: "budget:warning";
+    resource: string;
+    rule: string;
+    asset: string;
+    payee: string;
+    used: string;
+    limit: string;
+    thresholdBps: number;
     remaining: string;
+    periodId: string;
 }
 /**
 * A channel settler opened or closed a payment channel. The client never
@@ -268,6 +291,9 @@ export type ClientSettlers = {
     settler?: undefined;
     settlers: Partial<Record<SettlementModel, ClientSettler>>;
 };
+
+// @public
+export function connectClientToObservability(client: Pick<TollwayClient, "on">, sink: BudgetWarningSink, options: ObservabilityBridgeOptions): ObservabilityBridge;
 
 // @public
 export function createClient(options: TollwayClientOptions): TollwayClient;
@@ -359,6 +385,18 @@ export type MppChargeSettlerOptions = SignerOption & {
 // @public
 export type MppKeyCapability = {
     keypair(): Keypair;
+};
+
+// @public
+export type ObservabilityBridge = {
+    close(): void;
+};
+
+// @public
+export type ObservabilityBridgeOptions = {
+    agentId: string;
+    now?: () => number;
+    onError?: (error: Error) => void;
 };
 
 // @public

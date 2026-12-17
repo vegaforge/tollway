@@ -20,6 +20,7 @@
  */
 
 import {
+  type BudgetUsage,
   ChannelOpenFailedError,
   type ChannelOpenSubmission,
   type CounterpartyQuarantine,
@@ -74,6 +75,12 @@ export type {
   ReplayableRequest,
   ReplayOptions,
 } from "./exchange.js";
+export {
+  type BudgetWarningSink,
+  connectClientToObservability,
+  type ObservabilityBridge,
+  type ObservabilityBridgeOptions,
+} from "./observability-bridge.js";
 export {
   createPaidFetch,
   type PaidFetch,
@@ -158,7 +165,23 @@ export type ClientEvent =
   /** The shadow policy failed to evaluate or record. The payment is unaffected. */
   | { type: "policy:shadow-error"; resource: string; error: Error }
   | { type: "error"; resource: string; error: Error }
-  | { type: "budget:warning"; remaining: string }
+  /**
+   * One budget ceiling crossed a warning threshold (#364). Emitted once per
+   * threshold and period, after the payment's spend is final. `remaining`
+   * keeps the original field; the rest describe the crossing.
+   */
+  | {
+      type: "budget:warning";
+      resource: string;
+      rule: string;
+      asset: string;
+      payee: string;
+      used: string;
+      limit: string;
+      thresholdBps: number;
+      remaining: string;
+      periodId: string;
+    }
   /**
    * A channel settler opened or closed a payment channel. The client never
    * opens channels itself: a settler reports these through
@@ -560,6 +583,49 @@ export function createClient(options: TollwayClientOptions): TollwayClient {
       } catch {
         // A bad handler must not poison the pay() promise. Observability
         // pipelines wire their own retry/log strategy; this is best-effort.
+      }
+    }
+  }
+
+  // Thresholds already warned for, keyed by limit and period. Changing
+  // period drops the old period's keys, so the sets stay bounded by the
+  // limits the policy configures (#364).
+  const warnedByPeriod = new Map<string, Set<number>>();
+  const periodByLimit = new Map<string, string>();
+
+  function emitBudgetWarnings(resource: string, usage: readonly BudgetUsage[]): void {
+    for (const snapshot of usage) {
+      const limitKey = `${snapshot.rule}|${snapshot.asset}|${snapshot.payee}`;
+      const previousPeriod = periodByLimit.get(limitKey);
+      if (previousPeriod !== undefined && previousPeriod !== snapshot.periodId) {
+        warnedByPeriod.delete(`${limitKey}|${previousPeriod}`);
+      }
+      periodByLimit.set(limitKey, snapshot.periodId);
+      const periodKey = `${limitKey}|${snapshot.periodId}`;
+      let warned = warnedByPeriod.get(periodKey);
+      if (warned === undefined) {
+        warned = new Set<number>();
+        warnedByPeriod.set(periodKey, warned);
+      }
+      const used = BigInt(snapshot.used);
+      const limit = BigInt(snapshot.limit);
+      for (const bps of snapshot.warningThresholdsBps) {
+        if (used * 10_000n < limit * BigInt(bps)) continue;
+        // Claim before emitting: parallel payments crossing together warn once.
+        if (warned.has(bps)) continue;
+        warned.add(bps);
+        emit({
+          type: "budget:warning",
+          resource,
+          rule: snapshot.rule,
+          asset: snapshot.asset,
+          payee: snapshot.payee,
+          used: snapshot.used,
+          limit: snapshot.limit,
+          thresholdBps: bps,
+          remaining: snapshot.remaining,
+          periodId: snapshot.periodId,
+        });
       }
     }
   }
@@ -1091,6 +1157,22 @@ export function createClient(options: TollwayClientOptions): TollwayClient {
       }
       if (options.shadow) {
         await shadowRecord(options.shadow, paidIntent, request.resource);
+      }
+
+      // Warnings read the committed usage, so they describe spend that has
+      // really happened. A failure here reports loudly but never turns a
+      // settled payment into an error.
+      if (options.policy?.budgetUsage) {
+        try {
+          emitBudgetWarnings(
+            request.resource,
+            await options.policy.budgetUsage(paidIntent.asset, paidIntent.payee),
+          );
+        } catch (cause) {
+          (options.logger ?? console).warn(
+            `tollway-client: could not read budget usage for a warning: ${normalizeError(cause).message}`,
+          );
+        }
       }
 
       emit({ type: "payment", resource: request.resource, model: paidModel, receipt });

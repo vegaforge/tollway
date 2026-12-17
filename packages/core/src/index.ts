@@ -18,6 +18,7 @@ export {
 } from "./errors.js";
 export {
   type AdaptiveAnomalyEvent,
+  type BudgetUsage,
   type ChannelOpenDecision,
   type ChannelOpenIntent,
   type ChannelOpenRule,
