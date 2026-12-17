@@ -159,14 +159,16 @@ export async function checkSmartAccountPolicy(
     }
     const expectedLimit = BigInt(expected.limit);
     const actualLimit = BigInt(actual.limit);
-    if (actual.periodLedgers > expected.periodLedgers || actualLimit > expectedLimit) {
+    // The limit covers a rolling window, so the same limit over fewer ledgers
+    // refills sooner and permits more spend.
+    if (actual.periodLedgers < expected.periodLedgers || actualLimit > expectedLimit) {
       return {
         asset: expected.asset,
         status: "weaker",
         detail: "installed period or limit permits more spend",
       };
     }
-    if (actualLimit < expectedLimit || actual.periodLedgers < expected.periodLedgers) {
+    if (actualLimit < expectedLimit || actual.periodLedgers > expected.periodLedgers) {
       return {
         asset: expected.asset,
         status: "stronger",
