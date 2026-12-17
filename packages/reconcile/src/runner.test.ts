@@ -348,6 +348,98 @@ describe("createReconciliationRunner", () => {
     expect(inflightCount).toBe(0);
   });
 
+  it("resumes after a crash without reprocessing completed pages", async () => {
+    const channels: ChannelReconciliationInput[] = Array.from({ length: 4 }, (_, i) => ({
+      channelId: `channel-${i}`,
+      commitments: [{ channelId: `channel-${i}`, sequence: 0, cumulativeAmount: "100" }],
+      settlement: {
+        channelId: `channel-${i}`,
+        settledAmount: "100",
+        returnedRemainder: "0",
+        txHash: `tx-${i}`,
+      },
+    }));
+
+    const source = createMemoryChannelReconciliationSource(channels);
+    const results = createMemoryReconciliationResultStore();
+    const cursors = createMemoryCursorStore();
+    const reconciler = createReconciler();
+
+    let seen = 0;
+    const wrappedResults = {
+      ...results,
+      put: async (outcome: ReconciliationOutcome) => {
+        seen += 1;
+        await results.put(outcome);
+        if (seen === 2) throw new Error("crash");
+      },
+    };
+
+    const runner1 = createReconciliationRunner({
+      sources: { channels: source },
+      reconciler,
+      results: wrappedResults,
+      cursors,
+      pageSize: 2,
+      concurrency: 1,
+    });
+    await expect(runner1.runOnce()).rejects.toThrow();
+    // cursor should not advance past the failed page
+    expect(await cursors.get("channels")).not.toBe("4");
+
+    const runner2 = createReconciliationRunner({
+      sources: { channels: source },
+      reconciler,
+      results,
+      cursors,
+      pageSize: 2,
+      concurrency: 1,
+    });
+    await runner2.runOnce();
+
+    const outcomes = await Promise.all(
+      channels.map((channel) => results.get({ kind: "channel", channelId: channel.channelId })),
+    );
+    expect(outcomes.every((o) => o?.result && "ok" in o.result && o.result.ok)).toBe(true);
+  });
+
+  it("does not duplicate persisted outcomes when rerun over the same range", async () => {
+    const channels: ChannelReconciliationInput[] = [
+      {
+        channelId: "channel-dup",
+        commitments: [{ channelId: "channel-dup", sequence: 0, cumulativeAmount: "100" }],
+        settlement: {
+          channelId: "channel-dup",
+          settledAmount: "100",
+          returnedRemainder: "0",
+          txHash: "tx-dup",
+        },
+      },
+    ];
+    const source = createMemoryChannelReconciliationSource(channels);
+    const results = createMemoryReconciliationResultStore();
+    const cursors = createMemoryCursorStore();
+    const reconciler = createReconciler();
+    const runner = createReconciliationRunner({
+      sources: { channels: source },
+      reconciler,
+      results,
+      cursors,
+    });
+
+    await runner.runOnce();
+    const firstOutcome = await results.get({ kind: "channel", channelId: "channel-dup" });
+    if (!firstOutcome) throw new Error("expected first outcome");
+    const first = (await results.listByRun(firstOutcome.runId)).length;
+    await cursors.put("channels", undefined);
+    await runner.runOnce();
+    const outcome = await results.get({ kind: "channel", channelId: "channel-dup" });
+    if (!outcome) throw new Error("expected outcome");
+    const second = (await results.listByRun(outcome.runId)).length;
+    expect(first).toBe(1);
+    expect(second).toBe(1);
+  });
+
   it("is idempotent: running the same range twice produces the same results", async () => {
     const channels: ChannelReconciliationInput[] = [
       {

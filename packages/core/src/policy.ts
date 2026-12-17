@@ -116,6 +116,10 @@ export class PolicyReservationError extends TollwayError {
 /**
  * Spending rules an agent applies before it pays. {@link createPolicyEngine}
  * builds one from a policy.
+ *
+ * Reservation methods are optional for backward compatibility. Custom engines
+ * that enforce budgets should implement `reserve`, `commit` and `release`
+ * together; otherwise concurrent in-flight payments are checked but not held.
  */
 export interface PolicyEngine {
   /** The mode the engine was created with. The client warns when it is dry-run. */
@@ -161,8 +165,9 @@ export interface PolicyEngine {
    * Evaluates the intent as `admit` does and, when the trace allows the
    * payment, also holds its spend against every budget and window (#189).
    * The hold lasts until `commit` or `release`, so payments in flight at the
-   * same time cannot all pass the same budget. Optional, so engines written
-   * earlier still satisfy the interface.
+   * same time cannot all pass the same budget. Optional for compatibility, but
+   * engines that enforce budgets should implement it together with `commit` and
+   * `release`; without them concurrent payments can overspend a budget.
    */
   reserve?(intent: PaymentIntent): Promise<PolicyReservationAttempt>;
   /**
@@ -175,6 +180,12 @@ export interface PolicyEngine {
    * Gives a reserved payment's spend back. Idempotent. Throws for a committed
    * or foreign reservation. Call it only when the payment provably did not
    * settle.
+   *
+   * Settlement note: releasing on any transport error is the safe default for
+   * money (it can under-count after an ambiguous settle). Callers that can
+   * prove "not settled" may release; callers that cannot must prefer `commit`
+   * once settlement may have happened. Tollway's client currently releases on
+   * settler failure and commits on a settled answer.
    */
   release?(reservation: PolicyReservation): Promise<void>;
 }
