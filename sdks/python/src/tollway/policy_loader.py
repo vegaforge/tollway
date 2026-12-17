@@ -1,15 +1,20 @@
-"""Load, migrate and strictly validate Tollway policy files."""
+"""Load, migrate and strictly validate Tollway policy files.
+
+Callers pass the published schema, packages/core/schema/policy.schema.json,
+until the SDK packages a copy (#403).
+"""
+
 from __future__ import annotations
 
 import json
+from collections.abc import Iterator
 from pathlib import Path
-from typing import Any, Iterator, Literal
+from typing import Any, Literal
 
 from jsonschema import Draft202012Validator
 from jsonschema.exceptions import ValidationError, best_match
 
 CURRENT_VERSION = 1
-SCHEMA_PATH = Path(__file__).with_name("policy.schema.json")
 
 Kind = Literal["read", "json", "validation"]
 
@@ -37,7 +42,9 @@ def migrate(document: Any) -> Any:
 def _path(parts: list[Any]) -> str:
     out = ""
     for part in parts:
-        out += f"[{part}]" if isinstance(part, int) else f".{part}" if out else str(part)
+        out += (
+            f"[{part}]" if isinstance(part, int) else f".{part}" if out else str(part)
+        )
     return out or "(root)"
 
 
@@ -46,13 +53,19 @@ def _describe(error: ValidationError) -> Iterator[str]:
         yield from _describe(best_match(error.context))
         return
     parts = list(error.absolute_path)
-    if error.validator == "additionalProperties" and error.validator_value is False:
-        known = error.schema.get("properties", {})
-        unknown = [k for k in error.instance if k not in known]
-        if unknown and not error.schema.get("patternProperties"):
-            for key in unknown:
-                yield f"{_path(parts + [key])}: unknown key"
-            return
+    schema = error.schema
+    if (
+        error.validator == "additionalProperties"
+        and error.validator_value is False
+        and isinstance(schema, dict)
+        and isinstance(error.instance, dict)
+        and not schema.get("patternProperties")
+    ):
+        known = schema.get("properties", {})
+        for key in error.instance:
+            if key not in known:
+                yield f"{_path([*parts, key])}: unknown key"
+        return
     yield f"{_path(parts)}: {error.message}"
 
 
@@ -63,10 +76,8 @@ def validate(document: Any, schema: dict[str, Any]) -> None:
         raise PolicyLoadError("validation", issues)
 
 
-def parse_policy(document: Any, model: Any, schema: dict[str, Any] | None = None) -> Any:
+def parse_policy(document: Any, model: Any, schema: dict[str, Any]) -> Any:
     """Return `model` built from the document, after migration and validation."""
-    if schema is None:
-        schema = json.loads(SCHEMA_PATH.read_text(encoding="utf-8"))
     migrated = migrate(document)
     validate(migrated, schema)
     return model.model_validate(migrated)
@@ -76,7 +87,7 @@ def _reject_constant(value: str) -> None:
     raise ValueError(f"{value} is not valid JSON")
 
 
-def load_policy(path: str | Path, model: Any, schema: dict[str, Any] | None = None) -> Any:
+def load_policy(path: str | Path, model: Any, schema: dict[str, Any]) -> Any:
     try:
         text = Path(path).read_text(encoding="utf-8")
     except (OSError, UnicodeError) as exc:

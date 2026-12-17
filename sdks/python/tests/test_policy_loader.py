@@ -1,3 +1,6 @@
+import json
+from pathlib import Path
+
 import pytest
 
 from tollway.policy_loader import PolicyLoadError, load_policy, migrate, parse_policy
@@ -54,7 +57,9 @@ def test_wrong_type_names_path():
     assert issues({"budgets": {"daily": 1}})[0].startswith("budgets.daily:")
 
 
-@pytest.mark.parametrize("text,kind", [("{", "json"), ('{"a": NaN}', "json"), (None, "read")])
+@pytest.mark.parametrize(
+    "text,kind", [("{", "json"), ('{"a": NaN}', "json"), (None, "read")]
+)
 def test_error_kinds(tmp_path, text, kind):
     path = tmp_path / "policy.json"
     if text is not None:
@@ -62,3 +67,21 @@ def test_error_kinds(tmp_path, text, kind):
     with pytest.raises(PolicyLoadError) as caught:
         load_policy(path, Model, SCHEMA)
     assert caught.value.kind == kind
+
+
+PUBLISHED_SCHEMA = json.loads(
+    (Path(__file__).parents[3] / "packages/core/schema/policy.schema.json").read_text(
+        "utf-8"
+    )
+)
+
+
+def test_published_schema_accepts_a_policy_and_refuses_a_typo():
+    policy = {"budgets": {"daily": "1000000"}}
+    assert parse_policy(policy, Model, PUBLISHED_SCHEMA) == {
+        **policy,
+        "policyVersion": 1,
+    }
+    with pytest.raises(PolicyLoadError) as caught:
+        parse_policy({"budgets": {"dialy": "1"}}, Model, PUBLISHED_SCHEMA)
+    assert caught.value.issues == ["budgets.dialy: unknown key"]
