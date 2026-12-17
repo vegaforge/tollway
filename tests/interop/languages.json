@@ -1,0 +1,6 @@
+{
+  "typescript": {
+    "serve": ["node", "--import", "tsx", "src/interop.ts", "serve"],
+    "pay": ["node", "--import", "tsx", "src/interop.ts", "pay"]
+  }
+}
