@@ -22,6 +22,7 @@ describe("scenarioFromArgs", () => {
     [[], "x402"],
     [["--"], "x402"],
     [["mpp-charge"], "mpp-charge"],
+    [["mpp-channel"], "mpp-channel"],
     [["--", "all-models"], "all-models"],
   ])("reads %j as %s", (args, expected) => {
     expect(scenarioFromArgs(args)).toBe(expected);
@@ -60,7 +61,7 @@ describe("runCli", () => {
   });
 
   it("refuses the mock-only scenarios outside mock mode", async () => {
-    for (const scenario of ["mpp-charge", "all-models"]) {
+    for (const scenario of ["mpp-charge", "mpp-channel", "all-models"]) {
       const run = deps({ env: {} });
       expect(await runCli([scenario], run)).toBe(1);
       expect(run.errors.join("\n")).toMatch(/mock mode only/);
@@ -69,7 +70,9 @@ describe("runCli", () => {
 
   it("names the valid scenarios for an unknown one", async () => {
     const run = deps();
-    expect(await runCli(["mpp-channel"], run)).toBe(1);
-    expect(run.errors.join("\n")).toMatch(/x402, mpp-charge, payment-options, all-models/);
+    expect(await runCli(["unknown"], run)).toBe(1);
+    expect(run.errors.join("\n")).toMatch(
+      /x402, mpp-charge, mpp-channel, payment-options, all-models/,
+    );
   });
 });

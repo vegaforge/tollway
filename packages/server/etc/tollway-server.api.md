@@ -362,6 +362,9 @@ export function createMemoryPinStore(clock?: () => number): SettlementPinStore;
 export function createMockFacilitator(): FacilitatorClient;
 
 // @public
+export function createMockMppChannelHandler(): MockMppChannelHandler;
+
+// @public
 export function createMockMppChargeHandler(): MppChargeHandler;
 
 // @public
@@ -748,6 +751,15 @@ export function listDiscoveryResources(facilitatorUrl: string, options?: {
 
 // @public
 export type LockingSettlementCache = SettlementCache & Required<Pick<SettlementCache, "acquire" | "renew" | "release">>;
+
+// @public
+export type MockMppChannelHandler = MppChannelHandler & {
+    createCredential(input: {
+        challenge: string;
+        cumulativeAmount: string;
+        signature: string;
+    }): string;
+};
 
 // @public
 export const MPP_AUTHORIZATION_HEADER = "Authorization";
@@ -1553,8 +1565,8 @@ export type X402Terms = {
 
 // Warnings were encountered during analysis:
 //
-// dist/discovery-QVLZWt7Q.d.ts:660:9 - (ae-forgotten-export) The symbol "StellarSigner$1" needs to be exported by the entry point index.d.ts
-// dist/discovery-QVLZWt7Q.d.ts:831:9 - (ae-forgotten-export) The symbol "StellarSigner" needs to be exported by the entry point index.d.ts
+// dist/discovery-C3kTwRMd.d.ts:673:9 - (ae-forgotten-export) The symbol "StellarSigner$1" needs to be exported by the entry point index.d.ts
+// dist/discovery-C3kTwRMd.d.ts:844:9 - (ae-forgotten-export) The symbol "StellarSigner" needs to be exported by the entry point index.d.ts
 // dist/index.d.ts:50:9 - (ae-forgotten-export) The symbol "StellarSigner_2" needs to be exported by the entry point index.d.ts
 // dist/index.d.ts:172:9 - (ae-forgotten-export) The symbol "WatchtowerEvent" needs to be exported by the entry point index.d.ts
 // dist/index.d.ts:176:5 - (ae-forgotten-export) The symbol "ChannelState" needs to be exported by the entry point index.d.ts

@@ -26,6 +26,7 @@ import {
   type CloseRateGuard,
   readChannelRecord,
 } from "./channel-store.js";
+import { mockAccount, mockHex } from "./hash.js";
 
 /**
  * MPP channel handler (#173, #174). Accepts off-chain cumulative commitments
@@ -187,6 +188,116 @@ export interface MppChannelHandler {
    * stored. Until then the channel accepts nothing.
    */
   reconcile(channelId: string): Promise<MppChannelReconcileOutcome>;
+}
+
+/**
+ * The offline channel handler used by tests and the demo. It creates
+ * HMAC-bound challenges and accepts deterministic cumulative vouchers.
+ */
+export type MockMppChannelHandler = MppChannelHandler & {
+  createCredential(input: {
+    challenge: string;
+    cumulativeAmount: string;
+    signature: string;
+  }): string;
+};
+
+const MOCK_CHANNEL_SECRET = "tollway-demo-mpp-channel";
+
+/** Creates an offline channel handler with deterministic payer and sequence values. */
+export function createMockMppChannelHandler(): MockMppChannelHandler {
+  const channels = new Map<string, { cumulativeAmount: string; sequence: number }>();
+
+  return {
+    async idempotencyKey({ payment }) {
+      return mockHex(
+        `${payment.channelId}\n${payment.cumulativeAmount}\n${payment.signature.toLowerCase()}`,
+        32,
+      );
+    },
+
+    async challenge({ offer, channelId }) {
+      if (!CONTRACT_ADDRESS.test(channelId)) {
+        return {
+          ok: false,
+          code: "channel-refused",
+          reason: "channel-invalid: TOLLWAY-CHANNEL is not a contract address",
+        };
+      }
+      const challenge = Challenge.from({
+        secretKey: MOCK_CHANNEL_SECRET,
+        realm: "tollway",
+        method: "stellar",
+        intent: "channel",
+        request: { amount: offer.amount, channel: channelId },
+      });
+      return {
+        ok: true,
+        headers: { "www-authenticate": Challenge.serialize(challenge) },
+      };
+    },
+
+    async verify({ payment, offer }) {
+      const parsed = parseMppChannelCredential(payment.credential);
+      if (!parsed.ok) return { valid: false, reason: parsed.reason };
+      const challenge = Credential.deserialize(payment.credential).challenge;
+      if (!Challenge.verify(challenge, { secretKey: MOCK_CHANNEL_SECRET })) {
+        return { valid: false, reason: "mpp challenge was not issued by this server" };
+      }
+      if (challenge.request.channel !== payment.channelId) {
+        return {
+          valid: false,
+          reason: "mpp channel credential names a different channel than its challenge",
+        };
+      }
+      if (challenge.request.amount !== offer.amount) {
+        return { valid: false, reason: "mpp credential amount does not match the offer" };
+      }
+      if (payment.action !== "voucher") {
+        return { valid: false, reason: "close-not-supported: send a voucher" };
+      }
+      const current = channels.get(payment.channelId);
+      if (current && BigInt(payment.cumulativeAmount) <= BigInt(current.cumulativeAmount)) {
+        return {
+          valid: false,
+          reason: "voucher-already-accepted: this voucher was already paid for",
+        };
+      }
+      return {
+        valid: true,
+        payer: mockAccount(payment.channelId),
+        nonce: await this.idempotencyKey({ payment }),
+      };
+    },
+
+    async settle({ payment }) {
+      const current = channels.get(payment.channelId);
+      const sequence = (current?.sequence ?? 0) + 1;
+      channels.set(payment.channelId, {
+        cumulativeAmount: payment.cumulativeAmount,
+        sequence,
+      });
+      return {
+        settled: true,
+        settlement: {
+          kind: "channel-commitment",
+          channelId: payment.channelId,
+          sequence,
+        },
+      };
+    },
+
+    async reconcile() {
+      return { outcome: "nothing-pending" };
+    },
+
+    createCredential({ challenge, cumulativeAmount, signature }) {
+      return Credential.serialize({
+        challenge: Challenge.deserialize(challenge),
+        payload: { action: "voucher", amount: cumulativeAmount, signature },
+      });
+    },
+  };
 }
 
 type StellarSigner = NonNullable<stellar.Parameters["feePayer"]>["envelopeSigner"];
