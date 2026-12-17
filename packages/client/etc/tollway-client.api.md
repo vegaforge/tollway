@@ -16,8 +16,10 @@ import { PolicyTrace } from '@vegaforge/tollway-core';
 import { PolicyTraceComparison } from '@vegaforge/tollway-core';
 import { QuarantineEntry } from '@vegaforge/tollway-core';
 import { ReceiptVerifier } from '@vegaforge/tollway-core';
+import { rpc } from '@stellar/stellar-sdk';
 import { SettlementModel } from '@vegaforge/tollway-core';
 import { SignedReceipt } from '@vegaforge/tollway-core';
+import { SmartAccountPolicyReader } from '@vegaforge/tollway-core';
 import { StellarNetwork } from '@vegaforge/tollway-core';
 import { TollwayError } from '@vegaforge/tollway-core';
 
@@ -287,6 +289,9 @@ export function createPaidFetch(options: PaidFetchOptions): PaidFetch;
 
 // @public
 export function createSmartAccountSigner(options: SmartAccountSignerOptions): AgentSigner;
+
+// @public
+export function createSorobanSmartAccountPolicyReader(options: SorobanSmartAccountPolicyReaderOptions): SmartAccountPolicyReader;
 
 // @public
 export function createX402Settler(options: X402SettlerOptions): ClientSettler;
@@ -586,12 +591,30 @@ export class SignerCapabilityError extends TollwayError {
 // @public
 export function signerModels(signer: AgentSigner): SettlementModel[];
 
+// @public
+export type SmartAccountPolicyRpc = Pick<rpc.Server, "simulateTransaction">;
+
+// @public
+export type SmartAccountPolicyTarget = {
+    tokenContract: string;
+    contextRuleId: number;
+};
+
 // @public (undocumented)
 export type SmartAccountSignerOptions = {
     contractId: string;
     network: StellarNetwork;
     signAuthEntry: ClientStellarSigner["signAuthEntry"];
     signTransaction?: ClientStellarSigner["signTransaction"];
+};
+
+// @public (undocumented)
+export type SorobanSmartAccountPolicyReaderOptions = {
+    rpc: SmartAccountPolicyRpc;
+    network: StellarNetwork;
+    accountContract: string;
+    policyContract: string;
+    targets: Readonly<Record<string, SmartAccountPolicyTarget>>;
 };
 
 // @public

@@ -108,6 +108,12 @@ export {
   type SmartAccountSignerOptions,
   signerModels,
 } from "./signer.js";
+export {
+  createSorobanSmartAccountPolicyReader,
+  type SmartAccountPolicyRpc,
+  type SmartAccountPolicyTarget,
+  type SorobanSmartAccountPolicyReaderOptions,
+} from "./smart-account-policy-reader.js";
 
 /** Events the client emits so callers and observability can follow along. */
 export type ClientEvent =
