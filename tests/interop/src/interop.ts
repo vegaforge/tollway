@@ -1,8 +1,10 @@
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
+import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import { parseArgs } from "node:util";
+import { getRequestListener } from "@hono/node-server";
 import { Keypair } from "@stellar/stellar-sdk";
-import { expressPaywall, RECEIPT_LOCALS_KEY } from "@vegaforge/tollway-adapter-express";
+import { honoPaywall, RECEIPT_CONTEXT_KEY } from "@vegaforge/tollway-adapter-hono";
 import {
   createClient,
   createKeypairSigner,
@@ -17,7 +19,7 @@ import {
   type PaywallConfig,
 } from "@vegaforge/tollway-server";
 import { ExactStellarScheme } from "@x402/stellar/exact/client";
-import express, { type Request, type Response } from "express";
+import { type Context, Hono } from "hono";
 
 const PRICE = {
   amount: "10000",
@@ -43,32 +45,32 @@ async function serve(facilitatorUrl: string) {
     ...createHttpFacilitator(facilitatorUrl),
     acceptsMockPayments: true as const,
   };
-  const app = express();
-  const server = app.listen(0, "127.0.0.1");
-  await new Promise((resolve) => server.once("listening", resolve));
+  const app = new Hono();
+  const server = createServer(getRequestListener(app.fetch));
+  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
   const url = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
 
   const paywall = (path: string, extra: { bindBody?: { maxBytes: number } } = {}) =>
-    expressPaywall(
+    honoPaywall(
       createPaywall(
         { ...PRICE, resource: `${url}${path}`, ...extra },
         { signer, facilitator, cache },
       ),
     );
-  const record = (res: Response) => emit({ receipt: res.locals[RECEIPT_LOCALS_KEY] });
+  const record = (c: Context) => emit({ receipt: c.get(RECEIPT_CONTEXT_KEY) });
 
-  app.get("/quote", paywall("/quote"), (_req: Request, res: Response) => {
-    record(res);
-    res.json({ quote: "ok" });
+  app.get("/quote", paywall("/quote"), (c) => {
+    record(c);
+    return c.json({ quote: "ok" });
   });
-  app.post(
-    "/infer",
-    paywall("/infer", { bindBody: { maxBytes: 1024 } }),
-    (req: Request, res: Response) => {
-      record(res);
-      res.type("application/octet-stream").send(req.body);
-    },
-  );
+  app.post("/infer", paywall("/infer", { bindBody: { maxBytes: 1024 } }), async (c) => {
+    record(c);
+    // A digest proves the handler saw the body without echoing it back.
+    const sha256 = createHash("sha256")
+      .update(await c.req.text())
+      .digest("hex");
+    return c.json({ sha256 });
+  });
 
   emit({ url, keyId: signer.keyId, publicKey: signer.publicJwk().x });
 }

@@ -16,6 +16,8 @@
  */
 
 import {
+  BODY_DIGEST_SEPARATOR,
+  bindBodyToResource,
   type PaymentOffer,
   type SettlementModel,
   type StellarNetwork,
@@ -44,6 +46,8 @@ const paymentRequiredSchema = z.looseObject({
   x402Version: z.literal(2),
   accepts: z.array(requirementsSchema).min(1),
 });
+
+const resourceSchema = z.looseObject({ resource: z.looseObject({ url: z.string() }) });
 
 const chargeRequestSchema = z.looseObject({
   amount: integerString,
@@ -122,6 +126,39 @@ export function offerFromChallenge(
     );
   }
   return { resource, ...terms, network, models };
+}
+
+/**
+ * The offer with the request body bound into its resource, when the x402
+ * challenge names a body-bound resource (`bindBody` on the gate). The receipt
+ * carries that identity, so the offer must too, or the receipt check would
+ * refuse it after the payment has settled. The digest is computed here and
+ * compared before paying, so a service cannot sell a different body.
+ */
+export async function bindOfferToBody(
+  offer: PaymentOffer,
+  response: Response,
+  body: Uint8Array = new Uint8Array(),
+): Promise<PaymentOffer> {
+  const advertised = challengedResource(response);
+  const at = advertised?.lastIndexOf(BODY_DIGEST_SEPARATOR) ?? -1;
+  if (advertised === undefined || at === -1) return offer;
+  const bound = await bindBodyToResource(offer.resource, body);
+  if (!bound.endsWith(advertised.slice(at))) {
+    throw new TollwayError(
+      "payment-failed",
+      `the 402 from ${offer.resource} is for a different request body`,
+    );
+  }
+  return { ...offer, resource: bound };
+}
+
+/** The resource URL an x402 challenge names, if it has one. */
+function challengedResource(response: Response): string | undefined {
+  const header = response.headers.get(PAYMENT_REQUIRED_HEADER);
+  if (!header) return undefined;
+  const parsed = resourceSchema.safeParse(decodePaymentRequiredHeader(header));
+  return parsed.success ? parsed.data.resource.url : undefined;
 }
 
 function safeContract(asset: string, network: StellarNetwork): string | undefined {
