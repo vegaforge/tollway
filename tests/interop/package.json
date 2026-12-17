@@ -1,0 +1,27 @@
+{
+  "name": "@vegaforge/tollway-interop",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Cross-SDK interop: every client pays every gate through a mock facilitator",
+  "license": "Apache-2.0",
+  "type": "module",
+  "scripts": {
+    "interop": "tsx src/run.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@stellar/stellar-sdk": "^16.4.1",
+    "@vegaforge/tollway-adapter-express": "workspace:*",
+    "@vegaforge/tollway-client": "workspace:*",
+    "@vegaforge/tollway-core": "workspace:*",
+    "@vegaforge/tollway-server": "workspace:*",
+    "@x402/stellar": "^2.31.0",
+    "express": "^5.3.0"
+  },
+  "devDependencies": {
+    "@types/express": "^5.0.6",
+    "@types/node": "^22.20.5",
+    "tsx": "^4.23.15",
+    "typescript": "^5.9.3"
+  }
+}
