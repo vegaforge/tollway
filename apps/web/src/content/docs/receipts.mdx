@@ -15,6 +15,45 @@ The settlement reference is a discriminated union. x402 and MPP charge use a Ste
 
 A version 2 receipt also says exactly what was bought. It adds `offerHash`, the SHA-256 of the canonical offer the payer accepted (its models list and facilitator included), `method`, the HTTP method of the paid request, and an optional `expiresAt`, after which `verifyReceipt` reports `"receipt expired"`. A v1 receipt only names the URL and the price, so two different offers for the same URL and price produce receipts that look the same; a v2 receipt tells them apart, and the gate never serves a cached v2 receipt to a different offer.
 
+Every SDK computes the same `offerHash` for the same offer, which is how a receipt is checked against the offer a payer accepted:
+
+<CodeTabs>
+<Sample lang="typescript">
+
+```ts
+import { hashOffer } from "@vegaforge/tollway-core";
+
+const offerHash = await hashOffer({
+  resource: "https://api.example.test/quotes/latest",
+  amount: "10000",
+  asset: "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
+  payTo: "GDQNY3PBOJOKYZSRMK2S7LHHGWZIUISD4QORETLMXEWXBI7KFZZMKTL3",
+  network: "testnet",
+  models: ["x402"],
+});
+```
+
+</Sample>
+<Sample lang="python">
+
+```python
+from tollway import hash_offer
+
+offer_hash = hash_offer(
+    {
+        "resource": "https://api.example.test/quotes/latest",
+        "amount": "10000",
+        "asset": "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
+        "payTo": "GDQNY3PBOJOKYZSRMK2S7LHHGWZIUISD4QORETLMXEWXBI7KFZZMKTL3",
+        "network": "testnet",
+        "models": ["x402"],
+    }
+)
+```
+
+</Sample>
+</CodeTabs>
+
 The gate issues v1 until you switch. A process from before v2 reads a cached v2 receipt as a miss and would settle the payment again, so switch in this order:
 
 1. Deploy this version everywhere, with `receiptVersion` unset.
