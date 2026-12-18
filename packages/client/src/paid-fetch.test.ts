@@ -1,6 +1,7 @@
 import type * as ChargeClient from "@stellar/mpp/charge/client";
 import { Keypair } from "@stellar/stellar-sdk";
 import {
+  bindBodyToResource,
   buildReceipt,
   createDefaultRouter,
   createPolicyEngine,
@@ -123,8 +124,8 @@ const exact: PaymentRequirements = {
   extra: {},
 };
 
-function x402Header(accepts: PaymentRequirements[] = [exact]): string {
-  return encodePaymentRequiredHeader({ x402Version: 2, resource: { url: RESOURCE }, accepts });
+function x402Header(accepts: PaymentRequirements[] = [exact], url = RESOURCE): string {
+  return encodePaymentRequiredHeader({ x402Version: 2, resource: { url }, accepts });
 }
 
 function mppHeader(request: Record<string, unknown> = {}, intent = "charge"): string {
@@ -275,6 +276,51 @@ describe("createPaidFetch (#201)", () => {
     expect(calls.map((call) => call.body)).toEqual(['{"query":"XLM"}', '{"query":"XLM"}']);
     expect(calls[1]?.headers.get("content-type")).toBe("application/json");
     expect(calls[1]?.headers.get("x-agent")).toBe("a1");
+  });
+
+  it("accepts the receipt of a route that binds the request body", async () => {
+    const body = "prompt a";
+    const bound = await bindBodyToResource(RESOURCE, new TextEncoder().encode(body));
+    const receipt = await signReceipt(
+      buildReceipt({
+        payer: AGENT.publicKey(),
+        payee: PAYEE,
+        amount: "10000",
+        asset: USDC,
+        resource: bound,
+        model: "x402",
+        settlement: { kind: "transaction", txHash: "a".repeat(64) },
+        network: "testnet",
+      }),
+      serviceSigner,
+    );
+    const { fetch } = scripted(
+      challenge({ [PAYMENT_REQUIRED_HEADER]: x402Header([exact], bound) }),
+      new Response("answer", {
+        headers: {
+          [TOLLWAY_RECEIPT_HEADER]: Buffer.from(JSON.stringify(receipt)).toString("base64"),
+        },
+      }),
+    );
+    const { paidFetch } = paidClient(fetch);
+
+    const response = await paidFetch(RESOURCE, { method: "POST", body });
+
+    expect(response.receipt).toEqual(receipt);
+  });
+
+  it("refuses a 402 bound to a different body before paying", async () => {
+    const other = await bindBodyToResource(RESOURCE, new TextEncoder().encode("prompt b"));
+    const { fetch, calls } = scripted(
+      challenge({ [PAYMENT_REQUIRED_HEADER]: x402Header([exact], other) }),
+    );
+    const { paidFetch } = paidClient(fetch);
+
+    const error = await rejection(paidFetch(RESOURCE, { method: "POST", body: "prompt a" }));
+
+    expect(error.code).toBe("payment-failed");
+    expect(error.message).toContain("different request body");
+    expect(calls).toHaveLength(1);
   });
 
   it("replays a Request object's body as well", async () => {

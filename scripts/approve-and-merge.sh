@@ -38,22 +38,3 @@ fi
 
 gh pr merge "$pr" -R "$repo" --squash --delete-branch --auto
 echo "Auto-merge is on: #$pr merges by itself once quality and security are green."
-    it.each([
-      ['100', '100'],
-      ['12.3456789', '12.3456789'],
-      ['12.34567891234', '12.3456789'],
-      ['0.00000005', '0'],
-      ['0.00000015', '0.0000001'],
-      ['1.99999999', '1.9999999'],
-      ['-3.123456789', '-3.1234567'],
-      ['-0.00000001', '0'],
-    ])('formats %s as %s', (input, expected) => {
-      expect(formatXlmAmount(input)).toBe(expected);
-    });
-
-    it('never disagrees with the on-chain stroop conversion', () => {
-      for (const input of ['0.00000005', '0.00000015', '1.99999999', '12.34567895', '100.123456789']) {
-        const displayed = formatXlmAmount(input);
-        expect(xlmToStroops(displayed)).toBe(xlmToStroops(input));
-      }
-    });

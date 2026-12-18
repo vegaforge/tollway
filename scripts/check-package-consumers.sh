@@ -63,6 +63,7 @@ ENTRY_POINTS=(
   @vegaforge/tollway-reconcile
   @vegaforge/tollway-reconcile/stellar
   @vegaforge/tollway-server
+  @vegaforge/tollway-server/edge
   @vegaforge/tollway-server/testing
   @vegaforge/tollway-service
   @vegaforge/tollway-signer-vault
@@ -135,24 +136,6 @@ done
   echo "];"
   echo "if (loaded.some((module) => module === undefined)) throw new Error(\"an entry point loaded as undefined\");"
 } | tee -a consumer.mts >> consumer.cts
-
-/**
- * Formats an XLM decimal string for display, truncated (rounded toward zero) to
- * Stellar's 7-decimal precision with trailing zeros dropped.
- *
- * Truncation is deliberate: the on-chain submission path (`xlmToStroops()`) and
- * `normalizeAmount()` both round down, so rounding half-up here would make the
- * displayed figure differ from the funded figure by one stroop for amounts such as
- * `0.00000005`. Delegating to `normalizeAmount()` keeps a single rounding rule.
- * Values that aren't plain decimals are returned unchanged.
- */
-export function formatXlmAmount(amount: string | number): string {
-  const raw = String(amount ?? '').trim();
-  if (!/^-?\d+(?:\.\d+)?$/.test(raw)) return raw;
-  const normalized = normalizeAmount(raw);
-  // Truncating a tiny negative (e.g. -0.00000001) yields "-0"; display it as "0".
-  return normalized === '-0' ? '0' : normalized;
-}
 
 cat > tsconfig.json <<'JSON'
 {

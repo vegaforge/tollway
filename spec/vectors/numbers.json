@@ -1,0 +1,419 @@
+{
+  "version": 1,
+  "source": "ECMAScript Number::toString via JSON.stringify (Node 22)",
+  "note": "bits are the big-endian IEEE 754 representation of the number",
+  "vectors": [
+    {
+      "bits": "0000000000000000",
+      "serialization": "0"
+    },
+    {
+      "bits": "8000000000000000",
+      "serialization": "0"
+    },
+    {
+      "bits": "0000000000000001",
+      "serialization": "5e-324"
+    },
+    {
+      "bits": "8000000000000001",
+      "serialization": "-5e-324"
+    },
+    {
+      "bits": "7fefffffffffffff",
+      "serialization": "1.7976931348623157e+308"
+    },
+    {
+      "bits": "ffefffffffffffff",
+      "serialization": "-1.7976931348623157e+308"
+    },
+    {
+      "bits": "4340000000000000",
+      "serialization": "9007199254740992"
+    },
+    {
+      "bits": "c340000000000000",
+      "serialization": "-9007199254740992"
+    },
+    {
+      "bits": "4430000000000000",
+      "serialization": "295147905179352830000"
+    },
+    {
+      "bits": "44b52d02c7e14af5",
+      "serialization": "9.999999999999997e+22"
+    },
+    {
+      "bits": "44b52d02c7e14af6",
+      "serialization": "1e+23"
+    },
+    {
+      "bits": "44b52d02c7e14af7",
+      "serialization": "1.0000000000000001e+23"
+    },
+    {
+      "bits": "444b1ae4d6e2ef4e",
+      "serialization": "999999999999999700000"
+    },
+    {
+      "bits": "444b1ae4d6e2ef4f",
+      "serialization": "999999999999999900000"
+    },
+    {
+      "bits": "444b1ae4d6e2ef50",
+      "serialization": "1e+21"
+    },
+    {
+      "bits": "3eb0c6f7a0b5ed8c",
+      "serialization": "9.999999999999997e-7"
+    },
+    {
+      "bits": "3eb0c6f7a0b5ed8d",
+      "serialization": "0.000001"
+    },
+    {
+      "bits": "41b3de4355555553",
+      "serialization": "333333333.3333332"
+    },
+    {
+      "bits": "41b3de4355555554",
+      "serialization": "333333333.33333325"
+    },
+    {
+      "bits": "41b3de4355555555",
+      "serialization": "333333333.3333333"
+    },
+    {
+      "bits": "41b3de4355555556",
+      "serialization": "333333333.3333334"
+    },
+    {
+      "bits": "becbf647612f3696",
+      "serialization": "-0.0000033333333333333333"
+    },
+    {
+      "bits": "43143ff3c1cb0959",
+      "serialization": "1424953923781206.2"
+    },
+    {
+      "bits": "75432777cd305e6a",
+      "serialization": "7.190013347548977e+256"
+    },
+    {
+      "bits": "25dbfac14b5c952c",
+      "serialization": "2.583342354614214e-126"
+    },
+    {
+      "bits": "84de0e9be2aa733e",
+      "serialization": "-3.15828055140957e-285"
+    },
+    {
+      "bits": "ea0f8185f2d08520",
+      "serialization": "-7.71719866680802e+202"
+    },
+    {
+      "bits": "a63075ff81cf8b52",
+      "serialization": "-9.72693852932232e-125"
+    },
+    {
+      "bits": "207db28967549a54",
+      "serialization": "3.5438943359869867e-152"
+    },
+    {
+      "bits": "436c41a334003aa6",
+      "serialization": "63627748446426420"
+    },
+    {
+      "bits": "b20611cd6eda88c8",
+      "serialization": "-1.0232559610383458e-67"
+    },
+    {
+      "bits": "4b8f9587e27c553a",
+      "serialization": "9.680499918744577e+55"
+    },
+    {
+      "bits": "995e635154b5447c",
+      "serialization": "-1.7460000011387191e-186"
+    },
+    {
+      "bits": "7308d5ab76b6ef0e",
+      "serialization": "1.356577083321486e+246"
+    },
+    {
+      "bits": "7f56ab15f10d0170",
+      "serialization": "2.487222514341844e+305"
+    },
+    {
+      "bits": "cc9aa60f75ea5c22",
+      "serialization": "-1.0705691782948958e+61"
+    },
+    {
+      "bits": "995d2d198d9333a4",
+      "serialization": "-1.6763743033866753e-186"
+    },
+    {
+      "bits": "1e7feab3abec3076",
+      "serialization": "8.867919437948819e-162"
+    },
+    {
+      "bits": "ce426d5ddb768f18",
+      "serialization": "-9.935933808903606e+68"
+    },
+    {
+      "bits": "97cfc7973941400a",
+      "serialization": "-5.441791929346251e-194"
+    },
+    {
+      "bits": "653d2fe16e9707cc",
+      "serialization": "4.73093946112921e+179"
+    },
+    {
+      "bits": "ca21a0bb98719ede",
+      "serialization": "-1.2881574938519914e+49"
+    },
+    {
+      "bits": "c32e78a571f9d1c0",
+      "serialization": "-4288450639227104"
+    },
+    {
+      "bits": "0b711a1f6e9ca0f2",
+      "serialization": "1.4579130761168243e-253"
+    },
+    {
+      "bits": "fa258ba9897d60f4",
+      "serialization": "-2.4443516234798023e+280"
+    },
+    {
+      "bits": "a44217c33b4cda46",
+      "serialization": "-4.978497194400029e-134"
+    },
+    {
+      "bits": "2f23eced14cd6968",
+      "serialization": "1.3128655426260286e-81"
+    },
+    {
+      "bits": "6e04bda73b8c1eda",
+      "serialization": "9.371584312871539e+221"
+    },
+    {
+      "bits": "1a2160714796df1c",
+      "serialization": "8.179008442828533e-183"
+    },
+    {
+      "bits": "c5b96fcb143782ae",
+      "serialization": "-7.872275024841705e+27"
+    },
+    {
+      "bits": "244fea35cafbf610",
+      "serialization": "8.781833506615145e-134"
+    },
+    {
+      "bits": "f6d4d22f179359c2",
+      "serialization": "-2.6225177874538744e+264"
+    },
+    {
+      "bits": "e89fce39dc482244",
+      "serialization": "-9.287105675006283e+195"
+    },
+    {
+      "bits": "8263c8d33a1f3816",
+      "serialization": "-3.781453604125919e-297"
+    },
+    {
+      "bits": "1a83907d1ce417b8",
+      "serialization": "5.893582258550783e-181"
+    },
+    {
+      "bits": "e66f77b70aa9f1aa",
+      "serialization": "-2.674185187024359e+185"
+    },
+    {
+      "bits": "16f3f5018789ca6c",
+      "serialization": "4.171567804675023e-198"
+    },
+    {
+      "bits": "c9a142db41a59a7e",
+      "serialization": "-4.927189610810299e+46"
+    },
+    {
+      "bits": "a3b3ffc53eb86e60",
+      "serialization": "-1.0748119949842564e-136"
+    },
+    {
+      "bits": "af26ce3fbbbb8692",
+      "serialization": "-1.5026361367304424e-81"
+    },
+    {
+      "bits": "a0d4f4c928687794",
+      "serialization": "-1.6004960097459437e-150"
+    },
+    {
+      "bits": "96d5fde3f3a049e6",
+      "serialization": "-1.1492191340712422e-198"
+    },
+    {
+      "bits": "b07a580d8aff9a08",
+      "serialization": "-3.640173600490954e-75"
+    },
+    {
+      "bits": "2d90f5c74f27b87a",
+      "serialization": "3.3303432367565936e-89"
+    },
+    {
+      "bits": "18dded911f84c9bc",
+      "serialization": "6.717077572556084e-189"
+    },
+    {
+      "bits": "71ea19ebd398e64e",
+      "serialization": "5.438860715830395e+240"
+    },
+    {
+      "bits": "6493b9554d143ab0",
+      "serialization": "3.12213402338349e+176"
+    },
+    {
+      "bits": "f1080e4f15422762",
+      "serialization": "-3.0594835242783924e+236"
+    },
+    {
+      "bits": "850dff59819360e4",
+      "serialization": "-2.521613854432186e-284"
+    },
+    {
+      "bits": "ffc9b6f3764d0fb6",
+      "serialization": "-3.611488605579991e+307"
+    },
+    {
+      "bits": "7b61439ddba4f058",
+      "serialization": "2.0537639568430332e+286"
+    },
+    {
+      "bits": "942a37d708d2734a",
+      "serialization": "-1.5575955050281661e-211"
+    },
+    {
+      "bits": "cb484a2199dcdd0c",
+      "serialization": "-4.652958212542939e+54"
+    },
+    {
+      "bits": "a2e4f4fba82e661e",
+      "serialization": "-1.374866155558645e-140"
+    },
+    {
+      "bits": "3c6816e503345b00",
+      "serialization": "1.0447125783256963e-17"
+    },
+    {
+      "bits": "2559925f1d943c32",
+      "serialization": "9.22279487608345e-129"
+    },
+    {
+      "bits": "add3ede9bcbdde34",
+      "serialization": "-6.261441986655433e-88"
+    },
+    {
+      "bits": "2baff40363e28986",
+      "serialization": "2.921766249101759e-98"
+    },
+    {
+      "bits": "ffd1532dc0991aa8",
+      "serialization": "-4.86638814510808e+307"
+    },
+    {
+      "bits": "9f3c3de75eb7221a",
+      "serialization": "-3.2140663809833504e-158"
+    },
+    {
+      "bits": "57dc0ab16a27045c",
+      "serialization": "1.726409345048529e+115"
+    },
+    {
+      "bits": "9922d40b98c319ee",
+      "serialization": "-1.352271404871563e-187"
+    },
+    {
+      "bits": "42ea18754b7dcf50",
+      "serialization": "229538795351674.5"
+    },
+    {
+      "bits": "713c5a6fdd5ec502",
+      "serialization": "2.8848268083762003e+237"
+    },
+    {
+      "bits": "79efc079c01cef84",
+      "serialization": "2.2514128385116478e+279"
+    },
+    {
+      "bits": "e939b513c15db756",
+      "serialization": "-7.686598088918846e+198"
+    },
+    {
+      "bits": "4ca386bd70e118f8",
+      "serialization": "1.568879977583299e+61"
+    },
+    {
+      "bits": "180807f76f22c4ea",
+      "serialization": "6.58395399226961e-193"
+    },
+    {
+      "bits": "f6822f413d383fac",
+      "serialization": "-7.157637950790367e+262"
+    },
+    {
+      "bits": "f974b71b49f401be",
+      "serialization": "-1.1475362665769322e+277"
+    },
+    {
+      "bits": "6212be053d9597a0",
+      "serialization": "2.6982350604086214e+164"
+    },
+    {
+      "bits": "c611667f3c8ec1d2",
+      "serialization": "-3.446500133246887e+29"
+    },
+    {
+      "bits": "1e6a7709d32594d4",
+      "serialization": "3.6765810139176693e-162"
+    },
+    {
+      "bits": "7757fa23c6fb9926",
+      "serialization": "7.731308135761889e+266"
+    },
+    {
+      "bits": "8af0de4df8c1eb48",
+      "serialization": "-5.617162651284291e-256"
+    },
+    {
+      "bits": "1c0e96071fa25bba",
+      "serialization": "1.5458090682998505e-173"
+    },
+    {
+      "bits": "7d63b7d149258efc",
+      "serialization": "1.007463768634221e+296"
+    },
+    {
+      "bits": "e0eb9e2bfb9e1d8e",
+      "serialization": "-7.583640450808664e+158"
+    },
+    {
+      "bits": "e61b07956e60b3f0",
+      "serialization": "-7.178230089390677e+183"
+    },
+    {
+      "bits": "f179b68fd25132a2",
+      "serialization": "-4.185926161508306e+238"
+    },
+    {
+      "bits": "368d1199ee8cce24",
+      "serialization": "6.364687785968563e-46"
+    },
+    {
+      "bits": "953bc333b0392ef6",
+      "serialization": "-2.1618306570712587e-206"
+    },
+    {
+      "bits": "8e1259dd89c09198",
+      "serialization": "-6.880247800067149e-241"
+    }
+  ]
+}

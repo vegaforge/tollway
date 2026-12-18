@@ -63,18 +63,11 @@ import {
   TOLLWAY_QUOTE_HEADER,
   TOLLWAY_RECEIPT_HEADER,
 } from "./headers.js";
-import {
-  type MppChannelHandler,
-  type MppChannelRefusal,
-  parseMppChannelCredential,
-} from "./mpp-channel.js";
+import type { MppChannelHandler, MppChannelRefusal } from "./mpp-channel.js";
+import { parseMppChannelCredential } from "./mpp-channel-credential.js";
 import type { MppChargeHandler } from "./mpp-charge.js";
-import {
-  createOfferReceiptIssuer,
-  OFFER_RECEIPT_EXTENSION_KEY,
-  type OfferReceiptIssuer,
-  type OfferReceiptOptions,
-} from "./offer-receipt.js";
+import type { OfferReceiptIssuer, OfferReceiptOptions } from "./offer-receipt.js";
+import { OFFER_RECEIPT_EXTENSION_KEY } from "./offer-receipt-key.js";
 import {
   paymentIdentifierExtensions,
   paymentIdentifierKey,
@@ -97,13 +90,21 @@ import {
   type ServicePolicyStore,
   validateServicePolicy,
 } from "./service-policy.js";
-import {
-  checkStellarExactPayment,
-  DEFAULT_MAX_PAYMENT_SIGNATURE_LENGTH,
-  type LatestLedgerSource,
-  type PrevalidationReason,
+import type {
+  LatestLedgerSource,
+  PrevalidationReason,
+  PrevalidationResult,
+  StellarExactCheckOptions,
+  StellarExactTerms,
 } from "./stellar-static-validation.js";
 import { isPreSendFailure } from "./transport-errors.js";
+
+/**
+ * The default cap on the `PAYMENT-SIGNATURE` header, in characters. A real
+ * x402 Stellar payment is around 1.5 KiB; 16 KiB leaves room for larger auth
+ * entries while refusing oversized headers before decoding.
+ */
+export const DEFAULT_MAX_PAYMENT_SIGNATURE_LENGTH = 16 * 1024;
 
 /**
  * The gating molecule. It sits between a request and the resource: with a
@@ -445,6 +446,24 @@ export type PaymentObserverEvent = {
 export type PaymentObserver = {
   record(metric: PaymentObserverMetric): void;
   emit(event: PaymentObserverEvent): Promise<unknown>;
+};
+
+/**
+ * The heavy optional gate features, supplied by the main entry point. The
+ * edge entry leaves these out so a Worker bundle stays under its size
+ * budget (#355).
+ */
+export type GateFeatures = {
+  prevalidateStellarExactPayment?: (
+    transaction: string,
+    terms: StellarExactTerms,
+    options: StellarExactCheckOptions,
+  ) => PrevalidationResult;
+  createOfferReceipt?: (
+    signer: ReceiptSigner,
+    options: OfferReceiptOptions,
+    maxValiditySeconds: number,
+  ) => OfferReceiptIssuer;
 };
 
 /**
@@ -2716,7 +2735,7 @@ export function createPaidCall(config: PaidCallConfig, deps: PaidCallDeps): Paid
  * Phases 1 and 2.
  */
 export function createPaywall(config: PaywallConfig, deps: PaywallDeps): PaywallGate {
-  return createPaywallWithInFlight(config, deps, new Map());
+  return createGate(config, deps, new Map(), {});
 }
 
 /** Reads an optional `Retry-After` setting: a positive whole number of seconds, default 1. */
@@ -2734,6 +2753,16 @@ export function createPaywallWithInFlight(
   deps: PaywallDeps,
   inFlight: Map<string, Promise<InFlightSettlementResult>>,
 ): PaywallGate {
+  return createGate(config, deps, inFlight, {});
+}
+
+/** Internal constructor with the heavy features injected by the calling entry. */
+export function createGate(
+  config: PaywallConfig,
+  deps: PaywallDeps,
+  inFlight: Map<string, Promise<InFlightSettlementResult>>,
+  features: GateFeatures,
+): PaywallGate {
   validateDynamicPriceConfig(config);
   const maxResponseBytes = config.twoPhase?.maxResponseBytes ?? DEFAULT_MAX_RESPONSE_BYTES;
   if (!Number.isSafeInteger(maxResponseBytes) || maxResponseBytes <= 0) {
@@ -2746,13 +2775,20 @@ export function createPaywallWithInFlight(
   const acceptedModels = config.models ?? ["x402"];
   // The offer-receipt extension (#172) answers an HTTP 402, so only the gate
   // adds it to the shared settlement context.
-  const offerReceipt = config.offerReceipt
-    ? createOfferReceiptIssuer(
-        deps.signer,
-        config.offerReceipt === true ? {} : config.offerReceipt,
-        offerAcceptanceWindow(config),
-      )
-    : undefined;
+  const offerReceiptConfig = config.offerReceipt;
+  if (offerReceiptConfig && !features.createOfferReceipt) {
+    throw new TypeError(
+      "offerReceipt is not available from @vegaforge/tollway-server/edge; use @vegaforge/tollway-server",
+    );
+  }
+  const offerReceipt =
+    offerReceiptConfig && features.createOfferReceipt
+      ? features.createOfferReceipt(
+          deps.signer,
+          offerReceiptConfig === true ? {} : offerReceiptConfig,
+          offerAcceptanceWindow(config),
+        )
+      : undefined;
   const context: SettlementContext = {
     ...settlementContext(deps, inFlight),
     ...(offerReceipt ? { offerReceipt } : {}),
@@ -3007,11 +3043,13 @@ export function createPaywallWithInFlight(
         );
       };
       const payload = x402Payment;
+      const prevalidatePayment = features.prevalidateStellarExactPayment;
       const prevalidate = async (): Promise<RejectedOutcome | undefined> => {
+        if (!prevalidatePayment) return undefined;
         const transaction = payload.payload.transaction;
         const check = (latestLedger?: number) =>
           typeof transaction === "string"
-            ? checkStellarExactPayment(transaction, chosen.requirements, {
+            ? prevalidatePayment(transaction, chosen.requirements, {
                 accepted: payload.accepted,
                 maxTransactionLength: maxSignatureLength,
                 ...(latestLedger === undefined ? {} : { latestLedger }),
@@ -3027,7 +3065,8 @@ export function createPaywallWithInFlight(
         return result.valid ? undefined : localRejection(result.reason, resource, challengeHeaders);
       };
       // The mock's payments are not Stellar envelopes; it says so explicitly.
-      const prevalidates = facilitator.acceptsMockPayments !== true;
+      const prevalidates =
+        facilitator.acceptsMockPayments !== true && prevalidatePayment !== undefined;
       return settleObserved(
         (report) =>
           settleWithHandler(payment, offer, "x402", method, facilitator, context, {

@@ -1,0 +1,55 @@
+{
+  "generatedBy": "scripts/spec/generate-vectors.ts",
+  "schemaVersion": 1,
+  "vectors": [
+    {
+      "expected": {
+        "offerHash": "ozoBBvqbNXOJr_SLQJIJEjeBSNNBOyXN_rWlDtKm3rI"
+      },
+      "input": {
+        "amount": "10000000",
+        "asset": "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA",
+        "facilitatorUrl": "https://facilitator.example.com",
+        "models": ["x402"],
+        "network": "testnet",
+        "payTo": "GPAYEESKFIBHLLNBWMG6YXZIJPUKETNUEPAUU5DGKUHX5F5V5NXHSXDM",
+        "resource": "https://api.example.com/quotes/latest"
+      },
+      "name": "single-option-offer",
+      "why": "A one-option x402 challenge hashes its offered options in order."
+    },
+    {
+      "expected": {
+        "differentFrom": "ozoBBvqbNXOJr_SLQJIJEjeBSNNBOyXN_rWlDtKm3rI",
+        "offerHash": "VOCk-DtXulNpIsQtY2UWln63yKLIahRxXWnHsXZDpVc"
+      },
+      "input": {
+        "amount": "10000000",
+        "asset": "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA",
+        "facilitatorUrl": "https://facilitator.example.com",
+        "models": ["mpp-charge", "x402"],
+        "network": "testnet",
+        "payTo": "GPAYEESKFIBHLLNBWMG6YXZIJPUKETNUEPAUU5DGKUHX5F5V5NXHSXDM",
+        "resource": "https://api.example.com/quotes/latest"
+      },
+      "name": "multi-option-offer-order-is-significant",
+      "why": "The service's preference order is part of the offer."
+    },
+    {
+      "expected": {
+        "offerHash": "ozoBBvqbNXOJr_SLQJIJEjeBSNNBOyXN_rWlDtKm3rI"
+      },
+      "input": {
+        "amount": "10000000",
+        "asset": "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA",
+        "facilitatorUrl": "https://facilitator.example.com",
+        "models": ["x402"],
+        "network": "testnet",
+        "payTo": "GPAYEESKFIBHLLNBWMG6YXZIJPUKETNUEPAUU5DGKUHX5F5V5NXHSXDM",
+        "resource": "https://api.example.com/quotes/latest"
+      },
+      "name": "offer-hash-is-stable",
+      "why": "Rehashing the same offer gives the same base64url SHA-256 digest."
+    }
+  ]
+}

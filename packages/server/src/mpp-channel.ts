@@ -2,7 +2,6 @@ import { StellarMppError } from "@stellar/mpp";
 import { Mppx, type Store, stellar } from "@stellar/mpp/channel/server";
 import {
   bytesToBase64Url,
-  enumSchema,
   type MppChannelPayment,
   type PaymentOffer,
   type SettlementRef,
@@ -26,6 +25,10 @@ import {
   type CloseRateGuard,
   readChannelRecord,
 } from "./channel-store.js";
+import { mockAccount, mockHex } from "./hash.js";
+import { CONTRACT_ADDRESS, parseMppChannelCredential } from "./mpp-channel-credential.js";
+
+export { parseMppChannelCredential };
 
 /**
  * MPP channel handler (#173, #174). Accepts off-chain cumulative commitments
@@ -44,75 +47,8 @@ import {
  * docs/mpp-channels.md so a client can act on them.
  */
 
-/** The wire shape of an MPP channel credential payload, as `@stellar/mpp` 0.7 defines it. */
-const channelPayloadSchema = z.strictObject({
-  action: enumSchema(["voucher", "close"]),
-  amount: z.string().regex(/^[1-9][0-9]*$/, "amount must be a positive integer string"),
-  signature: z.string().regex(/^[0-9a-fA-F]{128}$/, "signature must be 128 hex characters"),
-});
-
-const CONTRACT_ADDRESS = /^C[A-Z2-7]{55}$/;
-
 /** What `@stellar/mpp` keeps per channel. Read only, never written by Tollway. */
 const sdkCumulativeSchema = z.object({ amount: z.string().regex(/^[0-9]+$/) });
-
-/**
- * Decodes an `Authorization: Payment ...` credential for the `stellar/channel`
- * method into an `MppChannelPayment` from `@vegaforge/tollway-core`. Nothing
- * is trusted yet: the handler's `verify` checks that this server issued the
- * challenge.
- */
-export function parseMppChannelCredential(
-  credential: string,
-):
-  | { ok: true; payment: MppChannelPayment }
-  | { ok: false; kind: "not-channel" | "invalid-channel"; reason: string } {
-  let decoded: Credential.Credential;
-  try {
-    decoded = Credential.deserialize(credential);
-  } catch (error) {
-    return {
-      ok: false,
-      kind: "not-channel",
-      reason: `malformed mpp credential: ${errorMessage(error)}`,
-    };
-  }
-  const { challenge } = decoded;
-  if (challenge.method !== "stellar" || challenge.intent !== "channel") {
-    return {
-      ok: false,
-      kind: "not-channel",
-      reason: `mpp credential is for ${challenge.method}/${challenge.intent}, not stellar/channel`,
-    };
-  }
-  const channelId = challenge.request.channel;
-  if (typeof channelId !== "string" || !CONTRACT_ADDRESS.test(channelId)) {
-    return {
-      ok: false,
-      kind: "invalid-channel",
-      reason: "mpp channel challenge does not name a channel contract",
-    };
-  }
-  const payload = channelPayloadSchema.safeParse(decoded.payload);
-  if (!payload.success) {
-    return {
-      ok: false,
-      kind: "invalid-channel",
-      reason: `invalid mpp channel payload: ${payload.error.issues.map((issue) => issue.message).join("; ")}`,
-    };
-  }
-  return {
-    ok: true,
-    payment: {
-      model: "mpp-channel",
-      channelId,
-      cumulativeAmount: payload.data.amount,
-      signature: payload.data.signature.toLowerCase(),
-      action: payload.data.action,
-      credential,
-    },
-  };
-}
 
 export type MppChannelVerifyInput = { payment: MppChannelPayment; offer: PaymentOffer };
 
@@ -189,6 +125,116 @@ export interface MppChannelHandler {
   reconcile(channelId: string): Promise<MppChannelReconcileOutcome>;
 }
 
+/**
+ * The offline channel handler used by tests and the demo. It creates
+ * HMAC-bound challenges and accepts deterministic cumulative vouchers.
+ */
+export type MockMppChannelHandler = MppChannelHandler & {
+  createCredential(input: {
+    challenge: string;
+    cumulativeAmount: string;
+    signature: string;
+  }): string;
+};
+
+const MOCK_CHANNEL_SECRET = "tollway-demo-mpp-channel";
+
+/** Creates an offline channel handler with deterministic payer and sequence values. */
+export function createMockMppChannelHandler(): MockMppChannelHandler {
+  const channels = new Map<string, { cumulativeAmount: string; sequence: number }>();
+
+  return {
+    async idempotencyKey({ payment }) {
+      return mockHex(
+        `${payment.channelId}\n${payment.cumulativeAmount}\n${payment.signature.toLowerCase()}`,
+        32,
+      );
+    },
+
+    async challenge({ offer, channelId }) {
+      if (!CONTRACT_ADDRESS.test(channelId)) {
+        return {
+          ok: false,
+          code: "channel-refused",
+          reason: "channel-invalid: TOLLWAY-CHANNEL is not a contract address",
+        };
+      }
+      const challenge = Challenge.from({
+        secretKey: MOCK_CHANNEL_SECRET,
+        realm: "tollway",
+        method: "stellar",
+        intent: "channel",
+        request: { amount: offer.amount, channel: channelId },
+      });
+      return {
+        ok: true,
+        headers: { "www-authenticate": Challenge.serialize(challenge) },
+      };
+    },
+
+    async verify({ payment, offer }) {
+      const parsed = parseMppChannelCredential(payment.credential);
+      if (!parsed.ok) return { valid: false, reason: parsed.reason };
+      const challenge = Credential.deserialize(payment.credential).challenge;
+      if (!Challenge.verify(challenge, { secretKey: MOCK_CHANNEL_SECRET })) {
+        return { valid: false, reason: "mpp challenge was not issued by this server" };
+      }
+      if (challenge.request.channel !== payment.channelId) {
+        return {
+          valid: false,
+          reason: "mpp channel credential names a different channel than its challenge",
+        };
+      }
+      if (challenge.request.amount !== offer.amount) {
+        return { valid: false, reason: "mpp credential amount does not match the offer" };
+      }
+      if (payment.action !== "voucher") {
+        return { valid: false, reason: "close-not-supported: send a voucher" };
+      }
+      const current = channels.get(payment.channelId);
+      if (current && BigInt(payment.cumulativeAmount) <= BigInt(current.cumulativeAmount)) {
+        return {
+          valid: false,
+          reason: "voucher-already-accepted: this voucher was already paid for",
+        };
+      }
+      return {
+        valid: true,
+        payer: mockAccount(payment.channelId),
+        nonce: await this.idempotencyKey({ payment }),
+      };
+    },
+
+    async settle({ payment }) {
+      const current = channels.get(payment.channelId);
+      const sequence = (current?.sequence ?? 0) + 1;
+      channels.set(payment.channelId, {
+        cumulativeAmount: payment.cumulativeAmount,
+        sequence,
+      });
+      return {
+        settled: true,
+        settlement: {
+          kind: "channel-commitment",
+          channelId: payment.channelId,
+          sequence,
+        },
+      };
+    },
+
+    async reconcile() {
+      return { outcome: "nothing-pending" };
+    },
+
+    createCredential({ challenge, cumulativeAmount, signature }) {
+      return Credential.serialize({
+        challenge: Challenge.deserialize(challenge),
+        payload: { action: "voucher", amount: cumulativeAmount, signature },
+      });
+    },
+  };
+}
+
 type StellarSigner = NonNullable<stellar.Parameters["feePayer"]>["envelopeSigner"];
 
 /** Configuration for {@link createMppChannelHandler}. */
@@ -213,6 +259,12 @@ export type MppChannelOptions = {
    * 17280 (about a day at 5 s ledgers).
    */
   minRefundWaitingPeriod?: number;
+  /**
+   * When the watchtower runs, channels must leave enough ledger time to react.
+   * If set, registration rejects channels whose refundWaitingPeriod is below
+   * `ceil(intervalMs / 5000) + safetyMarginLedgers`.
+   */
+  watchtower?: { intervalMs: number; safetyMarginLedgers: number };
   /**
    * Pays for closes the agent asks for with a `close` credential. Without it a
    * close credential is rejected with `close-not-supported`.
@@ -271,6 +323,7 @@ export function createMppChannelHandler(options: MppChannelOptions): MppChannelH
   }
   const minRefundWaitingPeriod =
     options.minRefundWaitingPeriod ?? DEFAULT_MIN_REFUND_WAITING_PERIOD;
+  const watchtower = options.watchtower;
   const maxActive = options.maxActiveChannels ?? DEFAULT_MAX_ACTIVE_CHANNELS;
   const idleMs = options.channelIdleMs ?? DEFAULT_CHANNEL_IDLE_MS;
   const registrationLimit = options.registrationLimit ?? DEFAULT_REGISTRATION_LIMIT;
@@ -424,6 +477,16 @@ export function createMppChannelHandler(options: MppChannelOptions): MppChannelH
     }
     const refused = registrationProblem(onChain, offer, minRefundWaitingPeriod);
     if (refused) return { ok: false, code: "channel-refused", reason: refused };
+    if (watchtower) {
+      const minimum = Math.ceil(watchtower.intervalMs / 5000) + watchtower.safetyMarginLedgers;
+      if (onChain.refundWaitingPeriod < minimum) {
+        return {
+          ok: false,
+          code: "channel-refused",
+          reason: `channel-refund-period-too-short: refund waiting period ${onChain.refundWaitingPeriod} is below the required ${minimum} ledgers for the configured watchtower`,
+        };
+      }
+    }
     const record: ChannelRecord = {
       channelId,
       network: offer.network,

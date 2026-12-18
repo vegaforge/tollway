@@ -54,6 +54,14 @@ export const acceptedVoucherSchema: z.ZodObject<{
 }, z.core.$strict>;
 
 // @public
+export function assertWatchtowerRefundWindow(input: {
+    channelId: string;
+    refundWaitingPeriod: number;
+    intervalMs: number;
+    safetyMarginLedgers: number;
+}): void;
+
+// @public
 export type AuthorizedPayment = {
     kind: "authorized";
     maxResponseBytes: number;
@@ -303,6 +311,12 @@ export function concatChunks(chunks: readonly Uint8Array[], total: number): Uint
 // @public
 export function createChannelSettler(options: ChannelSettlerOptions): ChannelSettler;
 
+// @public
+export function createChannelSettlerWatchSettlement(settler: Pick<ChannelSettler, "settle">): ChannelWatchSettlement;
+
+// @public
+export function createChannelStoreWatchRegistry(store: ChannelStore): ChannelWatchRegistry;
+
 // @public (undocumented)
 export function createChannelWatchtower(options: CreateChannelWatchtowerOptions): ChannelWatchtower;
 
@@ -315,7 +329,9 @@ export type CreateChannelWatchtowerOptions = {
     rpcUrl: string;
     intervalMs: number;
     safetyMarginLedgers: number;
-    cursorStore: WatchtowerCursorStore;
+    cursorStore?: WatchtowerCursorStore;
+    cursors?: WatchtowerCursorMap;
+    maxConcurrentWatchers?: number;
     onDispute?(dispute: ChannelDispute): void | Promise<void>;
     onLoss?(loss: ChannelLoss): void | Promise<void>;
     onError?(error: unknown, channelId?: string): void | Promise<void>;
@@ -360,6 +376,9 @@ export function createMemoryPinStore(clock?: () => number): SettlementPinStore;
 
 // @public
 export function createMockFacilitator(): FacilitatorClient;
+
+// @public
+export function createMockMppChannelHandler(): MockMppChannelHandler;
 
 // @public
 export function createMockMppChargeHandler(): MppChargeHandler;
@@ -750,6 +769,15 @@ export function listDiscoveryResources(facilitatorUrl: string, options?: {
 export type LockingSettlementCache = SettlementCache & Required<Pick<SettlementCache, "acquire" | "renew" | "release">>;
 
 // @public
+export type MockMppChannelHandler = MppChannelHandler & {
+    createCredential(input: {
+        challenge: string;
+        cumulativeAmount: string;
+        signature: string;
+    }): string;
+};
+
+// @public
 export const MPP_AUTHORIZATION_HEADER = "Authorization";
 
 // @public (undocumented)
@@ -790,6 +818,10 @@ export type MppChannelOptions = {
     store: Store.AtomicStore;
     channels: ChannelStore;
     minRefundWaitingPeriod?: number;
+    watchtower?: {
+        intervalMs: number;
+        safetyMarginLedgers: number;
+    };
     feePayer?: {
         envelopeSigner: StellarSigner$1;
         feeBumpSigner?: StellarSigner$1;
@@ -1546,6 +1578,18 @@ export type WatchtowerChannel = {
 };
 
 // @public
+export type WatchtowerCursorMap = {
+    get(channelId: string): Promise<number | undefined>;
+    set(channelId: string, ledger: number): Promise<void>;
+};
+
+// @public (undocumented)
+export type WatchtowerCursorStore = {
+    get(): Promise<number | undefined>;
+    set(ledger: number): Promise<void>;
+};
+
+// @public
 export type X402Terms = {
     maxTimeoutSeconds?: number;
     extra?: Record<string, unknown>;
@@ -1553,12 +1597,11 @@ export type X402Terms = {
 
 // Warnings were encountered during analysis:
 //
-// dist/discovery-QVLZWt7Q.d.ts:660:9 - (ae-forgotten-export) The symbol "StellarSigner$1" needs to be exported by the entry point index.d.ts
-// dist/discovery-QVLZWt7Q.d.ts:831:9 - (ae-forgotten-export) The symbol "StellarSigner" needs to be exported by the entry point index.d.ts
-// dist/index.d.ts:50:9 - (ae-forgotten-export) The symbol "StellarSigner_2" needs to be exported by the entry point index.d.ts
-// dist/index.d.ts:172:9 - (ae-forgotten-export) The symbol "WatchtowerEvent" needs to be exported by the entry point index.d.ts
-// dist/index.d.ts:176:5 - (ae-forgotten-export) The symbol "ChannelState" needs to be exported by the entry point index.d.ts
-// dist/index.d.ts:214:5 - (ae-forgotten-export) The symbol "WatchtowerCursorStore" needs to be exported by the entry point index.d.ts
+// dist/facilitator-Bq2hc_zr.d.ts:760:9 - (ae-forgotten-export) The symbol "StellarSigner$1" needs to be exported by the entry point index.d.ts
+// dist/facilitator-Bq2hc_zr.d.ts:931:9 - (ae-forgotten-export) The symbol "StellarSigner" needs to be exported by the entry point index.d.ts
+// dist/index.d.ts:69:9 - (ae-forgotten-export) The symbol "StellarSigner_2" needs to be exported by the entry point index.d.ts
+// dist/index.d.ts:196:9 - (ae-forgotten-export) The symbol "WatchtowerEvent" needs to be exported by the entry point index.d.ts
+// dist/index.d.ts:200:5 - (ae-forgotten-export) The symbol "ChannelState" needs to be exported by the entry point index.d.ts
 
 // (No @packageDocumentation comment for this package)
 

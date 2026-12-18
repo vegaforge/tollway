@@ -1,5 +1,7 @@
 import { getChannelState, watchChannel } from "@stellar/mpp/channel/server";
 import type { StellarNetwork } from "@vegaforge/tollway-core";
+import type { ChannelSettler } from "./channel-settlement.js";
+import type { ChannelStore } from "./channel-store.js";
 
 export type WatchtowerChannel = {
   channelId: string;
@@ -29,6 +31,12 @@ export type ChannelWatchRegistry = {
 export type WatchtowerCursorStore = {
   get(): Promise<number | undefined>;
   set(ledger: number): Promise<void>;
+};
+
+/** Persists the last processed ledger per watched channel. */
+export type WatchtowerCursorMap = {
+  get(channelId: string): Promise<number | undefined>;
+  set(channelId: string, ledger: number): Promise<void>;
 };
 
 export type ChannelWatchRpc = {
@@ -81,7 +89,18 @@ export type CreateChannelWatchtowerOptions = {
   rpcUrl: string;
   intervalMs: number;
   safetyMarginLedgers: number;
-  cursorStore: WatchtowerCursorStore;
+  /**
+   * Cursor persistence. Use `cursorStore` for one shared cursor, or
+   * `cursors` to persist the last processed ledger per channel.
+   */
+  cursorStore?: WatchtowerCursorStore;
+  cursors?: WatchtowerCursorMap;
+  /**
+   * Maximum channels watched concurrently. Extra channels are still checked by
+   * the sweep, but no live `watchChannel` loop is started for them. Defaults to
+   * no cap.
+   */
+  maxConcurrentWatchers?: number;
   onDispute?(dispute: ChannelDispute): void | Promise<void>;
   onLoss?(loss: ChannelLoss): void | Promise<void>;
   onError?(error: unknown, channelId?: string): void | Promise<void>;
@@ -150,6 +169,15 @@ export function createChannelWatchtower(
   if (!Number.isSafeInteger(options.safetyMarginLedgers) || options.safetyMarginLedgers < 0) {
     throw new TypeError("safetyMarginLedgers must be a non-negative integer");
   }
+  if (
+    options.maxConcurrentWatchers !== undefined &&
+    (!Number.isSafeInteger(options.maxConcurrentWatchers) || options.maxConcurrentWatchers <= 0)
+  ) {
+    throw new TypeError("maxConcurrentWatchers must be a positive integer");
+  }
+  if (!options.cursorStore && !options.cursors) {
+    throw new TypeError("a cursorStore or cursors map is required");
+  }
 
   const controller = new AbortController();
   const stopTimers = new Set<ReturnType<typeof setTimeout>>();
@@ -160,6 +188,15 @@ export function createChannelWatchtower(
 
   const setTimer = options.setTimeout ?? setTimeout;
   const clearTimer = options.clearTimeout ?? clearTimeout;
+  const sharedCursor = options.cursorStore;
+  const cursorFor = (channelId: string): WatchtowerCursorStore => ({
+    get: async () => (options.cursors ? options.cursors.get(channelId) : sharedCursor?.get()),
+    set: async (ledger) => {
+      if (options.cursors) return options.cursors.set(channelId, ledger);
+      if (!sharedCursor) throw new Error("cursor store is not configured");
+      return sharedCursor.set(ledger);
+    },
+  });
 
   async function reportError(error: unknown, channelId?: string): Promise<void> {
     await options.onError?.(error, channelId);
@@ -256,7 +293,7 @@ export function createChannelWatchtower(
   }
 
   async function handleEvent(channel: WatchtowerChannel, event: WatchtowerEvent): Promise<void> {
-    await options.cursorStore.set(event.currentLedger);
+    await cursorFor(channel.channelId).set(event.currentLedger);
     if (event.type === "close_start") {
       const task = settleBeforeClose(channel, event);
       inFlight.add(task);
@@ -271,8 +308,21 @@ export function createChannelWatchtower(
     stops.delete(channel.channelId);
   }
 
+  const settling = new Set<string>();
+
+  async function settleIfNeeded(channel: WatchtowerChannel, event: WatchtowerEvent): Promise<void> {
+    if (settling.has(channel.channelId) || controller.signal.aborted) return;
+    settling.add(channel.channelId);
+    try {
+      await handleEvent(channel, event);
+    } finally {
+      settling.delete(channel.channelId);
+    }
+  }
+
   async function sweep(channels: readonly WatchtowerChannel[]): Promise<void> {
     for (const channel of channels) {
+      if (controller.signal.aborted) return;
       try {
         const state = await options.rpc.getChannelState({
           channel: channel.channelId,
@@ -280,7 +330,7 @@ export function createChannelWatchtower(
           rpcUrl: options.rpcUrl,
         });
         if (state.closeEffectiveAtLedger !== null) {
-          await handleEvent(channel, {
+          await settleIfNeeded(channel, {
             type: "close_start",
             effectiveAtLedger: state.closeEffectiveAtLedger,
             currentLedger: state.currentLedger,
@@ -296,10 +346,9 @@ export function createChannelWatchtower(
     async start(): Promise<void> {
       if (started) return;
       started = true;
-      const startLedger = await options.cursorStore.get();
       const channels = await options.registry.list();
       let smallestRefundPeriod = Number.MAX_SAFE_INTEGER;
-      for (const channel of channels) {
+      for (const [index, channel] of channels.entries()) {
         smallestRefundPeriod = Math.min(smallestRefundPeriod, channel.refundWaitingPeriod);
         if (
           channel.refundWaitingPeriod <
@@ -309,6 +358,10 @@ export function createChannelWatchtower(
             `channel ${channel.channelId} refundWaitingPeriod is too short for the watcher interval and safety margin`,
           );
         }
+        const capped =
+          options.maxConcurrentWatchers !== undefined && index >= options.maxConcurrentWatchers;
+        if (capped) continue;
+        const startLedger = await cursorFor(channel.channelId).get();
         const stop = await options.rpc.watchChannel({
           channel: channel.channelId,
           network: channel.network,
@@ -316,7 +369,11 @@ export function createChannelWatchtower(
           intervalMs: options.intervalMs,
           startLedger,
           signal: controller.signal,
-          onEvent: (event) => handleEvent(channel, event),
+          onEvent: (event) => {
+            void settleIfNeeded(channel, event).catch((error) =>
+              reportError(error, channel.channelId),
+            );
+          },
           onError: (error) => reportError(error, channel.channelId),
         });
         stops.set(channel.channelId, stop);
@@ -327,11 +384,13 @@ export function createChannelWatchtower(
           (smallestRefundPeriod - options.safetyMarginLedgers) * 5_000,
         );
         sweepTimer = setInterval(() => {
-          void sweep(channels);
+          const initialSweep = sweep(channels);
+          void initialSweep;
         }, sweepMs);
         if (typeof sweepTimer === "object" && sweepTimer !== null && "unref" in sweepTimer) {
           sweepTimer.unref();
         }
+        await sweep(channels);
       }
     },
     async stop(): Promise<void> {
@@ -344,4 +403,61 @@ export function createChannelWatchtower(
       stopTimers.clear();
     },
   };
+}
+
+/** Lists open channels from a {@link ChannelStore} for the watchtower. */
+export function createChannelStoreWatchRegistry(store: ChannelStore): ChannelWatchRegistry {
+  return {
+    async list() {
+      const records = await store.list();
+      return records
+        .filter((record) => record.status === "open")
+        .map((record) => ({
+          channelId: record.channelId,
+          network: record.network,
+          refundWaitingPeriod: record.refundWaitingPeriod,
+          ...(record.latest
+            ? {
+                voucher: {
+                  cumulativeAmount: record.latest.cumulativeAmount,
+                  commitment: record.latest.signature,
+                },
+              }
+            : {}),
+        }));
+    },
+  };
+}
+
+/** Adapts a {@link ChannelSettler} to the watchtower settlement interface. */
+export function createChannelSettlerWatchSettlement(
+  settler: Pick<ChannelSettler, "settle">,
+): ChannelWatchSettlement {
+  return {
+    async settle(input) {
+      const outcome = await settler.settle(input.channelId);
+      if (outcome.status === "closed" || outcome.status === "already-closed") {
+        if (!outcome.record) {
+          throw new Error(`channel ${input.channelId} closed without a settlement record`);
+        }
+        return { txHash: outcome.record.txHash, settledAmount: outcome.record.settledAmount };
+      }
+      throw new Error(`channel ${input.channelId} settlement not completed: ${outcome.status}`);
+    },
+  };
+}
+
+/** Enforces the watchtower reaction-time rule at registration time. */
+export function assertWatchtowerRefundWindow(input: {
+  channelId: string;
+  refundWaitingPeriod: number;
+  intervalMs: number;
+  safetyMarginLedgers: number;
+}): void {
+  const minimum = Math.ceil(input.intervalMs / 5000) + input.safetyMarginLedgers;
+  if (input.refundWaitingPeriod < minimum) {
+    throw new TypeError(
+      `channel ${input.channelId} refundWaitingPeriod is too short for the watcher interval and safety margin`,
+    );
+  }
 }

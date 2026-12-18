@@ -1,9 +1,10 @@
 /**
  * all-models scenario: runs every scenario available today in sequence, so CI
  * exercises each settlement model end to end on every commit (docs/design.md,
- * "Testing"). MPP channel joins once the gate accepts vouchers (#173).
+ * "Testing").
  */
 
+import { runMppChannelScenario } from "./mpp-channel.js";
 import { runMppChargeScenario } from "./mpp-charge.js";
 import { runPaymentOptionsScenario } from "./payment-options.js";
 import type { ScenarioResult } from "./types.js";
@@ -21,6 +22,7 @@ export type ScenarioRunner = () => Promise<ScenarioResult>;
 const MOCK_RUNNERS: readonly ScenarioRunner[] = [
   () => runX402Scenario({ env: { MOCK_MODE: "true" } }),
   () => runMppChargeScenario(),
+  () => runMppChannelScenario(),
   () => runPaymentOptionsScenario(),
 ];
 

@@ -16,8 +16,10 @@ import { PolicyTrace } from '@vegaforge/tollway-core';
 import { PolicyTraceComparison } from '@vegaforge/tollway-core';
 import { QuarantineEntry } from '@vegaforge/tollway-core';
 import { ReceiptVerifier } from '@vegaforge/tollway-core';
+import { rpc } from '@stellar/stellar-sdk';
 import { SettlementModel } from '@vegaforge/tollway-core';
 import { SignedReceipt } from '@vegaforge/tollway-core';
+import { SmartAccountPolicyReader } from '@vegaforge/tollway-core';
 import { StellarNetwork } from '@vegaforge/tollway-core';
 import { TollwayError } from '@vegaforge/tollway-core';
 
@@ -106,6 +108,15 @@ export class ApprovalTimeoutError extends TollwayError {
 }
 
 // @public
+export type BudgetWarningSink = {
+    emit(event: {
+        type: "budget.warning";
+        at: string;
+        data: Record<string, unknown>;
+    }): unknown;
+};
+
+// @public
 export type CachedPolicyEntry = {
     agentId: string;
     version: number;
@@ -188,9 +199,23 @@ export type ClientEvent = {
     type: "error";
     resource: string;
     error: Error;
-} | {
+}
+/**
+* One budget ceiling crossed a warning threshold (#364). Emitted once per
+* threshold and period, after the payment's spend is final. `remaining`
+* keeps the original field; the rest describe the crossing.
+*/
+| {
     type: "budget:warning";
+    resource: string;
+    rule: string;
+    asset: string;
+    payee: string;
+    used: string;
+    limit: string;
+    thresholdBps: number;
     remaining: string;
+    periodId: string;
 }
 /**
 * A channel settler opened or closed a payment channel. The client never
@@ -268,6 +293,9 @@ export type ClientSettlers = {
 };
 
 // @public
+export function connectClientToObservability(client: Pick<TollwayClient, "on">, sink: BudgetWarningSink, options: ObservabilityBridgeOptions): ObservabilityBridge;
+
+// @public
 export function createClient(options: TollwayClientOptions): TollwayClient;
 
 // @public
@@ -287,6 +315,9 @@ export function createPaidFetch(options: PaidFetchOptions): PaidFetch;
 
 // @public
 export function createSmartAccountSigner(options: SmartAccountSignerOptions): AgentSigner;
+
+// @public
+export function createSorobanSmartAccountPolicyReader(options: SorobanSmartAccountPolicyReaderOptions): SmartAccountPolicyReader;
 
 // @public
 export function createX402Settler(options: X402SettlerOptions): ClientSettler;
@@ -354,6 +385,18 @@ export type MppChargeSettlerOptions = SignerOption & {
 // @public
 export type MppKeyCapability = {
     keypair(): Keypair;
+};
+
+// @public
+export type ObservabilityBridge = {
+    close(): void;
+};
+
+// @public
+export type ObservabilityBridgeOptions = {
+    agentId: string;
+    now?: () => number;
+    onError?: (error: Error) => void;
 };
 
 // @public
@@ -586,12 +629,30 @@ export class SignerCapabilityError extends TollwayError {
 // @public
 export function signerModels(signer: AgentSigner): SettlementModel[];
 
+// @public
+export type SmartAccountPolicyRpc = Pick<rpc.Server, "simulateTransaction">;
+
+// @public
+export type SmartAccountPolicyTarget = {
+    tokenContract: string;
+    contextRuleId: number;
+};
+
 // @public (undocumented)
 export type SmartAccountSignerOptions = {
     contractId: string;
     network: StellarNetwork;
     signAuthEntry: ClientStellarSigner["signAuthEntry"];
     signTransaction?: ClientStellarSigner["signTransaction"];
+};
+
+// @public (undocumented)
+export type SorobanSmartAccountPolicyReaderOptions = {
+    rpc: SmartAccountPolicyRpc;
+    network: StellarNetwork;
+    accountContract: string;
+    policyContract: string;
+    targets: Readonly<Record<string, SmartAccountPolicyTarget>>;
 };
 
 // @public

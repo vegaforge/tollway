@@ -42,6 +42,7 @@ export {
   createInMemoryCloseRateGuard,
 } from "./channel-store.js";
 export {
+  assertWatchtowerRefundWindow,
   type ChannelDispute,
   type ChannelLoss,
   type ChannelWatchRegistry,
@@ -49,9 +50,13 @@ export {
   type ChannelWatchSettlement,
   type ChannelWatchtower,
   type CreateChannelWatchtowerOptions,
+  createChannelSettlerWatchSettlement,
+  createChannelStoreWatchRegistry,
   createChannelWatchtower,
   createStellarChannelWatchRpc,
   type WatchtowerChannel,
+  type WatchtowerCursorMap,
+  type WatchtowerCursorStore,
 } from "./channel-watchtower.js";
 export {
   type DiscoveryCatalogue,
@@ -104,7 +109,6 @@ export {
   type AuthorizeOutcome,
   type BodyBinding,
   createPaidCall,
-  createPaywall,
   type DynamicPriceFunction,
   type Gate,
   type GateOutcome,
@@ -162,7 +166,9 @@ export {
   renderKeySetResponse,
 } from "./key-set-response.js";
 export {
+  createMockMppChannelHandler,
   createMppChannelHandler,
+  type MockMppChannelHandler,
   type MppChannelChallengeInput,
   type MppChannelChallengeResult,
   type MppChannelHandler,
@@ -201,6 +207,7 @@ export {
   type RedisArchiveClient,
   type RedisPaymentReceiptArchiveOptions,
 } from "./payment-receipt-archive.js";
+export { createPaywall } from "./paywall.js";
 export {
   BodyTooLargeError,
   bytesBody,
