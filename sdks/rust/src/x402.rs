@@ -61,17 +61,24 @@ pub struct PaymentPayload {
     pub resource: Option<Value>,
 }
 
-/// The offer the policy engine approved: one asset, at most `max_amount` base units.
+/// The offer the policy engine approved: one asset, one payee and network, and
+/// at most `max_amount` base units. A requirement that differs in any of them
+/// is never signed.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ApprovedOffer {
     pub asset: String,
+    /// The payee, as the offer names it (`G...` or `C...`).
+    pub pay_to: String,
+    /// The CAIP-2 network, for example `stellar:testnet`.
+    pub network: String,
     pub max_amount: u128,
 }
 
 /// Decodes a `PAYMENT-REQUIRED` header value.
 pub fn decode_payment_required(header: &str) -> Result<PaymentRequired> {
     let bytes = B64.decode(header.trim())?;
-    serde_json::from_slice(&bytes).map_err(|e| Error::InvalidHeader(format!("PAYMENT-REQUIRED: {e}")))
+    serde_json::from_slice(&bytes)
+        .map_err(|e| Error::InvalidHeader(format!("PAYMENT-REQUIRED: {e}")))
 }
 
 /// Encodes a `PAYMENT-SIGNATURE` header value.
@@ -93,7 +100,11 @@ pub fn select_requirement(
     approved: &ApprovedOffer,
 ) -> Result<PaymentRequirements> {
     for req in &required.accepts {
-        if req.scheme != EXACT_SCHEME || req.asset != approved.asset {
+        if req.scheme != EXACT_SCHEME
+            || req.asset != approved.asset
+            || req.pay_to != approved.pay_to
+            || req.network != approved.network
+        {
             continue;
         }
         let amount = parse_amount(&req.amount)?;
@@ -102,8 +113,8 @@ pub fn select_requirement(
         }
     }
     Err(Error::NoRequirement(format!(
-        "no exact requirement on {} up to {}",
-        approved.asset, approved.max_amount
+        "no exact requirement on {} to {} on {} up to {}",
+        approved.asset, approved.pay_to, approved.network, approved.max_amount
     )))
 }
 
@@ -125,7 +136,10 @@ pub struct Ed25519AuthSigner {
 
 impl Ed25519AuthSigner {
     pub fn new(seed: [u8; 32], account: impl Into<String>) -> Self {
-        Self { key: SigningKey::from_bytes(&seed), account: account.into() }
+        Self {
+            key: SigningKey::from_bytes(&seed),
+            account: account.into(),
+        }
     }
 }
 

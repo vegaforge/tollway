@@ -9,7 +9,10 @@
 //! - [`receipt_store`]: persistent SQLite receipt history
 //!   (`packages/client/src/sqlite-store.ts`).
 //!
-//! Status: unverified. No tests or builds were run against the TypeScript vectors.
+//! Status: it builds, passes clippy and its own tests. It does not talk to a
+//! service yet: the x402 and MPP credentials here are built from a preimage the
+//! caller supplies, and are not the formats `@x402/stellar` and `@stellar/mpp` send.
+//! See `README.md`.
 
 pub mod mpp_channel;
 pub mod mpp_charge;
@@ -29,6 +32,8 @@ pub enum Error {
     Channel(String),
     #[error("signature: {0}")]
     Signature(String),
+    #[error("invalid cursor: {0}")]
+    InvalidCursor(String),
     #[error("corrupt receipt: {0}")]
     CorruptReceipt(String),
     #[error("not supported yet: {0}")]
@@ -47,7 +52,9 @@ pub type Result<T> = std::result::Result<T, Error>;
 /// empty strings, matching the TypeScript integer-string rule.
 pub fn parse_amount(value: &str) -> Result<u128> {
     if value.is_empty() || !value.bytes().all(|b| b.is_ascii_digit()) {
-        return Err(Error::InvalidAmount(format!("{value:?} is not a non-negative integer")));
+        return Err(Error::InvalidAmount(format!(
+            "{value:?} is not a non-negative integer"
+        )));
     }
     value
         .parse::<u128>()

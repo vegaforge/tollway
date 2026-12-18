@@ -72,9 +72,18 @@ impl ChannelClient {
         let key = SigningKey::from_bytes(&funder_seed);
         let expected = hex_decode(&params.commitment_key_hex)?;
         if expected.len() != 32 || key.verifying_key().as_bytes()[..] != expected[..] {
-            return Err(Error::Channel("funder seed does not match the commitment key".into()));
+            return Err(Error::Channel(
+                "funder seed does not match the commitment key".into(),
+            ));
         }
-        Ok(Self { params, key, last_cumulative: 0, last_signature: String::new(), sequence: 0, closed: false })
+        Ok(Self {
+            params,
+            key,
+            last_cumulative: 0,
+            last_signature: String::new(),
+            sequence: 0,
+            closed: false,
+        })
     }
 
     pub fn params(&self) -> &OpenChannelParams {
@@ -108,7 +117,9 @@ impl ChannelClient {
         }
         let deposit: u128 = crate::parse_amount(&self.params.deposit)?;
         if new_cumulative > deposit {
-            return Err(Error::Channel(format!("cumulative {new_cumulative} exceeds deposit {deposit}")));
+            return Err(Error::Channel(format!(
+                "cumulative {new_cumulative} exceeds deposit {deposit}"
+            )));
         }
         let signature = self.key.sign(commitment_bytes);
         self.last_cumulative = new_cumulative;

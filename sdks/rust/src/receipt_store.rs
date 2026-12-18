@@ -4,7 +4,7 @@
 //! are keyed by receipt id and ordered by `(issuedAt, id)` descending, with an
 //! opaque base64 cursor. Every filter value is a bound parameter.
 
-use base64::{engine::general_purpose::STANDARD as B64, Engine};
+use base64::{engine::general_purpose::URL_SAFE_NO_PAD as B64, Engine};
 use rusqlite::{params_from_iter, Connection, OptionalExtension};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -37,15 +37,34 @@ pub struct StoredReceipt {
 }
 
 impl StoredReceipt {
-    /// Extracts the indexed columns from a signed receipt JSON object.
+    /// Extracts the indexed columns from a signed receipt: `{ "receipt": body,
+    /// "signature": ... }`, the shape the gate returns in `TOLLWAY-RECEIPT`. The
+    /// whole signed receipt is kept; only its body is read for the columns.
     pub fn from_json(receipt: Value) -> Result<Self> {
+        if !receipt.get("signature").is_some_and(Value::is_object) {
+            return Err(Error::CorruptReceipt(
+                "receipt has no signature object".into(),
+            ));
+        }
+        let body = receipt
+            .get("receipt")
+            .and_then(Value::as_object)
+            .ok_or_else(|| Error::CorruptReceipt("receipt has no receipt body".into()))?;
         let field = |name: &str| -> Result<String> {
-            receipt
-                .get(name)
+            body.get(name)
                 .and_then(Value::as_str)
+                .filter(|text| !text.is_empty())
                 .map(str::to_owned)
-                .ok_or_else(|| Error::CorruptReceipt(format!("receipt has no string field {name}")))
+                .ok_or_else(|| {
+                    Error::CorruptReceipt(format!("receipt body has no string field {name}"))
+                })
         };
+        let amount = field("amount")?;
+        crate::parse_amount(&amount).map_err(|_| {
+            Error::CorruptReceipt(format!(
+                "receipt amount {amount:?} is not an integer string"
+            ))
+        })?;
         Ok(Self {
             id: field("id")?,
             issued_at: field("issuedAt")?,
@@ -55,7 +74,7 @@ impl StoredReceipt {
             resource: field("resource")?,
             network: field("network")?,
             payer: field("payer")?,
-            amount: field("amount")?,
+            amount,
             receipt,
         })
     }
@@ -111,15 +130,20 @@ impl SqliteReceiptStore {
             );
             CREATE INDEX IF NOT EXISTS receipts_issued_at ON receipts (issuedAt, id);
             CREATE INDEX IF NOT EXISTS receipts_payee ON receipts (payee);
-            CREATE INDEX IF NOT EXISTS receipts_resource ON receipts (resource);
+            CREATE INDEX IF NOT EXISTS receipts_asset ON receipts (asset);
             CREATE TABLE IF NOT EXISTS schema_version (version INTEGER NOT NULL);",
         )?;
         let version: Option<i64> = conn
-            .query_row("SELECT version FROM schema_version LIMIT 1", [], |row| row.get(0))
+            .query_row("SELECT version FROM schema_version LIMIT 1", [], |row| {
+                row.get(0)
+            })
             .optional()?;
         match version {
             None => {
-                conn.execute("INSERT INTO schema_version (version) VALUES (?1)", [SCHEMA_VERSION])?;
+                conn.execute(
+                    "INSERT INTO schema_version (version) VALUES (?1)",
+                    [SCHEMA_VERSION],
+                )?;
             }
             Some(v) if v != SCHEMA_VERSION => {
                 return Err(Error::CorruptReceipt(format!(
@@ -140,8 +164,16 @@ impl SqliteReceiptStore {
                 (id, issuedAt, payee, asset, model, resource, network, payer, amount, receipt)
              VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)",
             rusqlite::params![
-                row.id, row.issued_at, row.payee, row.asset, row.model, row.resource,
-                row.network, row.payer, row.amount, text
+                row.id,
+                row.issued_at,
+                row.payee,
+                row.asset,
+                row.model,
+                row.resource,
+                row.network,
+                row.payer,
+                row.amount,
+                text
             ],
         )?;
         Ok(())
@@ -171,9 +203,12 @@ impl SqliteReceiptStore {
         add("issuedAt <= ?", &filter.to);
 
         if let Some(raw) = cursor {
-            let bytes = B64.decode(raw)?;
-            let c: Cursor = serde_json::from_slice(&bytes)
-                .map_err(|_| Error::InvalidHeader("receipt cursor is malformed".into()))?;
+            let bad = || Error::InvalidCursor("receipt cursor is malformed".into());
+            let bytes = B64.decode(raw).map_err(|_| bad())?;
+            let c: Cursor = serde_json::from_slice(&bytes).map_err(|_| bad())?;
+            if c.issued_at.is_empty() || c.id.is_empty() {
+                return Err(bad());
+            }
             clauses.push("(issuedAt < ? OR (issuedAt = ? AND id < ?))");
             params.push(c.issued_at.clone());
             params.push(c.issued_at);
@@ -213,7 +248,16 @@ impl SqliteReceiptStore {
             let receipt: Value = serde_json::from_str(&text)
                 .map_err(|_| Error::CorruptReceipt(format!("row {id} is not JSON")))?;
             items.push(StoredReceipt {
-                id, issued_at, payee, asset, model, resource, network, payer, amount, receipt,
+                id,
+                issued_at,
+                payee,
+                asset,
+                model,
+                resource,
+                network,
+                payer,
+                amount,
+                receipt,
             });
         }
 
@@ -234,7 +278,9 @@ impl SqliteReceiptStore {
     pub fn get(&self, id: &str) -> Result<Option<StoredReceipt>> {
         let text: Option<String> = self
             .conn
-            .query_row("SELECT receipt FROM receipts WHERE id = ?1", [id], |row| row.get(0))
+            .query_row("SELECT receipt FROM receipts WHERE id = ?1", [id], |row| {
+                row.get(0)
+            })
             .optional()?;
         match text {
             None => Ok(None),

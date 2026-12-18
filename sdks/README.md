@@ -8,7 +8,7 @@ versions and [CONTRIBUTING.md](../CONTRIBUTING.md) for installation.
 | Directory | Language | Status |
 | --- | --- | --- |
 | `python/` | Python | Scaffolded, gates in progress |
-| `rust/` | Rust | Minimal scaffold (x402, MPP charge and channel, receipt store), unverified |
+| `rust/` | Rust | Early crate with gates in CI: builds and is tested, but cannot pay a live service yet |
 
 A directory without `scripts/preflight.sh` is skipped with a message until its
 scaffold lands. The dispatcher is covered by `scripts/tests/test_sdk_preflight.py`.
