@@ -1,7 +1,7 @@
 # `@vegaforge/tollway-demo`
 
-Runnable flows that use Tollway end to end. Both run offline by default;
-neither holds funds or needs a funded account in mock mode.
+Runnable flows that use Tollway end to end. They run offline by default;
+none holds funds or needs a funded account in mock mode.
 
 ## The x402 round trip
 
@@ -15,6 +15,18 @@ Live mode pays 0.001 testnet USDC through the OpenZeppelin Channels testnet
 facilitator. It needs two testnet accounts with a USDC trustline and an API key
 from [channels.openzeppelin.com/testnet/gen](https://channels.openzeppelin.com/testnet/gen).
 See the root [README](../../README.md) for the variable list.
+
+## The MPP channel round trip
+
+One cumulative channel voucher from challenge to a verified channel receipt:
+
+```bash
+MOCK_MODE=true pnpm --filter @vegaforge/tollway-demo start -- mpp-channel
+```
+
+The mock handler creates an HMAC-bound channel challenge and accepts a
+deterministic voucher. It does not use a live Stellar channel or RPC. The
+scenario verifies the receipt and prints its channel sequence.
 
 ## The budget-capped agent
 

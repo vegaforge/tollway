@@ -166,7 +166,9 @@ export {
   renderKeySetResponse,
 } from "./key-set-response.js";
 export {
+  createMockMppChannelHandler,
   createMppChannelHandler,
+  type MockMppChannelHandler,
   type MppChannelChallengeInput,
   type MppChannelChallengeResult,
   type MppChannelHandler,
