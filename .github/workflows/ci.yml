@@ -145,6 +145,14 @@ jobs:
       - name: Interop matrix
         run: bash scripts/interop/run-matrix.sh
 
+      # The generator imports the built packages, so build them before asking
+      # it to prove the checked-in wire vectors still match the code.
+      - name: Build vector generator dependencies
+        run: pnpm --filter "@vegaforge/tollway-core" --filter "@vegaforge/tollway-server" build
+
+      - name: Spec vector drift
+        run: node --experimental-strip-types scripts/spec/generate-vectors.ts --check
+
   adapter-next-matrix:
     name: Next adapter (Next ${{ matrix.major }})
     runs-on: ubuntu-latest

@@ -1,0 +1,314 @@
+{
+  "generatedBy": "scripts/spec/generate-vectors.ts",
+  "schemaVersion": 1,
+  "vectors": [
+    {
+      "expected": {
+        "receipt": {
+          "amount": "10000000",
+          "asset": "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA",
+          "id": "rcpt-conformance-0001",
+          "issuedAt": "2026-12-18T00:00:00.000Z",
+          "model": "x402",
+          "network": "testnet",
+          "payee": "GPAYEESKFIBHLLNBWMG6YXZIJPUKETNUEPAUU5DGKUHX5F5V5NXHSXDM",
+          "payer": "GPAYER4FQMHOXSP5XGSAK5JRTVLWJUJHLAI6NTGCIWBYLBH2F4QRAFXN",
+          "resource": "https://api.example.com/quotes/latest",
+          "settlement": {
+            "kind": "transaction",
+            "txHash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          },
+          "version": 1
+        },
+        "valid": true
+      },
+      "input": {
+        "body": {
+          "amount": "10000000",
+          "asset": "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA",
+          "id": "rcpt-conformance-0001",
+          "issuedAt": "2026-12-18T00:00:00.000Z",
+          "model": "x402",
+          "network": "testnet",
+          "payee": "GPAYEESKFIBHLLNBWMG6YXZIJPUKETNUEPAUU5DGKUHX5F5V5NXHSXDM",
+          "payer": "GPAYER4FQMHOXSP5XGSAK5JRTVLWJUJHLAI6NTGCIWBYLBH2F4QRAFXN",
+          "resource": "https://api.example.com/quotes/latest",
+          "settlement": {
+            "kind": "transaction",
+            "txHash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          },
+          "version": 1
+        },
+        "keys": {
+          "rfc8032-test2": "PUAXw-hDiVqStwqnTRt-vJyYLM8uxJaMwM1V8Sr0Zgw"
+        },
+        "now": "2026-12-18T12:00:00.000Z",
+        "signature": {
+          "algorithm": "Ed25519",
+          "keyId": "rfc8032-test2",
+          "value": "VpTeDNNtnOB9rZhQ26QKix4QdhJnD1JEgxA7VWGEvmbXKia0KlrpgHNHGTxmilKYtuDzXC-BasXVjO55MlxtAg"
+        }
+      },
+      "name": "v1-valid-ed25519",
+      "why": "A v1 receipt is a canonical JSON body signed with Ed25519."
+    },
+    {
+      "expected": {
+        "receipt": {
+          "amount": "10000000",
+          "asset": "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA",
+          "expiresAt": "2026-12-19T00:00:00.000Z",
+          "id": "rcpt-conformance-0001",
+          "issuedAt": "2026-12-18T00:00:00.000Z",
+          "method": "GET",
+          "model": "x402",
+          "network": "testnet",
+          "offerHash": "ozoBBvqbNXOJr_SLQJIJEjeBSNNBOyXN_rWlDtKm3rI",
+          "payee": "GPAYEESKFIBHLLNBWMG6YXZIJPUKETNUEPAUU5DGKUHX5F5V5NXHSXDM",
+          "payer": "GPAYER4FQMHOXSP5XGSAK5JRTVLWJUJHLAI6NTGCIWBYLBH2F4QRAFXN",
+          "resource": "https://api.example.com/quotes/latest",
+          "settlement": {
+            "kind": "transaction",
+            "txHash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          },
+          "version": 2
+        },
+        "valid": true
+      },
+      "input": {
+        "body": {
+          "amount": "10000000",
+          "asset": "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA",
+          "expiresAt": "2026-12-19T00:00:00.000Z",
+          "id": "rcpt-conformance-0001",
+          "issuedAt": "2026-12-18T00:00:00.000Z",
+          "method": "GET",
+          "model": "x402",
+          "network": "testnet",
+          "offerHash": "ozoBBvqbNXOJr_SLQJIJEjeBSNNBOyXN_rWlDtKm3rI",
+          "payee": "GPAYEESKFIBHLLNBWMG6YXZIJPUKETNUEPAUU5DGKUHX5F5V5NXHSXDM",
+          "payer": "GPAYER4FQMHOXSP5XGSAK5JRTVLWJUJHLAI6NTGCIWBYLBH2F4QRAFXN",
+          "resource": "https://api.example.com/quotes/latest",
+          "settlement": {
+            "kind": "transaction",
+            "txHash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          },
+          "version": 2
+        },
+        "keys": {
+          "rfc8032-test2": "PUAXw-hDiVqStwqnTRt-vJyYLM8uxJaMwM1V8Sr0Zgw"
+        },
+        "now": "2026-12-18T12:00:00.000Z",
+        "offerHash": "ozoBBvqbNXOJr_SLQJIJEjeBSNNBOyXN_rWlDtKm3rI",
+        "signature": {
+          "algorithm": "Ed25519",
+          "keyId": "rfc8032-test2",
+          "value": "ULFhF2HSDifbLYcSwsGXssdjrZJb2ryLLmUWOL7451DY7iUEPoiv3Hkif0RRoHzOY-Jype-a9kYskkRvQ1QGAg"
+        }
+      },
+      "name": "v2-valid-ed25519",
+      "why": "A v2 receipt binds the selected offer and HTTP method."
+    },
+    {
+      "expected": {
+        "reason": "signature does not verify against any trusted key",
+        "valid": false
+      },
+      "input": {
+        "keys": {
+          "rfc8032-test2": "PUAXw-hDiVqStwqnTRt-vJyYLM8uxJaMwM1V8Sr0Zgw"
+        },
+        "signed": {
+          "receipt": {
+            "amount": "20000000",
+            "asset": "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA",
+            "expiresAt": "2026-12-19T00:00:00.000Z",
+            "id": "rcpt-conformance-0001",
+            "issuedAt": "2026-12-18T00:00:00.000Z",
+            "method": "GET",
+            "model": "x402",
+            "network": "testnet",
+            "offerHash": "ozoBBvqbNXOJr_SLQJIJEjeBSNNBOyXN_rWlDtKm3rI",
+            "payee": "GPAYEESKFIBHLLNBWMG6YXZIJPUKETNUEPAUU5DGKUHX5F5V5NXHSXDM",
+            "payer": "GPAYER4FQMHOXSP5XGSAK5JRTVLWJUJHLAI6NTGCIWBYLBH2F4QRAFXN",
+            "resource": "https://api.example.com/quotes/latest",
+            "settlement": {
+              "kind": "transaction",
+              "txHash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+            },
+            "version": 2
+          },
+          "signature": {
+            "algorithm": "Ed25519",
+            "keyId": "rfc8032-test2",
+            "value": "ULFhF2HSDifbLYcSwsGXssdjrZJb2ryLLmUWOL7451DY7iUEPoiv3Hkif0RRoHzOY-Jype-a9kYskkRvQ1QGAg"
+          }
+        }
+      },
+      "name": "tampered-amount",
+      "why": "Changing a covered field breaks the canonical signature."
+    },
+    {
+      "expected": {
+        "reason": "signature does not verify against any trusted key",
+        "valid": false
+      },
+      "input": {
+        "keys": {
+          "rfc8032-test2": "PUAXw-hDiVqStwqnTRt-vJyYLM8uxJaMwM1V8Sr0Zgw"
+        },
+        "signed": {
+          "receipt": {
+            "amount": "10000000",
+            "asset": "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA",
+            "id": "rcpt-conformance-0001",
+            "issuedAt": "2026-12-18T00:00:00.000Z",
+            "model": "x402",
+            "network": "testnet",
+            "payee": "GPAYEESKFIBHLLNBWMG6YXZIJPUKETNUEPAUU5DGKUHX5F5V5NXHSXDM",
+            "payer": "GPAYER4FQMHOXSP5XGSAK5JRTVLWJUJHLAI6NTGCIWBYLBH2F4QRAFXN",
+            "resource": "https://api.example.com/quotes/latest",
+            "settlement": {
+              "kind": "transaction",
+              "txHash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+            },
+            "version": 1
+          },
+          "signature": {
+            "algorithm": "Ed25519",
+            "keyId": "rfc8032-test1",
+            "value": "sDxK0SRU-rMti-p_iJ0KCzoWPxB3qo41fLQtcifMGGHnLAMeIREHiOLtAJZYQVf3krn6Q3H2nMMnLirSa1GKDg"
+          }
+        }
+      },
+      "name": "wrong-trusted-key",
+      "why": "A signature from another published test key must not verify."
+    },
+    {
+      "expected": {
+        "reason": "receipt.version: Invalid discriminator value. Expected '1' | '2'",
+        "valid": false
+      },
+      "input": {
+        "keys": {
+          "rfc8032-test2": "PUAXw-hDiVqStwqnTRt-vJyYLM8uxJaMwM1V8Sr0Zgw"
+        },
+        "signed": {
+          "receipt": {
+            "amount": "10000000",
+            "asset": "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA",
+            "expiresAt": "2026-12-19T00:00:00.000Z",
+            "id": "rcpt-conformance-0001",
+            "issuedAt": "2026-12-18T00:00:00.000Z",
+            "method": "GET",
+            "model": "x402",
+            "network": "testnet",
+            "offerHash": "ozoBBvqbNXOJr_SLQJIJEjeBSNNBOyXN_rWlDtKm3rI",
+            "payee": "GPAYEESKFIBHLLNBWMG6YXZIJPUKETNUEPAUU5DGKUHX5F5V5NXHSXDM",
+            "payer": "GPAYER4FQMHOXSP5XGSAK5JRTVLWJUJHLAI6NTGCIWBYLBH2F4QRAFXN",
+            "resource": "https://api.example.com/quotes/latest",
+            "settlement": {
+              "kind": "transaction",
+              "txHash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+            },
+            "version": 3
+          },
+          "signature": {
+            "algorithm": "Ed25519",
+            "keyId": "rfc8032-test2",
+            "value": "ULFhF2HSDifbLYcSwsGXssdjrZJb2ryLLmUWOL7451DY7iUEPoiv3Hkif0RRoHzOY-Jype-a9kYskkRvQ1QGAg"
+          }
+        }
+      },
+      "name": "unknown-version",
+      "why": "An unknown receipt version fails the schema before signature verification."
+    },
+    {
+      "expected": {
+        "reason": "signature.value is not base64url",
+        "valid": false
+      },
+      "input": {
+        "keys": {
+          "rfc8032-test2": "PUAXw-hDiVqStwqnTRt-vJyYLM8uxJaMwM1V8Sr0Zgw"
+        },
+        "signed": {
+          "receipt": {
+            "amount": "10000000",
+            "asset": "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA",
+            "expiresAt": "2026-12-19T00:00:00.000Z",
+            "id": "rcpt-conformance-0001",
+            "issuedAt": "2026-12-18T00:00:00.000Z",
+            "method": "GET",
+            "model": "x402",
+            "network": "testnet",
+            "offerHash": "ozoBBvqbNXOJr_SLQJIJEjeBSNNBOyXN_rWlDtKm3rI",
+            "payee": "GPAYEESKFIBHLLNBWMG6YXZIJPUKETNUEPAUU5DGKUHX5F5V5NXHSXDM",
+            "payer": "GPAYER4FQMHOXSP5XGSAK5JRTVLWJUJHLAI6NTGCIWBYLBH2F4QRAFXN",
+            "resource": "https://api.example.com/quotes/latest",
+            "settlement": {
+              "kind": "transaction",
+              "txHash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+            },
+            "version": 2
+          },
+          "signature": {
+            "algorithm": "Ed25519",
+            "keyId": "rfc8032-test2",
+            "value": "%%%not-base64%%%"
+          }
+        }
+      },
+      "name": "bad-signature-encoding",
+      "why": "A signature value outside base64url is refused without throwing."
+    },
+    {
+      "expected": {
+        "reason": "signature does not verify against any trusted key",
+        "valid": false
+      },
+      "input": {
+        "keys": {
+          "alg": "ES256",
+          "crv": "P-256",
+          "d": "ya-p2EW6dRZrXCFXZ7HWk05Qw9s26JsSe4piKxIPZyE",
+          "description": "RFC 6979 appendix A.2.5 P-256 private key. Published, insecure. ES256 signatures are randomised, so es256Vectors are verify-only: check the signature, do not expect to reproduce it.",
+          "kid": "rfc6979-a25",
+          "kty": "EC",
+          "signatureEncoding": "IEEE P1363 r || s, base64url, s in the low half",
+          "x": "YP7UuiVanTHJYet0xjVtaMBJuJI7Yfps5mliLmDyn7Y",
+          "y": "eQP-EAi4vJmkGunpVii8ZPLxsgwtfp9Rd6PClNRGIpk"
+        },
+        "now": "2026-11-23T12:00:00.000Z",
+        "signed": {
+          "receipt": {
+            "amount": "10000000",
+            "asset": "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA",
+            "expiresAt": "2026-11-24T00:00:00.000Z",
+            "id": "rcpt-2026-11-23-0002",
+            "issuedAt": "2026-11-23T00:00:00.000Z",
+            "method": "GET",
+            "model": "x402",
+            "network": "testnet",
+            "offerHash": "47DEQpj8HBSa-_TImW-5JCeuQeRkm5NMpJWZG3hSuFU",
+            "payee": "GPAYEESKFIBHLLNBWMG6YXZIJPUKETNUEPAUU5DGKUHX5F5V5NXHSXDM",
+            "payer": "GPAYER4FQMHOXSP5XGSAK5JRTVLWJUJHLAI6NTGCIWBYLBH2F4QRAFXN",
+            "resource": "https://api.example.com/quotes/latest",
+            "settlement": {
+              "kind": "transaction",
+              "txHash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+            },
+            "version": 2
+          },
+          "signature": {
+            "algorithm": "ES256",
+            "keyId": "rfc6979-a25",
+            "value": "HROiU64edAHVmwoI0US6pjXs789Dp566tAUd5Pfp8HnVok3JR058a6q0FOXLrJgpl-78MN41gn8U26Q7D_UrcA"
+          }
+        }
+      },
+      "name": "high-s-es256-rejected",
+      "why": "ES256 accepts only a canonical low-s P1363 signature."
+    }
+  ]
+}
