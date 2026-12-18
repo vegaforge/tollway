@@ -1647,6 +1647,11 @@ function normalizeError(value: unknown): Error {
 }
 
 export {
+  createMppChannelSettler,
+  type MppChannelSettlerOptions,
+} from "./mpp-channel-settler.js";
+
+export {
   createMppChargeSettler,
   MPP_NETWORK_ID,
   type MppChargeMode,
