@@ -369,6 +369,9 @@ export function createInMemoryServicePolicyStore(options?: InMemoryServicePolicy
 export function createInMemorySettlementCache(ttlMs?: number, options?: InMemorySettlementCacheOptions): SettlementCache;
 
 // @public
+export function createInMemorySettlementLog(): SettlementLog;
+
+// @public
 export function createLatestLedgerSource(options: LatestLedgerSourceOptions): LatestLedgerSource;
 
 // @public
@@ -403,6 +406,9 @@ export function createRedisPaymentReceiptArchive(options: RedisPaymentReceiptArc
 
 // @public
 export function createRedisSettlementCache(options: RedisSettlementCacheOptions): LockingSettlementCache;
+
+// @public
+export function createRedisSettlementLog(options: RedisSettlementLogOptions): SettlementLog;
 
 // @public
 export function createRouteTable(routes: Record<string, PaywallConfig>, deps: PaywallDeps): RouteTable;
@@ -451,6 +457,13 @@ export type DiscoveryDeclaration = ({
     kind: "body";
     bodyType: "json" | "form-data" | "text";
 } & DiscoveryShape);
+
+// @public
+export type DuplicateSettlementReport = {
+    paymentKey: string;
+    first: SettlementLogEntry;
+    second: SettlementLogEntry;
+};
 
 // @public (undocumented)
 export type DynamicPriceFunction = (request: TollwayRequest) => string | Promise<string>;
@@ -1243,6 +1256,19 @@ export type RedisSettlementCacheOptions = {
 };
 
 // @public
+export interface RedisSettlementLogClient {
+    // (undocumented)
+    get(key: string): Promise<string | null>;
+    set(key: string, value: string, mode: "NX"): Promise<"OK" | null>;
+}
+
+// @public (undocumented)
+export type RedisSettlementLogOptions = {
+    client: RedisSettlementLogClient;
+    keyPrefix?: string;
+};
+
+// @public
 export type RenderedGateRejection = {
     status: number;
     headers: Record<string, string>;
@@ -1402,6 +1428,23 @@ export type SettlementLock = {
 };
 
 // @public
+export interface SettlementLog {
+    record(entry: SettlementLogEntry): Promise<{
+        result: "ok";
+    } | {
+        result: "duplicate";
+        report: DuplicateSettlementReport;
+    }>;
+}
+
+// @public
+export type SettlementLogEntry = {
+    paymentKey: string;
+    ref: string;
+    settledAt: string;
+};
+
+// @public
 export interface SettlementPinStore {
     // (undocumented)
     get(key: string): Promise<string | undefined>;
@@ -1536,6 +1579,7 @@ export function twoPhaseAuthorizer(gate: Gate, options: PaywallOptions | undefin
 export type TwoPhaseConfig = {
     isFailureStatus?: (status: number) => boolean;
     maxResponseBytes?: number;
+    beforeSettle?: () => Promise<boolean>;
 };
 
 // @public
@@ -1597,8 +1641,8 @@ export type X402Terms = {
 
 // Warnings were encountered during analysis:
 //
-// dist/facilitator-Bq2hc_zr.d.ts:760:9 - (ae-forgotten-export) The symbol "StellarSigner$1" needs to be exported by the entry point index.d.ts
-// dist/facilitator-Bq2hc_zr.d.ts:931:9 - (ae-forgotten-export) The symbol "StellarSigner" needs to be exported by the entry point index.d.ts
+// dist/facilitator-BMH0UgTv.d.ts:760:9 - (ae-forgotten-export) The symbol "StellarSigner$1" needs to be exported by the entry point index.d.ts
+// dist/facilitator-BMH0UgTv.d.ts:931:9 - (ae-forgotten-export) The symbol "StellarSigner" needs to be exported by the entry point index.d.ts
 // dist/index.d.ts:69:9 - (ae-forgotten-export) The symbol "StellarSigner_2" needs to be exported by the entry point index.d.ts
 // dist/index.d.ts:196:9 - (ae-forgotten-export) The symbol "WatchtowerEvent" needs to be exported by the entry point index.d.ts
 // dist/index.d.ts:200:5 - (ae-forgotten-export) The symbol "ChannelState" needs to be exported by the entry point index.d.ts
