@@ -2,8 +2,7 @@
 
 from __future__ import annotations
 
-import json
-from typing import Any
+from typing import Any, cast
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
@@ -11,7 +10,6 @@ import pytest
 from tollway.errors import TollwayError
 from tollway.facilitator import (
     FacilitatorCapabilities,
-    FacilitatorKind,
     FailoverFacilitator,
     FailoverMember,
     HttpFacilitatorClient,
@@ -23,7 +21,6 @@ from tollway.facilitator import (
     VerifyResultValid,
     _parse_capabilities,
 )
-
 
 # ---------------------------------------------------------------------------
 # _parse_capabilities
@@ -48,7 +45,7 @@ class TestParseCapabilities:
         assert caps.signers == {"stellar:testnet": ["GABC"]}
 
     def test_defaults_extensions_and_signers(self) -> None:
-        raw = {"kinds": []}
+        raw: dict[str, Any] = {"kinds": []}
         caps = _parse_capabilities(raw)
         assert caps.extensions == []
         assert caps.signers == {}
@@ -65,7 +62,11 @@ class TestParseCapabilities:
         assert "kinds" in exc.value.message
 
     def test_raises_for_bad_x402_version(self) -> None:
-        raw = {"kinds": [{"x402Version": -1, "scheme": "exact", "network": "stellar:testnet"}]}
+        raw = {
+            "kinds": [
+                {"x402Version": -1, "scheme": "exact", "network": "stellar:testnet"}
+            ]
+        }
         with pytest.raises(TollwayError) as exc:
             _parse_capabilities(raw)
         assert exc.value.code == "facilitator-invalid-response"
@@ -108,7 +109,9 @@ class TestHttpFacilitatorClientVerify:
     async def test_valid_payment(self) -> None:
         client = HttpFacilitatorClient(base_url="http://facilitator.test")
 
-        mock_resp = _make_mock_response(200, {"isValid": True, "payer": "GABC", "nonce": "nonce1"})
+        mock_resp = _make_mock_response(
+            200, {"isValid": True, "payer": "GABC", "nonce": "nonce1"}
+        )
         mock_httpx = MagicMock()
         mock_httpx.AsyncClient.return_value.__aenter__ = AsyncMock(
             return_value=MagicMock(post=AsyncMock(return_value=mock_resp))
@@ -116,9 +119,7 @@ class TestHttpFacilitatorClientVerify:
         mock_httpx.AsyncClient.return_value.__aexit__ = AsyncMock(return_value=False)
 
         with patch.dict("sys.modules", {"httpx": mock_httpx}):
-            result = await client.verify(
-                VerifyInput(payment={"p": 1}, offer={"o": 1})
-            )
+            result = await client.verify(VerifyInput(payment={"p": 1}, offer={"o": 1}))
         assert isinstance(result, VerifyResultValid)
         assert result.valid is True
         assert result.payer == "GABC"
@@ -138,9 +139,7 @@ class TestHttpFacilitatorClientVerify:
         mock_httpx.AsyncClient.return_value.__aexit__ = AsyncMock(return_value=False)
 
         with patch.dict("sys.modules", {"httpx": mock_httpx}):
-            result = await client.verify(
-                VerifyInput(payment={"p": 1}, offer={"o": 1})
-            )
+            result = await client.verify(VerifyInput(payment={"p": 1}, offer={"o": 1}))
         assert isinstance(result, VerifyResultInvalid)
         assert result.valid is False
         assert "bad sig" in result.reason
@@ -152,7 +151,9 @@ class TestHttpFacilitatorClientVerify:
         mock_httpx = MagicMock()
         mock_ctx = MagicMock()
         mock_ctx.post = AsyncMock(side_effect=ConnectionRefusedError("refused"))
-        mock_httpx.AsyncClient.return_value.__aenter__ = AsyncMock(return_value=mock_ctx)
+        mock_httpx.AsyncClient.return_value.__aenter__ = AsyncMock(
+            return_value=mock_ctx
+        )
         mock_httpx.AsyncClient.return_value.__aexit__ = AsyncMock(return_value=False)
 
         with patch.dict("sys.modules", {"httpx": mock_httpx}):
@@ -185,7 +186,9 @@ class TestHttpFacilitatorClientSettle:
     async def test_successful_settle(self) -> None:
         client = HttpFacilitatorClient(base_url="http://facilitator.test")
 
-        mock_resp = _make_mock_response(200, {"success": True, "transaction": "txhash123"})
+        mock_resp = _make_mock_response(
+            200, {"success": True, "transaction": "txhash123"}
+        )
         mock_httpx = MagicMock()
         mock_httpx.AsyncClient.return_value.__aenter__ = AsyncMock(
             return_value=MagicMock(post=AsyncMock(return_value=mock_resp))
@@ -227,7 +230,9 @@ class TestHttpFacilitatorClientSupported:
         client = HttpFacilitatorClient(base_url="http://facilitator.test")
 
         raw = {
-            "kinds": [{"x402Version": 2, "scheme": "exact", "network": "stellar:testnet"}]
+            "kinds": [
+                {"x402Version": 2, "scheme": "exact", "network": "stellar:testnet"}
+            ]
         }
         mock_resp = _make_mock_response(200, raw)
         mock_httpx = MagicMock()
@@ -249,10 +254,14 @@ class TestHttpFacilitatorClientSupported:
 def _make_member(fid: str, **kwargs: Any) -> FailoverMember:
     mock_client = MagicMock()
     mock_client.verify = AsyncMock(
-        return_value=kwargs.get("verify_result", VerifyResultValid(valid=True, payer="G", nonce="n"))
+        return_value=kwargs.get(
+            "verify_result", VerifyResultValid(valid=True, payer="G", nonce="n")
+        )
     )
     mock_client.settle = AsyncMock(
-        return_value=kwargs.get("settle_result", SettleResultOk(settled=True, tx_hash="tx"))
+        return_value=kwargs.get(
+            "settle_result", SettleResultOk(settled=True, tx_hash="tx")
+        )
     )
     mock_client.supported = AsyncMock(
         return_value=kwargs.get(
@@ -287,7 +296,7 @@ class TestFailoverFacilitator:
     async def test_verify_fails_over_on_unavailable(self) -> None:
         err = TollwayError("facilitator-unavailable", "down")
         m1 = _make_member("a")
-        m1.client.verify = AsyncMock(side_effect=err)
+        cast(Any, m1.client).verify = AsyncMock(side_effect=err)
         m2 = _make_member("b")
         fo = FailoverFacilitator([m1, m2])
         result = await fo.verify(VerifyInput(payment={}, offer={}))
@@ -297,7 +306,7 @@ class TestFailoverFacilitator:
     async def test_verify_raises_when_all_fail(self) -> None:
         err = TollwayError("facilitator-unavailable", "down")
         m1 = _make_member("a")
-        m1.client.verify = AsyncMock(side_effect=err)
+        cast(Any, m1.client).verify = AsyncMock(side_effect=err)
         fo = FailoverFacilitator([m1])
         with pytest.raises(TollwayError) as exc:
             await fo.verify(VerifyInput(payment={}, offer={}))
@@ -314,8 +323,8 @@ class TestFailoverFacilitator:
         # Second settle with same nonce should go to pinned facilitator.
         result2 = await fo.settle(inp)
         assert isinstance(result2, SettleResultOk)
-        assert m1.client.settle.call_count == 2
-        assert m2.client.settle.call_count == 0
+        assert cast(AsyncMock, m1.client.settle).call_count == 2
+        assert cast(AsyncMock, m2.client.settle).call_count == 0
 
     @pytest.mark.asyncio
     async def test_supported_uses_first_healthy(self) -> None:

@@ -18,6 +18,7 @@ from __future__ import annotations
 import hashlib
 import json
 import re
+from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 from typing import Any
 
@@ -78,9 +79,10 @@ def _parse_challenge_header(www_authenticate: str) -> dict[str, Any] | None:
     if not www_authenticate.startswith(prefix):
         return None
     try:
-        return json.loads(www_authenticate[len(prefix) :])
-    except Exception:
+        parsed = json.loads(www_authenticate[len(prefix) :])
+    except ValueError:
         return None
+    return parsed if isinstance(parsed, dict) else None
 
 
 def _read_receipt(headers: dict[str, str], resource: str) -> dict[str, Any]:
@@ -98,8 +100,11 @@ def _read_receipt(headers: dict[str, str], resource: str) -> dict[str, Any]:
 
     try:
         decoded = base64.urlsafe_b64decode(raw + "==").decode("utf-8")
-        return json.loads(decoded)
-    except Exception as exc:
+        receipt = json.loads(decoded)
+        if not isinstance(receipt, dict):
+            raise ValueError("receipt is not a JSON object")
+        return receipt
+    except ValueError as exc:
         raise TollwayError(
             "invalid-receipt",
             f"could not decode {TOLLWAY_RECEIPT_HEADER} from {resource}: {exc}",
@@ -133,6 +138,11 @@ def _assert_receipt_matches(
 # ---------------------------------------------------------------------------
 
 
+#: Builds the credential for a 402 challenge: (challenge, offer, resource) -> the
+#: text after "Payment " in the Authorization header.
+CredentialBuilder = Callable[[dict[str, Any], dict[str, Any], str], Awaitable[str]]
+
+
 class MppChargeSettler:
     """Pays an mpp-charge route and returns the Tollway receipt.
 
@@ -142,16 +152,20 @@ class MppChargeSettler:
       3. Retry with Authorization: Payment <credential>.
       4. Read TOLLWAY-RECEIPT from the response.
 
-    This implementation builds a minimal credential token for testing. A real
-    deployment would integrate @stellar/mpp to build a valid SEP-41 transfer.
-    The token format produced here is accepted by test servers that use the
-    mock MPP charge handler.
+    The settler never holds a key. The credential, which must carry a signed
+    SEP-41 transfer for the challenge, comes from `credential_builder`, an async
+    function the caller supplies: it receives the parsed challenge, the offer
+    and the resource, and returns the string that follows `Payment ` in the
+    `Authorization` header. A builder backed by the Stellar SDK arrives with #414's
+    follow-up; until then the settler runs the flow around whatever builder it
+    is given. An earlier version took a secret key and sent it to the server;
+    do not write a builder that puts a secret in the credential.
     """
 
     def __init__(
         self,
         network: str,
-        secret_key: str,
+        credential_builder: CredentialBuilder,
         *,
         method: str = "GET",
         receipt_header: str = TOLLWAY_RECEIPT_HEADER,
@@ -163,7 +177,7 @@ class MppChargeSettler:
             )
         self._network = network
         self._network_id = MPP_NETWORK_ID[network]
-        self._secret_key = secret_key
+        self._credential_builder = credential_builder
         self._method = method
         self._receipt_header = receipt_header.lower()
 
@@ -210,7 +224,9 @@ class MppChargeSettler:
                     " carries no readable MPP challenge",
                 )
 
-            credential = self._build_credential(challenge, offer, request.resource)
+            credential = await self._credential_builder(
+                challenge, offer, request.resource
+            )
 
             # Step 3: retry with credential.
             paid = await client.request(
@@ -240,35 +256,10 @@ class MppChargeSettler:
         tx_hash = settlement.get("txHash", "")
         return SettleResult(receipt=receipt, tx_hash=tx_hash)
 
-    def _build_credential(
-        self,
-        challenge: dict[str, Any],
-        offer: dict[str, Any],
-        resource: str,
-    ) -> str:
-        """Build a minimal MPP charge credential token for the challenge.
-
-        In production this would call @stellar/mpp to build a valid SEP-41
-        signed transfer. For test servers using the mock MPP charge handler,
-        a JSON payload encoding the payment details is sufficient.
-        """
-        payload = json.dumps(
-            {
-                "challengeId": challenge.get("id", ""),
-                "amount": offer.get("amount", ""),
-                "currency": offer.get("asset", ""),
-                "recipient": offer.get("payTo", ""),
-                "network": self._network_id,
-                "secretKey": self._secret_key,
-            },
-            separators=(",", ":"),
-        )
-        return payload
-
 
 def create_mpp_charge_settler(
     network: str,
-    secret_key: str,
+    credential_builder: CredentialBuilder,
     *,
     method: str = "GET",
     receipt_header: str = TOLLWAY_RECEIPT_HEADER,
@@ -277,13 +268,14 @@ def create_mpp_charge_settler(
 
     Args:
         network: 'testnet' or 'mainnet'.
-        secret_key: Stellar secret key (S...) or HMAC key for the charge.
+        credential_builder: Async function that builds the credential for a
+            challenge. The settler holds no key itself.
         method: HTTP method for the paid request. Default 'GET'.
         receipt_header: Header the receipt arrives in. Default 'tollway-receipt'.
     """
     return MppChargeSettler(
         network=network,
-        secret_key=secret_key,
+        credential_builder=credential_builder,
         method=method,
         receipt_header=receipt_header,
     )

@@ -11,13 +11,22 @@ Paywall callable returned by create_paywall.
 
 from __future__ import annotations
 
+import asyncio
 import json
+import uuid
+from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
+from datetime import UTC, datetime
 from typing import Any
 
 from .cache import InMemorySettlementCache, SettlementCache, SettlementEntry
 from .errors import TollwayError
 from .facilitator import FacilitatorClient, VerifyInput, VerifyResultValid
+from .receipts import validate_signed_receipt
+
+#: Signs a receipt body and returns the signed receipt:
+#: ``{"receipt": body, "signature": {"keyId", "algorithm", "value"}}``.
+ReceiptSigner = Callable[[dict[str, Any]], Awaitable[dict[str, Any]]]
 
 # ---------------------------------------------------------------------------
 # Request / result types
@@ -69,6 +78,9 @@ class PaywallConfig:
     facilitator: FacilitatorClient used to verify and settle.
     resource: Override for the resource URL in the receipt.
     cache: SettlementCache for idempotency. Defaults to an in-memory cache.
+    receipt_signer: Signs each receipt body. Required: the gate never issues a
+        receipt with a placeholder signature. The Python Ed25519 signer lands
+        with the receipt verifier (#509); until then the caller supplies one.
     """
 
     amount: str
@@ -78,6 +90,7 @@ class PaywallConfig:
     facilitator: FacilitatorClient
     resource: str | None = None
     cache: SettlementCache | None = None
+    receipt_signer: ReceiptSigner | None = None
 
 
 # ---------------------------------------------------------------------------
@@ -125,6 +138,13 @@ def _make_402(config: PaywallConfig, resource: str) -> PaymentRequired:
     )
 
 
+def _make_409(code: str, message: str) -> PaymentRequired:
+    body = json.dumps({"error": {"code": code, "message": message}}).encode()
+    return PaymentRequired(
+        status=409, headers={"content-type": "application/json"}, body=body
+    )
+
+
 def _cache_key(nonce: str) -> str:
     return f"x402:{nonce}"
 
@@ -139,6 +159,9 @@ class Paywall:
     def __init__(self, config: PaywallConfig) -> None:
         self._config = config
         self._cache: SettlementCache = config.cache or InMemorySettlementCache()
+        # One lock per verified nonce, so concurrent retries of one payment
+        # settle once and the others are served from the cache.
+        self._locks: dict[str, asyncio.Lock] = {}
 
     async def __call__(self, request: GateRequest) -> GateResult:
         config = self._config
@@ -154,6 +177,7 @@ class Paywall:
         # Decode the PAYMENT-SIGNATURE header.
         try:
             import base64
+
             sig_json = base64.b64decode(raw_sig + "==").decode("utf-8")
             payment = json.loads(sig_json)
         except Exception:
@@ -170,21 +194,9 @@ class Paywall:
             "models": ["x402"],
         }
 
-        # Check the settlement cache first.
-        # Nonce may be provided by the payment or derived later.
-        nonce: str | None = None
-        if isinstance(payment, dict):
-            raw_nonce: object = payment.get("nonce")
-            if raw_nonce is None and isinstance(payment.get("payload"), dict):
-                raw_nonce = payment["payload"].get("nonce")
-            if isinstance(raw_nonce, str):
-                nonce = raw_nonce
-
-        if nonce:
-            cached = await self._cache.get(_cache_key(nonce))
-            if cached is not None and cached.method == request.method.upper():
-                return PassThrough(receipt=cached.receipt)
-
+        # The nonce inside the payment is the payer's own claim, so nothing is
+        # served from the cache until the facilitator has verified the payment
+        # and returned the nonce itself.
         # Verify with the facilitator.
         try:
             verify_result = await config.facilitator.verify(
@@ -206,13 +218,41 @@ class Paywall:
         payer = verify_result.payer
         nonce = verify_result.nonce
 
-        # Check cache again with confirmed nonce.
+        lock = self._locks.setdefault(nonce, asyncio.Lock())
+        try:
+            async with lock:
+                return await self._settle_once(
+                    request, config, resource, offer, payment, payer, nonce
+                )
+        finally:
+            if not lock.locked() and not getattr(lock, "_waiters", None):
+                self._locks.pop(nonce, None)
+
+    async def _settle_once(
+        self,
+        request: GateRequest,
+        config: PaywallConfig,
+        resource: str,
+        offer: dict[str, Any],
+        payment: Any,  # noqa: ANN401 - the decoded payment is arbitrary JSON
+        payer: str,
+        nonce: str,
+    ) -> GateResult:
+        method = request.method.upper()
         cached = await self._cache.get(_cache_key(nonce))
-        if cached is not None and cached.method == request.method.upper():
+        if cached is not None:
+            if cached.method != method:
+                return _make_409(
+                    "offer-mismatch", "this payment was made for another method"
+                )
+            mismatch = _binding_mismatch(cached.receipt, offer)
+            if mismatch is not None:
+                return _make_409(
+                    "offer-mismatch", f"this payment was made for another {mismatch}"
+                )
             return PassThrough(receipt=cached.receipt)
 
-        # Settle.
-        from .facilitator import SettleInput
+        from .facilitator import SettleInput, SettleResultOk
 
         try:
             settle_result = await config.facilitator.settle(
@@ -230,32 +270,58 @@ class Paywall:
         if not settle_result.settled:
             return _make_402(config, resource)
 
-        # Build a minimal receipt.
-        from .facilitator import SettleResultOk
-
         assert isinstance(settle_result, SettleResultOk)
-        receipt: dict[str, Any] = {
-            "receipt": {
-                "resource": resource,
-                "amount": config.amount,
-                "asset": config.asset,
-                "payee": config.pay_to,
-                "network": config.network,
-                "payer": payer,
-                "model": "x402",
-                "settlement": {
-                    "kind": "transaction",
-                    "txHash": settle_result.tx_hash,
-                },
-            },
-            "signature": "",
+        issued = datetime.now(UTC)
+        body: dict[str, Any] = {
+            "version": 1,
+            "id": str(uuid.uuid4()),
+            "payer": payer,
+            "payee": config.pay_to,
+            "amount": config.amount,
+            "asset": config.asset,
+            "resource": resource,
+            "model": "x402",
+            "settlement": {"kind": "transaction", "txHash": settle_result.tx_hash},
+            "network": config.network,
+            "issuedAt": issued.strftime("%Y-%m-%dT%H:%M:%S.")
+            + f"{issued.microsecond // 1000:03d}Z",
         }
+        assert config.receipt_signer is not None
+        signed = await config.receipt_signer(body)
+        try:
+            receipt = validate_signed_receipt(signed, "the signed receipt")
+        except TollwayError as exc:
+            raise TollwayError(
+                "invalid-receipt",
+                f"the receipt signer returned an invalid receipt: {exc.message}",
+                exc,
+            ) from exc
+        if receipt["receipt"] != body:
+            raise TollwayError(
+                "invalid-receipt",
+                "the receipt signer changed the receipt body it was asked to sign",
+            )
 
-        # Store in cache.
-        entry = SettlementEntry(receipt=receipt, method=request.method.upper())
-        await self._cache.set(_cache_key(nonce), entry)
-
+        await self._cache.set(_cache_key(nonce), SettlementEntry(receipt, method))
         return PassThrough(receipt=receipt)
+
+
+def _binding_mismatch(receipt: dict[str, Any], offer: dict[str, Any]) -> str | None:
+    """The first field of a cached receipt that differs from this offer, or None."""
+    body = receipt.get("receipt")
+    if not isinstance(body, dict):
+        return "offer"
+    pairs = (
+        ("resource", "resource"),
+        ("amount", "amount"),
+        ("asset", "asset"),
+        ("payee", "payTo"),
+        ("network", "network"),
+    )
+    for receipt_field, offer_field in pairs:
+        if body.get(receipt_field) != offer[offer_field]:
+            return receipt_field
+    return None
 
 
 def create_paywall(config: PaywallConfig) -> Paywall:
@@ -272,4 +338,9 @@ def create_paywall(config: PaywallConfig) -> Paywall:
         raise ValueError("PaywallConfig.pay_to is required")
     if not config.network:
         raise ValueError("PaywallConfig.network is required")
+    if config.receipt_signer is None:
+        raise ValueError(
+            "PaywallConfig.receipt_signer is required: the gate never issues a"
+            " receipt with a placeholder signature"
+        )
     return Paywall(config)

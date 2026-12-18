@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-from typing import Any
 from unittest.mock import AsyncMock, MagicMock
 
 import pytest
@@ -12,12 +11,10 @@ from tollway.channels import (
     ChannelManager,
     ChannelNotFoundError,
     ChannelNotOpenError,
-    CommitmentConflictError,
     CommitmentExceedsDepositError,
     OpenChannelInput,
 )
 from tollway.errors import TollwayError
-
 
 # ---------------------------------------------------------------------------
 # Test adapter
@@ -108,9 +105,7 @@ class TestOpen:
 
 class TestCommit:
     @pytest.mark.asyncio
-    async def _open_channel(
-        self, adapter: MagicMock, deposit: str = "1000000"
-    ) -> str:
+    async def _open_channel(self, adapter: MagicMock, deposit: str = "1000000") -> str:
         mgr = ChannelManager(adapter)
         channel = await mgr.open(
             OpenChannelInput(
@@ -127,7 +122,9 @@ class TestCommit:
         adapter = _make_adapter()
         mgr = ChannelManager(adapter)
         channel = await mgr.open(
-            OpenChannelInput(counterparty="G", asset="C", deposit="1000000", network="testnet")
+            OpenChannelInput(
+                counterparty="G", asset="C", deposit="1000000", network="testnet"
+            )
         )
         commitment = await mgr.commit(channel.id, "500000")
         assert commitment.cumulative_amount == "500000"
@@ -139,7 +136,9 @@ class TestCommit:
         adapter = _make_adapter()
         mgr = ChannelManager(adapter)
         channel = await mgr.open(
-            OpenChannelInput(counterparty="G", asset="C", deposit="1000000", network="testnet")
+            OpenChannelInput(
+                counterparty="G", asset="C", deposit="1000000", network="testnet"
+            )
         )
         c1 = await mgr.commit(channel.id, "300000")
         c2 = await mgr.commit(channel.id, "200000")
@@ -152,7 +151,9 @@ class TestCommit:
         adapter = _make_adapter()
         mgr = ChannelManager(adapter)
         channel = await mgr.open(
-            OpenChannelInput(counterparty="G", asset="C", deposit="1000000", network="testnet")
+            OpenChannelInput(
+                counterparty="G", asset="C", deposit="1000000", network="testnet"
+            )
         )
         with pytest.raises(CommitmentExceedsDepositError) as exc:
             await mgr.commit(channel.id, "2000000")
@@ -163,7 +164,9 @@ class TestCommit:
         adapter = _make_adapter()
         mgr = ChannelManager(adapter)
         channel = await mgr.open(
-            OpenChannelInput(counterparty="G", asset="C", deposit="1000000", network="testnet")
+            OpenChannelInput(
+                counterparty="G", asset="C", deposit="1000000", network="testnet"
+            )
         )
         with pytest.raises(TollwayError) as exc:
             await mgr.commit(channel.id, "0")
@@ -182,7 +185,9 @@ class TestCommit:
         adapter = _make_adapter()
         mgr = ChannelManager(adapter)
         channel = await mgr.open(
-            OpenChannelInput(counterparty="G", asset="C", deposit="1000000", network="testnet")
+            OpenChannelInput(
+                counterparty="G", asset="C", deposit="1000000", network="testnet"
+            )
         )
         await mgr.close(channel.id)
         with pytest.raises(ChannelNotOpenError) as exc:
@@ -201,7 +206,9 @@ class TestClose:
         adapter = _make_adapter()
         mgr = ChannelManager(adapter)
         channel = await mgr.open(
-            OpenChannelInput(counterparty="G", asset="C", deposit="1000000", network="testnet")
+            OpenChannelInput(
+                counterparty="G", asset="C", deposit="1000000", network="testnet"
+            )
         )
         result = await mgr.close(channel.id)
         assert result.channel_id == channel.id
@@ -219,7 +226,9 @@ class TestClose:
         adapter = _make_adapter()
         mgr = ChannelManager(adapter)
         channel = await mgr.open(
-            OpenChannelInput(counterparty="G", asset="C", deposit="1000000", network="testnet")
+            OpenChannelInput(
+                counterparty="G", asset="C", deposit="1000000", network="testnet"
+            )
         )
         await mgr.close(channel.id)
         with pytest.raises(ChannelAlreadyClosedError) as exc:
@@ -238,7 +247,9 @@ class TestGetAndList:
         adapter = _make_adapter()
         mgr = ChannelManager(adapter)
         channel = await mgr.open(
-            OpenChannelInput(counterparty="G", asset="C", deposit="1000000", network="testnet")
+            OpenChannelInput(
+                counterparty="G", asset="C", deposit="1000000", network="testnet"
+            )
         )
         got = await mgr.get(channel.id)
         assert got is not None
@@ -256,7 +267,9 @@ class TestGetAndList:
         adapter = _make_adapter()
         mgr = ChannelManager(adapter)
         channel = await mgr.open(
-            OpenChannelInput(counterparty="G", asset="C", deposit="1000000", network="testnet")
+            OpenChannelInput(
+                counterparty="G", asset="C", deposit="1000000", network="testnet"
+            )
         )
         commitments = await mgr.list_commitments(channel.id)
         assert commitments == []
@@ -266,7 +279,9 @@ class TestGetAndList:
         adapter = _make_adapter()
         mgr = ChannelManager(adapter)
         channel = await mgr.open(
-            OpenChannelInput(counterparty="G", asset="C", deposit="1000000", network="testnet")
+            OpenChannelInput(
+                counterparty="G", asset="C", deposit="1000000", network="testnet"
+            )
         )
         await mgr.commit(channel.id, "300000")
         commitments = await mgr.list_commitments(channel.id)
