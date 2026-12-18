@@ -54,7 +54,9 @@ run_cell() { # <gate name> <gate command> <client name> <client command>
   key_id=$(field "$dir/gate" keyId)
   public_key=$(field "$dir/gate" publicKey)
 
-  local keys=(--key-id "$key_id" --public-key "$public_key")
+  # --name=value, not --name value: a base64url key starts with "-" one time in
+  # 64, and an argument parser reads "--public-key -abc" as two flags.
+  local keys=("--key-id=$key_id" "--public-key=$public_key")
   "${client[@]}" pay --url "$url/quote" "${keys[@]}" >> "$dir/client" || return 1
   "${client[@]}" pay --url "$url/infer" --method POST --body "prompt a" "${keys[@]}" >> "$dir/client" || return 1
   "${client[@]}" pay --url "$url/infer" --method POST --body "prompt b" "${keys[@]}" >> "$dir/client" || return 1
