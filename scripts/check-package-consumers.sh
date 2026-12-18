@@ -63,6 +63,7 @@ ENTRY_POINTS=(
   @vegaforge/tollway-reconcile
   @vegaforge/tollway-reconcile/stellar
   @vegaforge/tollway-server
+  @vegaforge/tollway-server/edge
   @vegaforge/tollway-server/testing
   @vegaforge/tollway-service
   @vegaforge/tollway-signer-vault

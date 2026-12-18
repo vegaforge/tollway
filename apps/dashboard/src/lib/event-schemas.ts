@@ -70,6 +70,12 @@ export const budgetWarningDataSchema = z.object({
   limitAmount: z.string().regex(/^\d+$/),
   asset: z.string().min(1),
   at: z.iso.datetime(),
+  /** Whole basis points of the limit that fired (#364). */
+  thresholdBps: z.number().int().min(1).max(10000).optional(),
+  remainingAmount: z.string().regex(/^\d+$/).optional(),
+  resource: z.string().min(1).optional(),
+  periodId: z.string().min(1).optional(),
+  payee: z.string().min(1).optional(),
 });
 export type BudgetWarningData = z.infer<typeof budgetWarningDataSchema>;
 

@@ -33,6 +33,18 @@ export const BODY_DIGEST_SEPARATOR = "#body-sha256=";
 export function bodyDigest(bytes: Uint8Array): Promise<string>;
 
 // @public
+export type BudgetUsage = {
+    rule: Exclude<ChannelOpenRule, "min-channel-deposit">;
+    asset: string;
+    payee: string;
+    limit: string;
+    used: string;
+    remaining: string;
+    periodId: string;
+    warningThresholdsBps: readonly number[];
+};
+
+// @public
 export function buildReceipt(input: BuildReceiptInput): ReceiptBody;
 
 // @public
@@ -498,6 +510,7 @@ export type PolicyDecision = {
 // @public
 export interface PolicyEngine {
     admit?(intent: PaymentIntent): Promise<PolicyTrace>;
+    budgetUsage?(asset: string, payee: string): Promise<BudgetUsage[]>;
     check(intent: PaymentIntent): Promise<PolicyDecision>;
     commit?(reservation: PolicyReservation): Promise<void>;
     evaluate(intent: PaymentIntent): Promise<PolicyTrace>;
@@ -598,11 +611,13 @@ export const policySchema: z.ZodObject<{
             windowSeconds: z.ZodNumber;
             cap: z.ZodString;
         }, z.core.$strict>>;
+        warningThresholdsBps: z.ZodOptional<z.ZodArray<z.ZodNumber>>;
         timezone: z.ZodOptional<z.ZodString>;
         weekStartsOn: z.ZodOptional<z.ZodEnum<EnumShape<readonly ["monday", "sunday"]>>>;
         total: z.ZodOptional<z.ZodString>;
     }, z.core.$strict>>;
     perService: z.ZodOptional<z.ZodRecord<z.ZodString, z.ZodObject<{
+        warningThresholdsBps: z.ZodOptional<z.ZodArray<z.ZodNumber>>;
         cap: z.ZodOptional<z.ZodString>;
         dailyCap: z.ZodOptional<z.ZodString>;
         window: z.ZodOptional<z.ZodObject<{

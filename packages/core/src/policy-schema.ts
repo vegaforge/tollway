@@ -36,6 +36,18 @@ const rationalSchema = z.strictObject({
 });
 
 /**
+ * Warning thresholds as whole basis points of a limit, for example
+ * `[5000, 8000, 9500]` for 50%, 80% and 95%. Amounts stay integer strings;
+ * only this fraction of a limit is a number, and it must be a whole number.
+ */
+const warningThresholdsSchema = z
+  .array(z.number().int().min(1).max(10000))
+  .min(1)
+  .refine((values) => new Set(values).size === values.length, {
+    message: "warning thresholds must be unique",
+  });
+
+/**
  * A rolling window cap. `windowSeconds` is a whole number of seconds, at
  * least 1: the trace carries it as an integer, and the accumulator needs a
  * bucket of at least a millisecond. `z.number().int()` also limits it to
@@ -73,7 +85,11 @@ const capFields = {
     .optional(),
 };
 
-const perServiceEntrySchema = z.strictObject(capFields);
+const perServiceEntrySchema = z.strictObject({
+  ...capFields,
+  /** Overrides `budgets.warningThresholdsBps` for this payee's caps. */
+  warningThresholdsBps: warningThresholdsSchema.optional(),
+});
 
 const perResourceEntrySchema = z.strictObject({
   ...capFields,
@@ -260,6 +276,17 @@ export const policySchema = z.strictObject({
       monthly: integerString.meta({ description: "Spend ceiling per calendar month." }).optional(),
       /** Rolling-window spend ceiling, e.g. 24 hours (86400s). */
       rolling: windowCapSchema.meta({ description: "Rolling-window spend ceiling." }).optional(),
+      /**
+       * Basis points of each budget limit at which a warning fires once per
+       * period, for example `[5000, 8000, 9500]`. Per-service caps may
+       * override these on their own entry.
+       */
+      warningThresholdsBps: warningThresholdsSchema
+        .meta({
+          description:
+            "Whole basis points of each budget limit that fire one warning per period, for example [5000, 8000, 9500].",
+        })
+        .optional(),
       /** IANA time zone for calendar periods (daily, weekly, monthly). Defaults to "UTC". */
       timezone: z
         .string()

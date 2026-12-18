@@ -6,6 +6,7 @@ export default defineConfig({
   // gate's main bundle. Shared chunks keep one copy of the gate's types.
   entry: {
     index: "src/index.ts",
+    edge: "src/edge.ts",
     testing: "src/testing/adapter-conformance.ts",
   },
   format: ["esm", "cjs"],

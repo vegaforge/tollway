@@ -8,6 +8,9 @@ import type {
   ReceiptPayload,
 } from "@x402/extensions/offer-receipt";
 import { stellarCaip2 } from "./facilitator.js";
+import { OFFER_RECEIPT_EXTENSION_KEY } from "./offer-receipt-key.js";
+
+export { OFFER_RECEIPT_EXTENSION_KEY };
 
 /**
  * The x402 offer-receipt extension, issued by the gate (#172).
@@ -25,9 +28,6 @@ import { stellarCaip2 } from "./facilitator.js";
  * extension receipt is a projection of it. See docs/receipt-format.md,
  * "x402 offer-receipt extension".
  */
-
-/** Key the extension uses in `extensions`; `OFFER_RECEIPT` in `@x402/extensions`. */
-export const OFFER_RECEIPT_EXTENSION_KEY = "offer-receipt";
 
 type OfferReceiptModule = typeof import("@x402/extensions/offer-receipt");
 let offerReceiptModule: Promise<OfferReceiptModule> | undefined;
