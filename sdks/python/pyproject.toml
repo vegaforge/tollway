@@ -17,9 +17,16 @@ dependencies = ["jsonschema>=4.23,<5"]
 http = ["httpx>=0.28,<1"]
 # Optional integrations the SDK imports only when they are present.
 telemetry = ["opentelemetry-api>=1.28,<2"]
+# tollway.wsgi's Flask extension imports Flask only when it is called.
+flask = ["flask>=3.1,<4"]
+# tollway.django_middleware imports Django only when a 402 is returned.
+django = ["django>=5.1,<6"]
 
 [dependency-groups]
 dev = [
+  "django>=5.1,<6",
+  "django-stubs>=5.1,<6",
+  "flask>=3.1,<4",
   "httpx>=0.28,<1",
   "hypothesis>=6.140,<7",
   "mypy>=1.18,<2",
