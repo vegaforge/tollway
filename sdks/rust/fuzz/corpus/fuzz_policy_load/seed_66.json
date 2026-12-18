@@ -1,0 +1,1 @@
+{"policyVersion":1,"rateLimit":{"requestsPerMinute":2,"windows":[{"windowSeconds":60,"limit":2}]}}

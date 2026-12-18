@@ -14,10 +14,20 @@
 //! caller supplies, and are not the formats `@x402/stellar` and `@stellar/mpp` send.
 //! See `README.md`.
 
+pub mod canonical;
+pub mod keyset;
 pub mod mpp_channel;
 pub mod mpp_charge;
+pub mod policy;
+pub mod receipt;
 pub mod receipt_store;
 pub mod x402;
+
+#[cfg(feature = "actix")]
+pub mod actix;
+
+#[cfg(feature = "client")]
+pub mod client;
 
 /// Errors returned by the SDK. The string payloads are human-readable context.
 #[derive(Debug, thiserror::Error)]
