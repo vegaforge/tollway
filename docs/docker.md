@@ -59,6 +59,8 @@ A successful `/v1/whoami` response looks like:
 { "name": "dev", "orgId": "local", "projectId": "default", "scopes": ["read","ingest","admin"] }
 ```
 
+Every port is published on `127.0.0.1` only, so the stack is reachable from your machine and not from the network. Do not change that while PostgreSQL has its development password and Redis has none.
+
 ## Stack layout
 
 | Service | Image | Local port | Purpose |

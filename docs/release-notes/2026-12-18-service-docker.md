@@ -1,5 +1,5 @@
 ---
-date: 2026-12-19
+date: 2026-12-18
 feature: Dockerfile, Compose stack, and CI image build for tollway-service
 scope: feat
 packages: ["@vegaforge/tollway-service"]
@@ -20,4 +20,4 @@ The `.env.example` file at the repo root documents every environment variable th
 
 A new `service-image` CI job in `.github/workflows/ci.yml` builds the image on every push and pull request that touches the service, its workspace dependencies, or the compose file. The job follows the same path-change skip pattern as the existing `mock-facilitator-image` job. It is added to the `quality` aggregate gate so the build must pass before a pull request can merge.
 
-Closes #360.
+Closes #369.

@@ -9,6 +9,9 @@
 #   cp .env.example .env          # fill in TOLLWAY_SERVICE_API_KEYS
 #   docker compose up --build
 #
+# Every port is published on 127.0.0.1 only. PostgreSQL has a development
+# password and Redis has none, so neither is reachable from other machines.
+#
 # The service listens on http://localhost:8787.
 # PostgreSQL listens on localhost:5432 (for local psql / migrations).
 # Redis listens on localhost:6379.
@@ -42,7 +45,7 @@ services:
       # Optional – operator keys for GET /v1/admin/tenants.
       TOLLWAY_SERVICE_OPERATOR_KEYS: "${TOLLWAY_SERVICE_OPERATOR_KEYS:-}"
     ports:
-      - "8787:8787"
+      - "127.0.0.1:8787:8787"
     restart: unless-stopped
     healthcheck:
       test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8787/healthz"]
@@ -63,7 +66,7 @@ services:
     volumes:
       - postgres_data:/var/lib/postgresql/data
     ports:
-      - "5432:5432"
+      - "127.0.0.1:5432:5432"
     restart: unless-stopped
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U tollway -d tollway"]
@@ -84,7 +87,7 @@ services:
     volumes:
       - redis_data:/data
     ports:
-      - "6379:6379"
+      - "127.0.0.1:6379:6379"
     restart: unless-stopped
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
