@@ -1,4 +1,4 @@
-//! Rust SDK for Tollway.
+﻿//! Rust SDK for Tollway.
 //!
 //! Modules mirror the TypeScript packages:
 //! - [`x402`]: x402 V2 exact-scheme payer on Stellar (`packages/client/src/x402-settler.ts`).
@@ -8,6 +8,12 @@
 //!   `docs/mpp-channels.md`).
 //! - [`receipt_store`]: persistent SQLite receipt history
 //!   (`packages/client/src/sqlite-store.ts`).
+//! - [`route_table`]: paid routes in one validated map
+//!   (`packages/server/src/route-table.ts`, #445).
+//! - [`reconcile`]: receipts against Stellar settlements
+//!   (`packages/reconcile/src/*`, #447).
+//! - [`telemetry`]: OpenTelemetry span and metric names (`packages/observability/`, #448).
+//! - [`tower_gate`]: tower/axum gate layer (`sdks/rust/src/tower_gate.rs`, #450).
 //!
 //! Status: it builds, passes clippy and its own tests. It does not talk to a
 //! service yet: the x402 and MPP credentials here are built from a preimage the
@@ -17,6 +23,12 @@
 pub mod mpp_channel;
 pub mod mpp_charge;
 pub mod receipt_store;
+pub mod reconcile;
+pub mod route_table;
+pub mod telemetry;
+pub mod tower_gate;
+#[cfg(feature = "tower")]
+pub mod tower_layer;
 pub mod x402;
 
 /// Errors returned by the SDK. The string payloads are human-readable context.
@@ -26,6 +38,8 @@ pub enum Error {
     InvalidHeader(String),
     #[error("invalid amount: {0}")]
     InvalidAmount(String),
+    #[error("policy-blocked: {0}")]
+    PolicyBlocked(String),
     #[error("no acceptable payment requirement: {0}")]
     NoRequirement(String),
     #[error("channel: {0}")]
