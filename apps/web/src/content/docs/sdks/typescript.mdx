@@ -1,0 +1,48 @@
+---
+title: TypeScript quickstart
+description: Pay a 402 from TypeScript
+---
+
+<Callout type="warn">
+  **Preview.** The TypeScript packages are at 0.0.x. Pin an exact version.
+</Callout>
+
+## Install
+
+```bash
+pnpm add @vegaforge/tollway-client @vegaforge/tollway-core
+```
+
+## Pay for a request
+
+`createPaidFetch` wraps `fetch`: it sends the request, and when the service answers 402 it reads the challenge, checks the offer, pays within your policy, and retries with the proof.
+
+```ts
+import { createDefaultRouter, createPolicyEngine, Ed25519Verifier } from "@vegaforge/tollway-core";
+import {
+  createClient,
+  createKeypairSigner,
+  createMppChargeSettler,
+  createPaidFetch,
+  createX402Settler,
+  signerModels,
+} from "@vegaforge/tollway-client";
+
+const signer = createKeypairSigner(process.env.AGENT_SECRET as string, "testnet");
+const client = createClient({
+  network: "testnet",
+  settlers: {
+    x402: createX402Settler({ signer, network: "testnet" }),
+    "mpp-charge": createMppChargeSettler({ signer, network: "testnet" }),
+  },
+  supportedModels: signerModels(signer),
+  router: createDefaultRouter(),
+  policy: createPolicyEngine({ budgets: { daily: "10000000" } }),
+  verifier: new Ed25519Verifier({ "service-key": servicePublicKey }),
+});
+
+const paidFetch = createPaidFetch({ client, network: "testnet" });
+const response = await paidFetch("https://api.example.com/quotes/latest");
+```
+
+Run the offline demo first with `MOCK_MODE=true pnpm --filter @vegaforge/tollway-demo start`. See [Getting started](/docs/getting-started) and the [client README](https://github.com/vegaforge/tollway/tree/dev/packages/client).

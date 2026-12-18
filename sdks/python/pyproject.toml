@@ -11,10 +11,18 @@ license = { file = "LICENSE" }
 requires-python = ">=3.11"
 dependencies = ["jsonschema>=4.23,<5"]
 
+[project.optional-dependencies]
+# The facilitator client and the MPP charge settler send HTTP requests with httpx.
+# The pure modules (types, headers, challenges, stores) do not need it.
+http = ["httpx>=0.28,<1"]
+
 [dependency-groups]
 dev = [
+  "httpx>=0.28,<1",
+  "hypothesis>=6.140,<7",
   "mypy>=1.18,<2",
   "pytest>=9,<10",
+  "pytest-asyncio>=1,<2",
   "ruff>=0.14,<1",
   "types-jsonschema>=4.25,<5",
 ]
@@ -42,3 +50,5 @@ files = ["src", "tests"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["src"]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
