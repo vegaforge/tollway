@@ -1,0 +1,26 @@
+{
+  "receipt": {
+    "amount": "10000000",
+    "asset": "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA",
+    "expiresAt": "2026-11-24T00:00:00.000Z",
+    "id": "rcpt-2026-11-23-0002",
+    "issuedAt": "2026-11-23T00:00:00.000Z",
+    "method": "GET",
+    "model": "x402",
+    "network": "testnet",
+    "offerHash": "47DEQpj8HBSa-_TImW-5JCeuQeRkm5NMpJWZG3hSuFU",
+    "payee": "GPAYEESKFIBHLLNBWMG6YXZIJPUKETNUEPAUU5DGKUHX5F5V5NXHSXDM",
+    "payer": "GPAYER4FQMHOXSP5XGSAK5JRTVLWJUJHLAI6NTGCIWBYLBH2F4QRAFXN",
+    "resource": "https://api.example.com/quotes/latest",
+    "settlement": {
+      "kind": "transaction",
+      "txHash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    },
+    "version": 2
+  },
+  "signature": {
+    "algorithm": "ES256",
+    "keyId": "rfc6979-a25",
+    "value": "HROiU64edAHVmwoI0US6pjXs789Dp566tAUd5Pfp8HnVok3JR058a6q0FOXLrJgpl-78MN41gn8U26Q7D_UrcA"
+  }
+}
