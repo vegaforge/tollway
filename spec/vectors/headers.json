@@ -1,0 +1,47 @@
+{
+  "version": 1,
+  "source": "packages/server/src/headers.ts",
+  "note": "x402 headers use standard base64; Tollway headers use base64url JSON.",
+  "vectors": [
+    {
+      "name": "x402-v2-payload",
+      "value": {
+        "x402Version": 2,
+        "accepted": {
+          "scheme": "exact",
+          "network": "stellar:testnet",
+          "asset": "CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+          "amount": "10000",
+          "payTo": "GAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+        },
+        "payload": {
+          "transaction": "mock-signed-auth-entry"
+        }
+      },
+      "standardBase64": "eyJ4NDAyVmVyc2lvbiI6MiwiYWNjZXB0ZWQiOnsic2NoZW1lIjoiZXhhY3QiLCJuZXR3b3JrIjoic3RlbGxhcjp0ZXN0bmV0IiwiYXNzZXQiOiJDQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBIiwiYW1vdW50IjoiMTAwMDAiLCJwYXlUbyI6IkdBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUEifSwicGF5bG9hZCI6eyJ0cmFuc2FjdGlvbiI6Im1vY2stc2lnbmVkLWF1dGgtZW50cnkifX0=",
+      "base64Url": "eyJ4NDAyVmVyc2lvbiI6MiwiYWNjZXB0ZWQiOnsic2NoZW1lIjoiZXhhY3QiLCJuZXR3b3JrIjoic3RlbGxhcjp0ZXN0bmV0IiwiYXNzZXQiOiJDQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBIiwiYW1vdW50IjoiMTAwMDAiLCJwYXlUbyI6IkdBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUEifSwicGF5bG9hZCI6eyJ0cmFuc2FjdGlvbiI6Im1vY2stc2lnbmVkLWF1dGgtZW50cnkifX0"
+    },
+    {
+      "name": "receipt-body",
+      "value": {
+        "resource": "https://example.test/quotes/latest",
+        "offerHash": "dGVzdA",
+        "method": "GET",
+        "issuedAt": "2026-12-17T00:00:00Z"
+      },
+      "standardBase64": "eyJyZXNvdXJjZSI6Imh0dHBzOi8vZXhhbXBsZS50ZXN0L3F1b3Rlcy9sYXRlc3QiLCJvZmZlckhhc2giOiJkR1Z6ZEEiLCJtZXRob2QiOiJHRVQiLCJpc3N1ZWRBdCI6IjIwMjYtMTItMTdUMDA6MDA6MDBaIn0=",
+      "base64Url": "eyJyZXNvdXJjZSI6Imh0dHBzOi8vZXhhbXBsZS50ZXN0L3F1b3Rlcy9sYXRlc3QiLCJvZmZlckhhc2giOiJkR1Z6ZEEiLCJtZXRob2QiOiJHRVQiLCJpc3N1ZWRBdCI6IjIwMjYtMTItMTdUMDA6MDA6MDBaIn0"
+    },
+    {
+      "name": "unicode",
+      "value": {
+        "note": "コーヒー ☕",
+        "nested": {
+          "amount": "10000"
+        }
+      },
+      "standardBase64": "eyJub3RlIjoi44Kz44O844OS44O8IOKYlSIsIm5lc3RlZCI6eyJhbW91bnQiOiIxMDAwMCJ9fQ==",
+      "base64Url": "eyJub3RlIjoi44Kz44O844OS44O8IOKYlSIsIm5lc3RlZCI6eyJhbW91bnQiOiIxMDAwMCJ9fQ"
+    }
+  ]
+}

@@ -9,6 +9,14 @@ The full rulebook, for people and for coding agents, is [AGENTS.md](AGENTS.md). 
 - Node 22 or later
 - pnpm 10 or later (`corepack enable` or `npm i -g pnpm`)
 
+Every toolchain, including the ones used by the SDKs under `sdks/`, is pinned
+in [mise.toml](mise.toml). Install [mise](https://mise.jdx.dev) and run
+`mise install` at the repository root to get Python, uv, Rust, Go, a Temurin
+JDK and the .NET SDK. Rust is additionally pinned in `rust-toolchain.toml`, so
+`cargo` selects the same compiler when called directly. Individual SDKs can be
+developed with only their own toolchain; `./scripts/preflight.sh` skips an SDK
+whose `scripts/preflight.sh` has not landed yet.
+
 ## Getting started
 
 ```bash
@@ -29,8 +37,9 @@ Useful commands:
 
 | Command | What it does |
 | ------- | ------------ |
-| `./scripts/preflight.sh` | Run all five gates: format check, lint, typecheck, tests, build |
-| `./scripts/preflight.sh --fast` | The same, without the build |
+| `./scripts/preflight.sh` | Run all five gates: format check, lint, typecheck, tests, build, then each SDK's own gates |
+| `./scripts/preflight.sh --fast` | The same, without any build, including SDK builds |
+| `bash scripts/sdk-preflight.sh "$PWD"` | Run only the SDK gates; add `--language python` for one SDK |
 | `pnpm build` | Build all packages through Turborepo |
 | `pnpm test` | Run all Vitest suites |
 | `pnpm typecheck` | Typecheck all packages |
