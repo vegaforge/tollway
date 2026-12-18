@@ -142,10 +142,8 @@ describe("POST /v1/receipts - signature verification (#368)", () => {
     const verifierA = await Ed25519Verifier.forSigner(keyA);
     const verifierB = await Ed25519Verifier.forSigner(keyB);
     const verifier: ReceiptVerifier = {
-      async verify(receipt) {
-        const a = await verifierA.verify(receipt);
-        if (a.valid) return a;
-        return verifierB.verify(receipt);
+      async verify(input) {
+        return (await verifierA.verify(input)) || verifierB.verify(input);
       },
     };
     const { app } = await testService({ modules: [receiptsModule({ verifier })] });
