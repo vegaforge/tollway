@@ -1,3 +1,11 @@
+---
+date: 2026-12-18
+feature: Cross-language wire conformance vectors
+scope: chore
+packages: ["@vegaforge/tollway-core"]
+scenario-impact: none
+---
+
 # Conformance vectors
 
 Generated cross-language wire conformance vectors were added under

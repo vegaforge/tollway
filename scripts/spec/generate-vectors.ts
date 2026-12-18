@@ -1,4 +1,3 @@
-import { execFileSync } from "node:child_process";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -116,14 +115,41 @@ function sorted(value: unknown): unknown {
   return value;
 }
 
-function stable(value: unknown, file: string): string {
-  const json = `${JSON.stringify(sorted(value), null, 2)}\n`;
-  return execFileSync("pnpm", ["exec", "biome", "format", "--stdin-file-path", file], {
-    cwd: ROOT,
-    encoding: "utf8",
-    input: json,
-    stdio: ["pipe", "pipe", "ignore"],
-  });
+const LINE_WIDTH = 100;
+
+function isPrimitive(value: unknown): boolean {
+  return value === null || typeof value !== "object";
+}
+
+/**
+ * Writes JSON the way the repository's formatter does, so a checked-in vector
+ * file passes the format check without the generator starting another program:
+ * two-space indentation, objects always expanded, and an array of plain values
+ * on one line when it fits in the line width.
+ */
+function format(value: unknown, indent: string): string {
+  if (Array.isArray(value)) {
+    if (value.length === 0) return "[]";
+    if (value.every(isPrimitive)) {
+      const oneLine = `[${value.map((item) => JSON.stringify(item)).join(", ")}]`;
+      if (indent.length + oneLine.length < LINE_WIDTH) return oneLine;
+    }
+    const inner = `${indent}  `;
+    return `[\n${value.map((item) => `${inner}${format(item, inner)}`).join(",\n")}\n${indent}]`;
+  }
+  if (value !== null && typeof value === "object") {
+    const entries = Object.entries(value as Record<string, unknown>);
+    if (entries.length === 0) return "{}";
+    const inner = `${indent}  `;
+    return `{\n${entries
+      .map(([key, item]) => `${inner}${JSON.stringify(key)}: ${format(item, inner)}`)
+      .join(",\n")}\n${indent}}`;
+  }
+  return JSON.stringify(value);
+}
+
+function stable(value: unknown): string {
+  return `${format(sorted(value), "")}\n`;
 }
 
 function expectThrow(name: string, input: unknown, fn: () => unknown, why: string): Vector {
@@ -458,7 +484,7 @@ async function main(): Promise<void> {
   mkdirSync(OUT, { recursive: true });
   for (const [name, content] of Object.entries(files)) {
     const path = join(OUT, name);
-    const output = stable(content, name);
+    const output = stable(content);
     if (CHECK) {
       const checkedIn = readFileSync(path, "utf8");
       if (checkedIn !== output) {

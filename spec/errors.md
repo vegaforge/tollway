@@ -7,4 +7,4 @@ This file is the anchor for the shared error catalog tracked by #395.
 
 ## Open questions
 
-- The full cross-SDK error catalog (including client-side `TollwayError` codes and MPP channel refusal catalog normalization) is incomplete; track and complete in #395: https://github.com/tollway-org/tollway/issues/395.
+- The full cross-SDK error catalog (including client-side `TollwayError` codes and MPP channel refusal catalog normalization) is incomplete; track and complete in #395: https://github.com/vegaforge/tollway/issues/395.

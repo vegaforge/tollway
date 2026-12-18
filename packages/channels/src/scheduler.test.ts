@@ -221,12 +221,10 @@ describe("createCloseScheduler", () => {
     const timers = fakeTimers();
     const entered = deferred();
     const release = deferred();
-    const ad = adapter(
-      async () => {
-        entered.resolve();
-        await release.promise;
-      },
-    );
+    const ad = adapter(async () => {
+      entered.resolve();
+      await release.promise;
+    });
     const manager = createChannelManager({
       adapter: ad,
       closePolicy: { idleTimeoutSeconds: 0 },
@@ -477,7 +475,8 @@ describe("createCloseScheduler", () => {
     const result = await scheduler.closeAll();
     const kinds = result.outcomes.map((o) => o.kind).sort();
     expect(kinds).toEqual(["closed", "closed", "error"]);
-    expect(closed).toEqual(["C1", "C3"]);
+    // The listing order is the store's own, so compare the set of closed ids.
+    expect([...closed].sort()).toEqual(["C1", "C3"]);
     const err = result.outcomes.find((o) => o.kind === "error");
     expect(err && "channelId" in err && err.channelId).toBe("C2");
   });

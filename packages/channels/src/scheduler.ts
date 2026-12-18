@@ -221,23 +221,29 @@ export function createCloseScheduler(options: CloseSchedulerOptions): CloseSched
 
   async function closeAll(): Promise<CloseAllResult> {
     const channels = await listAllOpenChannels(channelSource);
-    const outcomes: CloseAllResult["outcomes"][number][] = [];
+    // Each worker writes to its own slot, so the outcomes come back in listing
+    // order however the concurrent closes finish.
+    const outcomes: Array<CloseAllResult["outcomes"][number] | undefined> = new Array(
+      channels.length,
+    );
+    const slotOf = new Map(channels.map((channel, index) => [channel.id, index]));
     await runWithConcurrency(channels, concurrency, async (channel) => {
+      const slot = slotOf.get(channel.id) ?? 0;
       try {
         const result = await options.manager.close(channel.id);
-        outcomes.push({ kind: "closed", ...result });
+        outcomes[slot] = { kind: "closed", ...result };
         options.onClosed?.(result);
       } catch (raw) {
         const error = toError(raw);
         if (error instanceof ChannelAlreadyClosedError) {
-          outcomes.push({ kind: "skipped", channelId: channel.id, reason: error.message });
+          outcomes[slot] = { kind: "skipped", channelId: channel.id, reason: error.message };
           return;
         }
-        outcomes.push({ kind: "error", channelId: channel.id, error });
+        outcomes[slot] = { kind: "error", channelId: channel.id, error };
         options.onError?.(error, channel.id);
       }
     });
-    return { outcomes };
+    return { outcomes: outcomes.filter((outcome) => outcome !== undefined) };
   }
 
   function start(): void {

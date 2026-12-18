@@ -15,7 +15,7 @@
 - Delay is `intervalMs + random(0, intervalMs * jitterRatio)` to spread wake-ups across processes.
 - Timers are `unref()`'d when supported, so a scheduler alone does not keep a Node process alive. On runtimes without `unref`, the timer may keep the event loop alive until `stop()`.
 - `stop()` prevents new closes and waits for in-flight work. Pass `timeoutMs` or an `AbortSignal` to bound shutdown.
-- Close failures are reported to `onError(channelId, error)` and retried on later ticks with per-channel exponential backoff (capped). One failing channel does not block others.
+- Close failures are reported to `onError(error, channelId)` and retried on later ticks with per-channel exponential backoff (capped). One failing channel does not block others.
 - Channels already closing/closed are skipped; concurrent schedulers over a shared store rely on the store status compare-and-set so a channel is closed once.
 - `closeAll()` closes every open channel (ignoring heuristics) and returns per-channel outcomes for session end.
 

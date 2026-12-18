@@ -1,3 +1,11 @@
+---
+date: 2026-12-18
+feature: Background close scheduler for open channels
+scope: feat
+packages: ["@vegaforge/tollway-channels"]
+scenario-impact: none
+---
+
 # Channel close scheduler
 
 ## What changed

@@ -230,6 +230,24 @@ export type CloseAdapterResult = {
     returnedRemainder: string;
 };
 
+// @public (undocumented)
+export type CloseAllResult = {
+    outcomes: ReadonlyArray<{
+        kind: "closed";
+        channelId: string;
+        settlementTxHash: string;
+        returnedRemainder: string;
+    } | {
+        kind: "skipped";
+        channelId: string;
+        reason: string;
+    } | {
+        kind: "error";
+        channelId: string;
+        error: Error;
+    }>;
+};
+
 // @public
 export class CloseNotSubmittedError extends TollwayError {
     constructor(channelId: string, cause: unknown);
@@ -248,6 +266,41 @@ export type CloseResult = {
     channelId: string;
     settlementTxHash: string;
     returnedRemainder: string;
+};
+
+// @public (undocumented)
+export type CloseScheduler = {
+    start(): void;
+    stop(options?: {
+        timeoutMs?: number;
+        signal?: AbortSignal;
+    }): Promise<void>;
+    runOnce(): Promise<void>;
+    closeAll(): Promise<CloseAllResult>;
+};
+
+// @public (undocumented)
+export type CloseSchedulerOptions = {
+    manager: ChannelManager;
+    store?: CommitmentStore;
+    intervalMs: number;
+    jitterRatio?: number;
+    concurrency?: number;
+    onClosed?: (result: {
+        channelId: string;
+        settlementTxHash: string;
+        returnedRemainder: string;
+    }) => void;
+    onError?: (error: Error, channelId: string) => void;
+    clock?: () => number;
+    timers?: CloseSchedulerTimers;
+    random?: () => number;
+};
+
+// @public (undocumented)
+export type CloseSchedulerTimers = {
+    setTimeout: (fn: () => void, ms: number) => unknown;
+    clearTimeout: (id: unknown) => void;
 };
 
 // @public (undocumented)
@@ -333,6 +386,9 @@ export type CreateChannelManagerOptions = {
 
 // @public (undocumented)
 export function createChannelPool(options: ChannelPoolOptions): ChannelPool;
+
+// @public (undocumented)
+export function createCloseScheduler(options: CloseSchedulerOptions): CloseScheduler;
 
 // @public (undocumented)
 export function createMemoryCommitmentStore(): CommitmentStore;
@@ -648,7 +704,7 @@ export function toObservabilitySink(sink: ChannelEventSink, options?: {
 
 // Warnings were encountered during analysis:
 //
-// dist/index.d.ts:980:5 - (ae-forgotten-export) The symbol "Row" needs to be exported by the entry point index.d.ts
+// dist/index.d.ts:1031:5 - (ae-forgotten-export) The symbol "Row" needs to be exported by the entry point index.d.ts
 
 // (No @packageDocumentation comment for this package)
 
