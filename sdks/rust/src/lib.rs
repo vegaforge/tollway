@@ -8,15 +8,33 @@
 //!   `docs/mpp-channels.md`).
 //! - [`receipt_store`]: persistent SQLite receipt history
 //!   (`packages/client/src/sqlite-store.ts`).
+//! - [`cache`]: settlement cache and owned in-flight locks
+//!   (`packages/server/src/cache.ts`).
+//! - [`channel_store`]: durable channel state with compare-and-set
+//!   (`packages/server/src/channel-store.ts`).
+//! - [`stores`]: Redis and Postgres backends for the cache locks and channels.
+//! - [`facilitator`]: `/verify`, `/settle`, `/supported` with failover
+//!   (`packages/server/src/facilitator.ts`).
+//! - [`gate`]: framework-agnostic paywall gate (`packages/server/src/gate.ts`).
+//! - [`gate_errors`]: gate rejection codes and statuses (`docs/gate-errors.md`).
+//! - [`reservation`]: budget reservations: hold, commit, release
+//!   (`packages/client/src/index.ts` held/commitHeld/releaseHeld).
 //!
 //! Status: it builds, passes clippy and its own tests. It does not talk to a
 //! service yet: the x402 and MPP credentials here are built from a preimage the
 //! caller supplies, and are not the formats `@x402/stellar` and `@stellar/mpp` send.
 //! See `README.md`.
 
+pub mod cache;
+pub mod channel_store;
+pub mod facilitator;
+pub mod gate;
+pub mod gate_errors;
 pub mod mpp_channel;
 pub mod mpp_charge;
 pub mod receipt_store;
+pub mod reservation;
+pub mod stores;
 pub mod x402;
 
 /// Errors returned by the SDK. The string payloads are human-readable context.
@@ -38,6 +56,12 @@ pub enum Error {
     CorruptReceipt(String),
     #[error("not supported yet: {0}")]
     Unsupported(String),
+    #[error("gate: {0}")]
+    Gate(String),
+    #[error("facilitator: {0}")]
+    Facilitator(String),
+    #[error("reservation: {0}")]
+    Reservation(String),
     #[error(transparent)]
     Json(#[from] serde_json::Error),
     #[error(transparent)]
