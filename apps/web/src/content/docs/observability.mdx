@@ -41,6 +41,22 @@ const gate = createPaywall(config, {
 
 A fresh settlement records a `settled` metric and emits `receipt.created` with the receipt id, resource, model and amount. A rejected verification or a failed or thrown settlement records a `failed` metric. Its `payer` is `""`, because no payer was verified; stores accept an empty payer only on a `failed` metric. `latencyMs` covers verify plus settle, measured with the gate's `clock`. A replay from the idempotency cache, or a request that shares another request's settlement of the same payment, records nothing, so one payment counts once. The gate does not wait for event delivery, and an observer that throws or rejects never changes the payment's outcome: the error goes to `onObserverError`. The observer type is structural, so `@vegaforge/tollway-server` does not depend on this package.
 
+## From the client
+
+Connect an agent's client to the hub to forward budget warnings (#364). The client emits a warning once per threshold per budget period; the bridge turns it into a `budget.warning` event and leaves `pay()` alone when delivery fails:
+
+```ts
+import { connectClientToObservability } from "@vegaforge/tollway-client";
+
+const bridge = connectClientToObservability(client, hub, {
+  agentId: "agent-1",
+  onError: (error) => log.warn({ error }, "budget.warning delivery failed"),
+});
+// bridge.close() stops forwarding; the client itself stays open.
+```
+
+The policy that warns is configured on the client, for example `budgets: { daily: "100000000", warningThresholdsBps: [5000, 8000, 9500] }`. See "Budget warnings" in policy.mdx for the payload and the once-per-period rule.
+
 ## Querying a time series
 
 `hub.timeseries` cuts a time range into buckets and returns, for each bucket, one row per model and asset:
