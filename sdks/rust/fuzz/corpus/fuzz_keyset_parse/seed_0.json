@@ -1,1 +1,9 @@
-{"keys":[{"keyId":"rfc8032-test2","algorithm":"Ed25519","publicKey":"PUAXw-hDiVqStwqnTRt-vJyYLM8uxJaMwM1V8Sr0Zgw"}]}
+{
+  "keys": [
+    {
+      "keyId": "rfc8032-test2",
+      "algorithm": "Ed25519",
+      "publicKey": "PUAXw-hDiVqStwqnTRt-vJyYLM8uxJaMwM1V8Sr0Zgw"
+    }
+  ]
+}

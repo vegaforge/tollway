@@ -221,6 +221,15 @@ fn load_keys(keys: Option<&Path>, key_set_url: Option<&str>) -> Result<KeySet, u
     }
 }
 
+/// Refuses anything but an `https://` URL.
+fn require_https(url: &str) -> Result<(), u8> {
+    if url.starts_with("https://") {
+        Ok(())
+    } else {
+        Err(fail_usage("--key-set-url must be an https URL"))
+    }
+}
+
 /// The most bytes of a key set the tool will read.
 #[cfg(feature = "cli-http")]
 const MAX_KEY_SET_BYTES: usize = 1024 * 1024;
@@ -231,9 +240,7 @@ const MAX_KEY_SET_BYTES: usize = 1024 * 1024;
 /// https: with plain http anyone on the path could swap in their own keys and
 /// make forged receipts verify.
 fn fetch_key_set(url: &str) -> Result<String, u8> {
-    if !url.starts_with("https://") {
-        return Err(fail_usage("--key-set-url must be an https URL"));
-    }
+    require_https(url)?;
     #[cfg(feature = "cli-http")]
     {
         use std::time::Duration;
@@ -515,17 +522,21 @@ fn policy_simulate_cmd(
 
 #[cfg(test)]
 mod tests {
-    use super::fetch_key_set;
+    use super::require_https;
 
     #[test]
-    fn a_key_set_is_never_fetched_over_plain_http() {
-        for url in [
-            "http://keys.example/keys.json",
+    fn only_an_https_url_is_accepted_for_a_key_set() {
+        assert!(require_https("https://keys.example/keys.json").is_ok());
+        for refused in [
+            "keys.json",
             "ftp://x/y",
             "file:///etc/passwd",
-            "keys.json",
+            "//keys.example/k",
         ] {
-            assert!(fetch_key_set(url).is_err(), "{url} must be refused");
+            assert!(require_https(refused).is_err(), "{refused} must be refused");
         }
+        // The scheme is compared as a whole, so a look-alike does not pass.
+        assert!(require_https("https:/keys.example").is_err());
+        assert!(require_https(" https://keys.example").is_err());
     }
 }

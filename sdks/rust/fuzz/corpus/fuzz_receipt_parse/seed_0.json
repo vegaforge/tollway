@@ -1,1 +1,26 @@
-{"receipt":{"amount":"20000000","asset":"CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA","expiresAt":"2026-12-19T00:00:00.000Z","id":"rcpt-conformance-0001","issuedAt":"2026-12-18T00:00:00.000Z","method":"GET","model":"x402","network":"testnet","offerHash":"ozoBBvqbNXOJr_SLQJIJEjeBSNNBOyXN_rWlDtKm3rI","payee":"GPAYEESKFIBHLLNBWMG6YXZIJPUKETNUEPAUU5DGKUHX5F5V5NXHSXDM","payer":"GPAYER4FQMHOXSP5XGSAK5JRTVLWJUJHLAI6NTGCIWBYLBH2F4QRAFXN","resource":"https://api.example.com/quotes/latest","settlement":{"kind":"transaction","txHash":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"},"version":2},"signature":{"algorithm":"Ed25519","keyId":"rfc8032-test2","value":"ULFhF2HSDifbLYcSwsGXssdjrZJb2ryLLmUWOL7451DY7iUEPoiv3Hkif0RRoHzOY-Jype-a9kYskkRvQ1QGAg"}}
+{
+  "receipt": {
+    "amount": "20000000",
+    "asset": "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA",
+    "expiresAt": "2026-12-19T00:00:00.000Z",
+    "id": "rcpt-conformance-0001",
+    "issuedAt": "2026-12-18T00:00:00.000Z",
+    "method": "GET",
+    "model": "x402",
+    "network": "testnet",
+    "offerHash": "ozoBBvqbNXOJr_SLQJIJEjeBSNNBOyXN_rWlDtKm3rI",
+    "payee": "GPAYEESKFIBHLLNBWMG6YXZIJPUKETNUEPAUU5DGKUHX5F5V5NXHSXDM",
+    "payer": "GPAYER4FQMHOXSP5XGSAK5JRTVLWJUJHLAI6NTGCIWBYLBH2F4QRAFXN",
+    "resource": "https://api.example.com/quotes/latest",
+    "settlement": {
+      "kind": "transaction",
+      "txHash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    },
+    "version": 2
+  },
+  "signature": {
+    "algorithm": "Ed25519",
+    "keyId": "rfc8032-test2",
+    "value": "ULFhF2HSDifbLYcSwsGXssdjrZJb2ryLLmUWOL7451DY7iUEPoiv3Hkif0RRoHzOY-Jype-a9kYskkRvQ1QGAg"
+  }
+}

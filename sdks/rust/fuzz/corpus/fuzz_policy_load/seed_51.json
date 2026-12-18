@@ -1,1 +1,4 @@
-{"policyVersion":1,"rateLimit":{"windows":[{"windowSeconds":60,"limit":1}],"scope":"per-counterparty"}}
+{
+  "policyVersion": 1,
+  "rateLimit": { "windows": [{ "windowSeconds": 60, "limit": 1 }], "scope": "per-counterparty" }
+}

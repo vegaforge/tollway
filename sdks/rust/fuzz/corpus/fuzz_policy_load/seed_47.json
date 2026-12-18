@@ -1,1 +1,1 @@
-{"policyVersion":1,"budgets":{"rolling":{"windowSeconds":60,"cap":"100"}}}
+{ "policyVersion": 1, "budgets": { "rolling": { "windowSeconds": 60, "cap": "100" } } }
