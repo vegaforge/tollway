@@ -4,8 +4,8 @@
 # format, lint, typecheck, tests, production build. CI runs the same commands.
 #
 # Usage:
-#   ./scripts/preflight.sh          all five gates
-#   ./scripts/preflight.sh --fast   skips the build (the pre-push hook uses this)
+#   ./scripts/preflight.sh          all five gates, plus the gates of each SDK under sdks/
+#   ./scripts/preflight.sh --fast   skips every build (the pre-push hook uses this)
 
 set -euo pipefail
 
@@ -55,6 +55,11 @@ echo -e "\n${BLUE}[4/5] Tests${NC}"
 pnpm test
 # The PR security checks have their own tests (standard library only).
 PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s scripts/security -q
+# The SDK dispatcher is tested with a dry run, without installing toolchains.
+PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s scripts/tests -q
+
+echo -e "\n${BLUE}[4/5a] SDK gates${NC}"
+bash scripts/sdk-preflight.sh "$(pwd)" "$@"
 
 if [ "$SKIP_BUILD" = "true" ]; then
   echo -e "\n${BLUE}[5/5] Build skipped (--fast). CI runs it on every pull request.${NC}"

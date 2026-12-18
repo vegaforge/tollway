@@ -5,7 +5,8 @@
 # every time a hook runs.
 #
 # pre-commit: format and lint only the staged files, then re-stage the fixes.
-# pre-push:   the full preflight without the build. CI runs the build.
+# pre-push:   the full preflight without the build. CI runs the build. The
+#             preflight dispatches to each SDK's own gates too (--fast for SDKs).
 #
 # Skip once with LEFTHOOK=0 git commit ... and say why in the pull request.
 
