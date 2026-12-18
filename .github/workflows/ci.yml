@@ -624,6 +624,42 @@ jobs:
         if: steps.paths.outputs.changed == 'false'
         run: echo "No .NET SDK or spec changes; SDK gates not needed."
 
+  service-image:
+    name: service image
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Check changed paths
+        id: paths
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          if [ "$EVENT" != "pull_request" ]; then
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if git diff --quiet "$BASE" HEAD -- packages/service packages/core packages/channels \
+              packages/observability .dockerignore docker-compose.yml \
+              pnpm-lock.yaml pnpm-workspace.yaml package.json .github/workflows/ci.yml; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Build the image
+        if: steps.paths.outputs.changed == 'true'
+        run: docker build -f packages/service/Dockerfile -t tollway-service:ci .
+
+      - name: Report
+        if: steps.paths.outputs.changed == 'false'
+        run: echo "No service or workspace changes; image build not needed."
+
   mock-facilitator-image:
     name: mock facilitator image
     runs-on: ubuntu-latest
@@ -663,7 +699,7 @@ jobs:
     name: quality
     runs-on: ubuntu-latest
     timeout-minutes: 5
-    needs: [branch-flow, checks, tests, adapter-next-matrix, edge, build, e2e, mock-facilitator-image,
+    needs: [branch-flow, checks, tests, adapter-next-matrix, edge, build, e2e, service-image, mock-facilitator-image,
             sdk-python, sdk-rust, sdk-go, sdk-jvm, sdk-dotnet]
     if: always()
     steps:
@@ -681,8 +717,9 @@ jobs:
           echo "  build:  ${{ needs.build.result }}"
           echo "  e2e:    ${{ needs.e2e.result }}"
           echo "  image:  ${{ needs.mock-facilitator-image.result }}"
+          echo "  service image: ${{ needs.service-image.result }}"
           echo "  SDKs:   ${{ needs.sdk-python.result }}, ${{ needs.sdk-rust.result }}, ${{ needs.sdk-go.result }}, ${{ needs.sdk-jvm.result }}, ${{ needs.sdk-dotnet.result }}"
           exit 1
 
       - name: Report
-        run: echo "branch flow, checks, tests, Next adapter matrix, edge runtimes, build, dashboard e2e, mock facilitator image and every SDK gate all succeeded."
+        run: echo "branch flow, checks, tests, Next adapter matrix, edge runtimes, build, dashboard e2e, service image, mock facilitator image and every SDK gate all succeeded."
