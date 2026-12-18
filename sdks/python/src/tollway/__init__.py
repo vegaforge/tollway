@@ -61,11 +61,33 @@ from .offer_checks import (
 )
 from .options import ChannelThreshold, RouteDecision, Traffic, select_model
 from .quote import Quote, parse_quote, read_quote
+from .receipt_store import (
+    MemoryReceiptStore,
+    ReceiptFilter,
+    ReceiptPage,
+    ReceiptStore,
+    SpendEvent,
+    SpendLedgerTotals,
+    SpendTotal,
+    SqliteReceiptStore,
+    spent_since,
+)
+from .receipts import validate_signed_receipt
 from .types import SETTLEMENT_MODELS, PaymentOffer, SettlementModel
 
 __version__ = "0.1.0"
 
 __all__ = [
+    "MemoryReceiptStore",
+    "ReceiptFilter",
+    "ReceiptPage",
+    "ReceiptStore",
+    "SpendEvent",
+    "SpendLedgerTotals",
+    "SpendTotal",
+    "SqliteReceiptStore",
+    "spent_since",
+    "validate_signed_receipt",
     "ChannelThreshold",
     "OfferChecks",
     "OfferNetworkMismatchError",
