@@ -15,12 +15,15 @@ dependencies = ["jsonschema>=4.23,<5"]
 # The facilitator client and the MPP charge settler send HTTP requests with httpx.
 # The pure modules (types, headers, challenges, stores) do not need it.
 http = ["httpx>=0.28,<1"]
+# Optional integrations the SDK imports only when they are present.
+telemetry = ["opentelemetry-api>=1.28,<2"]
 
 [dependency-groups]
 dev = [
   "httpx>=0.28,<1",
   "hypothesis>=6.140,<7",
   "mypy>=1.18,<2",
+  "opentelemetry-api>=1.28,<2",
   "pytest>=9,<10",
   "pytest-asyncio>=1,<2",
   "ruff>=0.14,<1",
