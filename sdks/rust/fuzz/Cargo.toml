@@ -10,7 +10,7 @@ cargo-fuzz = true
 [dependencies]
 libfuzzer-sys = "0.4"
 serde_json = "1"
-tollway-sdk = { path = ".." }
+tollway-sdk = { path = "../crates/tollway-sdk" }
 
 # Prevent this from being included in a parent workspace.
 [workspace]

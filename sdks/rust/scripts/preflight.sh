@@ -17,16 +17,17 @@ done
 
 # --locked: the committed Cargo.lock decides every version, so a dependency
 # cannot change under a green run.
-cargo fmt --check
-cargo clippy --locked --all-targets -- -D warnings
-cargo test --locked
+cargo fmt --all --check
+cargo clippy --workspace --locked --all-targets -- -D warnings
+cargo test --workspace --locked
 # The optional features (tower, client, actix, cli-http) hold real code. A run
 # on the default features alone would never compile them.
-cargo clippy --locked --all-targets --all-features -- -D warnings
-cargo test --locked --all-features
+cargo clippy --workspace --locked --all-targets --all-features -- -D warnings
+cargo test --workspace --locked --all-features
+cargo deny check
 
 if [ "$SKIP_BUILD" = "true" ]; then
   echo "[rust] Build skipped (--fast)."
 else
-  cargo build --locked --release
+  cargo build --workspace --locked --release
 fi

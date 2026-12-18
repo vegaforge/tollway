@@ -1,3 +1,5 @@
+#![forbid(unsafe_code)]
+
 //! Rust SDK for Tollway.
 //!
 //! Modules mirror the TypeScript packages:
@@ -24,7 +26,7 @@
 //! - [`reconcile`]: receipts against Stellar settlements
 //!   (`packages/reconcile/src/*`, #447).
 //! - [`telemetry`]: OpenTelemetry span and metric names (`packages/observability/`, #448).
-//! - [`tower_gate`]: tower/axum gate layer (`sdks/rust/src/tower_gate.rs`, #450).
+//! - [`tower_gate`]: tower/axum gate layer (`crates/tollway-sdk/src/tower_gate.rs`, #450).
 //!
 //! Status: it builds, passes clippy and its own tests. It does not talk to a
 //! service yet: the x402 and MPP credentials here are built from a preimage the

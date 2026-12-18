@@ -18,7 +18,7 @@ The Rust SDK gains four surfaces from the Wave 12 issue set:
 - **actix-web gate** (`actix` feature, #451): `TollwayGate` middleware reads the
   body once into `web::Bytes`, answers 402 with `PAYMENT-REQUIRED`, and stores
   the verified receipt on the request (`VerifiedReceipt`). Works with a single
-  offer or a route table. Example: `sdks/rust/examples/actix_charge.rs`.
+  offer or a route table. Example: `sdks/rust/crates/tollway-sdk/examples/actix_charge.rs`.
 - **`tollway` CLI** (#453): `verify receipt`, `verify log`, `decode header`,
   `policy check`, `policy simulate`, with `--json`, stable exit codes (0/1/2),
   file or stdin input, and no network unless `--key-set-url`.
