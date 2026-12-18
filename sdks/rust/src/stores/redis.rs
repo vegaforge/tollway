@@ -7,15 +7,18 @@
 
 use std::collections::HashMap;
 
-use serde_json::Value;
-
-use crate::cache::{RedisEvalReply, RedisLike, SettlementCache, SettlementEntry, SettlementLock};
+use crate::cache::{RedisEvalReply, RedisLike, SettlementLock};
 use crate::channel_store::{AcceptedVoucher, ChannelRecord, ChannelStatus, ChannelStore};
 use std::time::Duration;
 
 /// The part of a Redis client this store uses. ioredis and redis-rs fit.
 pub trait RedisStoreClient: Send + Sync {
-    fn eval(&self, script: &str, keys: &[String], args: &[String]) -> Result<RedisEvalReply, String>;
+    fn eval(
+        &self,
+        script: &str,
+        keys: &[String],
+        args: &[String],
+    ) -> Result<RedisEvalReply, String>;
     fn get(&self, key: &str) -> Result<Option<String>, String>;
     fn set_ex(&self, key: &str, value: &str, ttl_seconds: u64) -> Result<(), String>;
     fn set_px_nx(&self, key: &str, value: &str, ttl_ms: u64) -> Result<bool, String>;
@@ -71,10 +74,7 @@ impl<C: RedisStoreClient> RedisLockBackend<C> {
     }
 
     pub fn acquire(&self, key: &str, ttl: Duration) -> Result<Option<SettlementLock>, String> {
-        let token = format!("tok-{}", std::time::SystemTime::now()
-            .duration_since(std::time::UNIX_EPOCH)
-            .map(|d| d.as_millis())
-            .unwrap_or(0));
+        let token = lock_token();
         let ttl_ms = ttl.as_millis().max(1) as u64;
         if self.client.set_px_nx(&self.lock_key(key), &token, ttl_ms)? {
             Ok(Some(SettlementLock { token }))
@@ -99,7 +99,7 @@ impl<C: RedisStoreClient> RedisLockBackend<C> {
         let reply = self.client.eval(
             RELEASE_IF_HELD,
             &[self.lock_key(key)],
-            &[lock.token.clone()],
+            std::slice::from_ref(&lock.token),
         )?;
         Ok(reply.as_int() == Some(1))
     }
@@ -138,7 +138,10 @@ impl<C: RedisStoreClient> RedisChannelStore<C> {
     }
 }
 
-fn parse_record(channel_id: &str, fields: &HashMap<String, String>) -> Result<ChannelRecord, String> {
+fn parse_record(
+    channel_id: &str,
+    fields: &HashMap<String, String>,
+) -> Result<ChannelRecord, String> {
     let get = |name: &str| -> Result<String, String> {
         fields
             .get(name)
@@ -253,16 +256,11 @@ impl<C: RedisStoreClient> ChannelStore for RedisChannelStore<C> {
             return Ok(false);
         }
         let flat = flatten(next)?;
-        let mut args = vec![
-            expected_version.to_string(),
-            next.version.to_string(),
-        ];
+        let mut args = vec![expected_version.to_string(), next.version.to_string()];
         args.extend(flat);
-        let reply = self.client.eval(
-            CAS_SCRIPT,
-            &[self.record_key(channel_id)],
-            &args,
-        )?;
+        let reply = self
+            .client
+            .eval(CAS_SCRIPT, &[self.record_key(channel_id)], &args)?;
         if reply.as_int() == Some(1) {
             self.client
                 .sadd(&self.index_key(), &[channel_id.to_string()])?;
@@ -293,10 +291,14 @@ impl<C: RedisStoreClient> RedisLike for RedisLikeAdapter<C> {
         self.0.get(key).map_err(crate::Error::Unsupported)
     }
     fn set_ex(&self, key: &str, value: &str, ttl_seconds: u64) -> Result<(), crate::Error> {
-        self.0.set_ex(key, value, ttl_seconds).map_err(crate::Error::Unsupported)
+        self.0
+            .set_ex(key, value, ttl_seconds)
+            .map_err(crate::Error::Unsupported)
     }
     fn set_px_nx(&self, key: &str, value: &str, ttl_ms: u64) -> Result<bool, crate::Error> {
-        self.0.set_px_nx(key, value, ttl_ms).map_err(crate::Error::Unsupported)
+        self.0
+            .set_px_nx(key, value, ttl_ms)
+            .map_err(crate::Error::Unsupported)
     }
     fn eval(
         &self,
@@ -304,14 +306,34 @@ impl<C: RedisStoreClient> RedisLike for RedisLikeAdapter<C> {
         keys: &[String],
         args: &[String],
     ) -> Result<RedisEvalReply, crate::Error> {
-        self.0.eval(script, keys, args).map_err(crate::Error::Unsupported)
+        self.0
+            .eval(script, keys, args)
+            .map_err(crate::Error::Unsupported)
     }
+}
+
+/// A lock owner token no other holder can share: the process id, a counter and
+/// the clock to the nanosecond. A token that two holders could share would let
+/// one of them release the other's lock.
+fn lock_token() -> String {
+    use std::sync::atomic::{AtomicU64, Ordering};
+    static NEXT: AtomicU64 = AtomicU64::new(0);
+    let nanos = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_nanos())
+        .unwrap_or(0);
+    format!(
+        "tok-{}-{}-{nanos}",
+        std::process::id(),
+        NEXT.fetch_add(1, Ordering::Relaxed)
+    )
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::cache::SettlementCache;
+    use crate::cache::SettlementEntry;
     use std::collections::HashMap as Map;
     use std::sync::Mutex;
 
@@ -442,14 +464,20 @@ mod tests {
     #[test]
     fn redis_lock_release_only_by_owner() {
         let backend = RedisLockBackend::new(FakeRedis::default(), "tollway:settlement:");
-        let a = backend.acquire("k", Duration::from_millis(1)).unwrap().unwrap();
+        let a = backend
+            .acquire("k", Duration::from_millis(1))
+            .unwrap()
+            .unwrap();
         std::thread::sleep(Duration::from_millis(5));
         // Force expiry by acquiring after the TTL window on the fake: the fake
         // has no TTL, so simulate hand-over by acquiring when the key is free.
         // Directly model A's expiry: release fails once B holds the key.
         let fake_nxs_clear = backend.release("k", &a).unwrap();
         assert!(fake_nxs_clear);
-        let b = backend.acquire("k", Duration::from_secs(30)).unwrap().unwrap();
+        let b = backend
+            .acquire("k", Duration::from_secs(30))
+            .unwrap()
+            .unwrap();
         assert!(!backend.release("k", &a).unwrap());
         assert!(backend.release("k", &b).unwrap());
     }

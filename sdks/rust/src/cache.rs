@@ -1,4 +1,4 @@
-﻿//! Settlement cache and cross-process settlement locks.
+//! Settlement cache and cross-process settlement locks.
 //!
 //! Mirrors `packages/server/src/cache.ts`. The cache remembers settled
 //! payments so a retried request is served once. `acquire`/`renew`/`release`
@@ -151,7 +151,7 @@ impl SettlementCache for InMemorySettlementCache {
         if inner.locks.contains_key(key) {
             return Ok(None);
         }
-        let token = format!("{}-{}", now_ms(), key);
+        let token = format!("tok-{}-{key}", uuid_like());
         inner
             .locks
             .insert(key.to_string(), (token.clone(), now + ttl));
@@ -315,20 +315,15 @@ impl<C: RedisLike> SettlementCache for RedisSettlementCache<C> {
         }
         let value = serde_json::to_string(entry)?;
         let full: Vec<String> = keys.iter().map(|k| self.full_key(k)).collect();
-        self.client.eval(
-            SET_ALL,
-            &full,
-            &[value, self.ttl_seconds().to_string()],
-        )?;
+        self.client
+            .eval(SET_ALL, &full, &[value, self.ttl_seconds().to_string()])?;
         Ok(())
     }
 
     fn acquire(&self, key: &str, ttl: Duration) -> Result<Option<SettlementLock>> {
         let token = format!("tok-{}-{}", now_ms(), uuid_like());
         let ttl_ms = ttl.as_millis().max(1) as u64;
-        let ok = self
-            .client
-            .set_px_nx(&self.lock_key(key), &token, ttl_ms)?;
+        let ok = self.client.set_px_nx(&self.lock_key(key), &token, ttl_ms)?;
         Ok(if ok {
             Some(SettlementLock { token })
         } else {
@@ -350,18 +345,27 @@ impl<C: RedisLike> SettlementCache for RedisSettlementCache<C> {
         let reply = self.client.eval(
             RELEASE_IF_HELD,
             &[self.lock_key(key)],
-            &[lock.token.clone()],
+            std::slice::from_ref(&lock.token),
         )?;
         Ok(reply.as_int() == Some(1))
     }
 }
 
-
-/// Cheap unique suffix for lock tokens (process-local counter + time).
+/// A suffix for lock tokens that no other holder shares: the process id, a
+/// counter and the clock to the nanosecond. Two holders with the same token
+/// could each release the other's lock.
 fn uuid_like() -> String {
     use std::sync::atomic::{AtomicU64, Ordering};
     static N: AtomicU64 = AtomicU64::new(1);
-    format!("{:x}", N.fetch_add(1, Ordering::Relaxed))
+    let nanos = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map(|d| d.as_nanos())
+        .unwrap_or(0);
+    format!(
+        "{:x}-{:x}-{nanos:x}",
+        std::process::id(),
+        N.fetch_add(1, Ordering::Relaxed)
+    )
 }
 
 /// A shared cache plus the owned-lock helpers the gate uses.
@@ -379,21 +383,53 @@ mod tests {
     }
 
     #[test]
+    fn lock_tokens_are_never_shared() {
+        let tokens: std::collections::HashSet<String> = (0..1_000).map(|_| uuid_like()).collect();
+        assert_eq!(tokens.len(), 1_000);
+        let cache = InMemorySettlementCache::with_defaults();
+        let a = cache
+            .acquire("k", Duration::from_millis(1))
+            .unwrap()
+            .unwrap();
+        std::thread::sleep(Duration::from_millis(5));
+        let b = cache
+            .acquire("k", Duration::from_secs(30))
+            .unwrap()
+            .unwrap();
+        assert_ne!(a.token, b.token);
+        // The expired holder cannot release the new holder's lock.
+        assert!(!cache.release("k", &a).unwrap());
+        assert!(cache.release("k", &b).unwrap());
+    }
+
+    #[test]
     fn in_memory_round_trips_and_expires() {
         let cache = InMemorySettlementCache::new(30_000, 10).unwrap();
         assert!(cache.get("k").unwrap().is_none());
         cache.set("k", &entry()).unwrap();
-        assert_eq!(cache.get("k").unwrap().unwrap().method.as_deref(), Some("GET"));
+        assert_eq!(
+            cache.get("k").unwrap().unwrap().method.as_deref(),
+            Some("GET")
+        );
     }
 
     #[test]
     fn lock_release_only_by_owner() {
         let cache = InMemorySettlementCache::with_defaults();
-        let a = cache.acquire("pay", Duration::from_millis(30)).unwrap().unwrap();
-        assert!(cache.acquire("pay", Duration::from_millis(30)).unwrap().is_none());
+        let a = cache
+            .acquire("pay", Duration::from_millis(30))
+            .unwrap()
+            .unwrap();
+        assert!(cache
+            .acquire("pay", Duration::from_millis(30))
+            .unwrap()
+            .is_none());
         // A's lock expires; B takes it.
         std::thread::sleep(Duration::from_millis(40));
-        let b = cache.acquire("pay", Duration::from_secs(30)).unwrap().unwrap();
+        let b = cache
+            .acquire("pay", Duration::from_secs(30))
+            .unwrap()
+            .unwrap();
         assert_ne!(a.token, b.token);
         // A cannot release B's lock.
         assert!(!cache.release("pay", &a).unwrap());
@@ -403,9 +439,15 @@ mod tests {
     #[test]
     fn renew_only_while_owner() {
         let cache = InMemorySettlementCache::with_defaults();
-        let a = cache.acquire("k", Duration::from_millis(20)).unwrap().unwrap();
+        let a = cache
+            .acquire("k", Duration::from_millis(20))
+            .unwrap()
+            .unwrap();
         std::thread::sleep(Duration::from_millis(30));
-        let b = cache.acquire("k", Duration::from_secs(30)).unwrap().unwrap();
+        let b = cache
+            .acquire("k", Duration::from_secs(30))
+            .unwrap()
+            .unwrap();
         assert!(!cache.renew("k", &a, Duration::from_secs(30)).unwrap());
         assert!(cache.renew("k", &b, Duration::from_secs(30)).unwrap());
     }

@@ -1,4 +1,4 @@
-﻿//! Postgres backend for channel state, with versioned migrations.
+//! Postgres backend for channel state, with versioned migrations.
 //!
 //! Mirrors `packages/channels/src/stores/postgres.ts`. Compare-and-set is a
 //! conditional `UPDATE ... WHERE version = $n`, not a read followed by a
@@ -42,7 +42,6 @@ CREATE TABLE IF NOT EXISTS tollway_channel_migrations (
     applied_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 "#;
-
 
 /// Applies pending migrations in order, recording each version.
 pub fn migrate<C: PostgresQueryable>(client: &C) -> Result<(), String> {
@@ -147,19 +146,19 @@ impl<C: PostgresQueryable> PostgresChannelStore<C> {
         let latest = next
             .latest
             .as_ref()
-            .map(|l| serde_json::to_value(l))
+            .map(serde_json::to_value)
             .transpose()
             .map_err(|e| e.to_string())?;
         let pending = next
             .pending
             .as_ref()
-            .map(|p| serde_json::to_value(p))
+            .map(serde_json::to_value)
             .transpose()
             .map_err(|e| e.to_string())?;
         let settlement = next
             .settlement
             .as_ref()
-            .map(|s| serde_json::to_value(s))
+            .map(serde_json::to_value)
             .transpose()
             .map_err(|e| e.to_string())?;
         Ok(vec![
@@ -173,9 +172,9 @@ impl<C: PostgresQueryable> PostgresChannelStore<C> {
             Value::from(next.registered_at),
             Value::from(next.status.as_str()),
             Value::from(next.version),
-            json(latest.as_ref()),
-            json(pending.as_ref()),
-            json(settlement.as_ref()),
+            json(latest.as_ref())?,
+            json(pending.as_ref())?,
+            json(settlement.as_ref())?,
             Value::from(expected_version),
             Value::from(next.channel_id.clone()),
         ])
@@ -215,29 +214,15 @@ impl<C: PostgresQueryable> ChannelStore for PostgresChannelStore<C> {
                version = EXCLUDED.version, latest = EXCLUDED.latest, \
                pending = EXCLUDED.pending, settlement = EXCLUDED.settlement \
              WHERE tollway_channels.version = $14 \
-               AND tollway_channels.channel_id = $15";
+               AND tollway_channels.channel_id = $15 \
+             RETURNING version";
         let params = Self::to_params(expected_version, next)?;
         let rows = self.client.query(sql, params.as_slice())?;
-        // Drivers differ: either row count or a returned row tells us the write landed.
-        Ok(!rows.is_empty()
-            || self
-                .client
-                .query(
-                    "SELECT version FROM tollway_channels WHERE channel_id = $1",
-                    &[Value::from(channel_id)],
-                )
-                .map(|r| {
-                    r.first().map(|row| {
-                        row.iter()
-                            .find(|(k, _)| k == "version")
-                            .map(|(_, v)| {
-                                v.as_u64().or_else(|| v.as_str().and_then(|s| s.parse().ok()))
-                                    == Some(next.version)
-                            })
-                            .unwrap_or(false)
-                    }) == Some(true)
-                })
-                .unwrap_or(false))
+        // `RETURNING version` gives back a row only when this statement's write
+        // landed. A stale writer gets none. Reading the version afterwards and
+        // comparing it with `next.version` would call a lost race a win whenever
+        // another writer had stored that same version.
+        Ok(!rows.is_empty())
     }
 
     fn list(&self) -> Result<Vec<ChannelRecord>, String> {

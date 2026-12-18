@@ -167,7 +167,13 @@ impl ChannelStore for InMemoryChannelStore {
     }
 
     fn list(&self) -> Result<Vec<ChannelRecord>, String> {
-        Ok(self.records.lock().expect("poisoned").values().cloned().collect())
+        Ok(self
+            .records
+            .lock()
+            .expect("poisoned")
+            .values()
+            .cloned()
+            .collect())
     }
 }
 

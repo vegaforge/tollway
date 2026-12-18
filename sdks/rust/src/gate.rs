@@ -11,9 +11,12 @@ use std::time::{Duration, Instant};
 
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
+use sha2::{Digest, Sha256};
 
 use crate::cache::{SettlementCache, SettlementEntry};
-use crate::facilitator::{FacilitatorClient, PaymentOffer, SettleResult, VerifyResult, X402Payment};
+use crate::facilitator::{
+    FacilitatorClient, PaymentOffer, SettleResult, VerifyResult, X402Payment,
+};
 use crate::gate_errors::{GateErrorCode, GateRejection};
 
 /// A framework-neutral request.
@@ -70,11 +73,21 @@ pub struct PaywallConfig {
     pub receipt_v2: bool,
 }
 
+/// Signs a receipt body and returns the signed receipt:
+/// `{ "receipt": body, "signature": { "keyId", "algorithm", "value" } }`.
+///
+/// The gate never issues a receipt without one. The signer must return the
+/// body it was given unchanged; the gate refuses a receipt whose body differs.
+pub trait ReceiptSigner: Send + Sync {
+    fn sign(&self, body: &Value) -> Result<Value, String>;
+}
+
 /// Deps the gate needs. Cache and facilitator are shared across processes
 /// when backed by Redis/Postgres (#446).
-pub struct PaywallDeps<C: SettlementCache + 'static, F: FacilitatorClient + 'static> {
+pub struct PaywallDeps<C: SettlementCache, F: FacilitatorClient> {
     pub cache: C,
     pub facilitator: F,
+    pub signer: Box<dyn ReceiptSigner>,
 }
 
 /// In-flight map: concurrent retries of one payment settle once.
@@ -146,10 +159,7 @@ pub fn payment_required(config: &PaywallConfig) -> GateResponse {
         status: 402,
         headers: vec![
             ("content-type".into(), "application/json".into()),
-            (
-                "payment-required".into(),
-                base64_standard(&body),
-            ),
+            ("payment-required".into(), base64_standard(&body)),
         ],
         body,
     }
@@ -220,6 +230,12 @@ impl<C: SettlementCache, F: FacilitatorClient> PaywallGate<C, F> {
         if config.options.is_empty() {
             return Err("createPaywall needs at least one payment option".into());
         }
+        if config.receipt_v2 {
+            return Err(
+                "receipt v2 is not supported yet: it needs the offer hash and the request method"
+                    .into(),
+            );
+        }
         for (i, opt) in config.options.iter().enumerate() {
             if !opt.amount.bytes().all(|b| b.is_ascii_digit()) {
                 return Err(format!(
@@ -267,31 +283,14 @@ impl<C: SettlementCache, F: FacilitatorClient> PaywallGate<C, F> {
         };
         let payment = X402Payment(payment);
 
-        // Cache lookup first: once a payment settles, verifying a retry fails
-        // because the nonce is spent. Keyed by envelope digest / nonce.
-        let nonce_hint = payment
-            .0
-            .get("payload")
-            .and_then(|p| p.get("nonce"))
-            .and_then(Value::as_str)
-            .unwrap_or("");
-        let cache_key = envelope_cache_key("x402", nonce_hint);
-        if !nonce_hint.is_empty() {
-            if let Ok(Some(entry)) = self.deps.cache.get(&cache_key) {
-                if entry.method.as_deref() == Some(request.method.to_uppercase().as_str()) {
-                    return GateOutcome::Settled(PassThrough {
-                        receipt: entry.receipt,
-                        receipt_header: "TOLLWAY-RECEIPT".into(),
-                    });
-                }
-                if entry.method.is_some() {
-                    // Cached for another method: one payment cannot unlock every method.
-                    return reject(
-                        GateErrorCode::OfferMismatch,
-                        "this payment already settled for another offer, route or method",
-                    );
-                }
-            }
+        // The key comes from the signed payment itself, never from a field the
+        // payer declares. Replaying the identical signed payment is a replay of
+        // that payment and gets its own receipt back; a payment that merely
+        // claims someone else's nonce reaches the facilitator like any other.
+        let cache_key = signed_payment_key(&payment_sig);
+        let offer = self.offer_for(0);
+        if let Ok(Some(entry)) = self.deps.cache.get(&cache_key) {
+            return self.serve_cached(entry, request, &offer);
         }
 
         // In-flight deduplication: concurrent retries of one payment settle once.
@@ -353,41 +352,40 @@ impl<C: SettlementCache, F: FacilitatorClient> PaywallGate<C, F> {
             }
         };
 
-        // Second cache key: payment-identifier, scoped to the payer.
+        // The nonce the facilitator returned is the verified one. A payment
+        // already settled under it is served from the cache, bound to this offer.
+        if let Ok(Some(entry)) = self.deps.cache.get(&envelope_cache_key("x402", &nonce)) {
+            let _ = self.deps.cache.release(cache_key, &lock);
+            return self.serve_cached(entry, request, &offer);
+        }
+
+        // Second cache key: payment-identifier, scoped to the verified payer.
         if let Ok(Some(id)) = read_payment_identifier(&payment.0, false) {
             let id_key = payment_identifier_key("x402", &payer, &id);
             if let Ok(Some(entry)) = self.deps.cache.get(&id_key) {
-                if entry.method.as_deref() == Some(request.method.to_uppercase().as_str()) {
-                    let _ = self.deps.cache.release(cache_key, &lock);
-                    return GateOutcome::Settled(PassThrough {
-                        receipt: entry.receipt,
-                        receipt_header: "TOLLWAY-RECEIPT".into(),
-                    });
-                }
+                let _ = self.deps.cache.release(cache_key, &lock);
+                return self.serve_cached(entry, request, &offer);
             }
         }
 
-        match self.deps.facilitator.settle(payment, &offer, &payer, &nonce) {
+        match self
+            .deps
+            .facilitator
+            .settle(payment, &offer, &payer, &nonce)
+        {
             Ok(SettleResult::Settled { tx_hash }) => {
-                let receipt = json!({
-                    "receipt": {
-                        "id": nonce,
-                        "payer": payer,
-                        "payee": offer.pay_to,
-                        "amount": offer.amount,
-                        "asset": offer.asset,
-                        "network": offer.network,
-                        "resource": offer.resource,
-                        "model": "x402",
-                        "txHash": tx_hash,
-                    },
-                    "signature": { "kind": self.receipt_kind() }
-                });
+                let receipt = match self.issue_receipt(&offer, &payer, &nonce, &tx_hash) {
+                    Ok(receipt) => receipt,
+                    Err(message) => {
+                        let _ = self.deps.cache.release(cache_key, &lock);
+                        return reject(GateErrorCode::SettlementFailed, message);
+                    }
+                };
                 let entry = SettlementEntry {
                     receipt: receipt.clone(),
                     method: Some(request.method.to_uppercase()),
                 };
-                let mut keys = vec![envelope_cache_key("x402", &nonce)];
+                let mut keys = vec![envelope_cache_key("x402", &nonce), cache_key.to_string()];
                 if let Ok(Some(id)) = read_payment_identifier(&payment.0, false) {
                     keys.push(payment_identifier_key("x402", &payer, &id));
                 }
@@ -415,13 +413,138 @@ impl<C: SettlementCache, F: FacilitatorClient> PaywallGate<C, F> {
         }
     }
 
-    fn receipt_kind(&self) -> u32 {
-        if self.config.receipt_v2 {
-            2
-        } else {
-            1
+    /// Serves a receipt from the cache, but only to the offer and method it
+    /// was issued for. One payment must not unlock another resource, price,
+    /// payee, network or method.
+    fn serve_cached(
+        &self,
+        entry: SettlementEntry,
+        request: &TollwayRequest,
+        offer: &PaymentOffer,
+    ) -> GateOutcome {
+        let mismatch = |why: &str| {
+            reject(
+                GateErrorCode::OfferMismatch,
+                format!("this payment already settled for another {why}"),
+            )
+        };
+        match entry.method.as_deref() {
+            Some(method) if method == request.method.to_uppercase() => {}
+            Some(_) => return mismatch("method"),
+            None => return mismatch("method"),
+        }
+        if let Some(field) = binding_mismatch(&entry.receipt, offer) {
+            return mismatch(field);
+        }
+        GateOutcome::Settled(PassThrough {
+            receipt: entry.receipt,
+            receipt_header: "TOLLWAY-RECEIPT".into(),
+        })
+    }
+
+    /// Builds a v1 receipt body, has the signer sign it, and checks what comes
+    /// back: the same body, and a signature with all three fields.
+    fn issue_receipt(
+        &self,
+        offer: &PaymentOffer,
+        payer: &str,
+        nonce: &str,
+        tx_hash: &str,
+    ) -> Result<Value, String> {
+        let network = match offer.network.as_str() {
+            "stellar:testnet" | "testnet" => "testnet",
+            "stellar:pubnet" | "mainnet" => "mainnet",
+            other => return Err(format!("cannot issue a receipt for network {other:?}")),
+        };
+        let body = json!({
+            "version": 1,
+            "id": nonce,
+            "payer": payer,
+            "payee": offer.pay_to,
+            "amount": offer.amount,
+            "asset": offer.asset,
+            "resource": offer.resource,
+            "model": "x402",
+            "settlement": { "kind": "transaction", "txHash": tx_hash },
+            "network": network,
+            "issuedAt": iso_now(),
+        });
+        let signed = self.deps.signer.sign(&body)?;
+        if signed.get("receipt") != Some(&body) {
+            return Err("the receipt signer changed the receipt body it was asked to sign".into());
+        }
+        let signature = signed
+            .get("signature")
+            .and_then(Value::as_object)
+            .ok_or("the receipt signer returned no signature object")?;
+        for field in ["keyId", "algorithm", "value"] {
+            let ok = signature
+                .get(field)
+                .and_then(Value::as_str)
+                .is_some_and(|text| !text.is_empty());
+            if !ok {
+                return Err(format!("the receipt signature has no {field}"));
+            }
+        }
+        Ok(signed)
+    }
+}
+
+/// The cache key for one signed payment: a digest of the `PAYMENT-SIGNATURE`
+/// header value, which is the signed payment's bytes.
+pub fn signed_payment_key(payment_signature: &str) -> String {
+    let digest = Sha256::digest(payment_signature.trim().as_bytes());
+    let hex: String = digest.iter().map(|b| format!("{b:02x}")).collect();
+    format!("x402:sig:{hex}")
+}
+
+/// The first field of a cached receipt that differs from `offer`, if any.
+fn binding_mismatch(receipt: &Value, offer: &PaymentOffer) -> Option<&'static str> {
+    let body = receipt.get("receipt")?;
+    let network = match offer.network.as_str() {
+        "stellar:testnet" | "testnet" => "testnet",
+        "stellar:pubnet" | "mainnet" => "mainnet",
+        _ => return Some("network"),
+    };
+    let checks: [(&'static str, &str); 5] = [
+        ("resource", &offer.resource),
+        ("amount", &offer.amount),
+        ("asset", &offer.asset),
+        ("payee", &offer.pay_to),
+        ("network", network),
+    ];
+    for (field, expected) in checks {
+        if body.get(field).and_then(Value::as_str) != Some(expected) {
+            return Some(field);
         }
     }
+    None
+}
+
+/// The current time as `YYYY-MM-DDTHH:MM:SS.mmmZ`.
+fn iso_now() -> String {
+    let now = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .unwrap_or_default();
+    let secs = now.as_secs() as i64;
+    let (days, rem) = (secs.div_euclid(86_400), secs.rem_euclid(86_400));
+    // Civil date from days since 1970-01-01 (Howard Hinnant's algorithm).
+    let z = days + 719_468;
+    let era = z.div_euclid(146_097);
+    let doe = z.rem_euclid(146_097);
+    let yoe = (doe - doe / 1_460 + doe / 36_524 - doe / 146_096) / 365;
+    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
+    let mp = (5 * doy + 2) / 153;
+    let day = doy - (153 * mp + 2) / 5 + 1;
+    let month = if mp < 10 { mp + 3 } else { mp - 9 };
+    let year = yoe + era * 400 + i64::from(month <= 2);
+    format!(
+        "{year:04}-{month:02}-{day:02}T{:02}:{:02}:{:02}.{:03}Z",
+        rem / 3_600,
+        rem % 3_600 / 60,
+        rem % 60,
+        now.subsec_millis()
+    )
 }
 
 impl From<GateResponse> for GateOutcome {
@@ -440,9 +563,7 @@ fn decode_b64_json(encoded: &str) -> Result<Value, String> {
 
 /// Resolves a paywall's payment options and checks them at construction time.
 /// Mirrors `resolvePaymentOptions` in `payment-options.ts`.
-pub fn resolve_payment_options(
-    options: &[PaymentOption],
-) -> Result<Vec<PaymentOption>, String> {
+pub fn resolve_payment_options(options: &[PaymentOption]) -> Result<Vec<PaymentOption>, String> {
     if options.is_empty() {
         return Err("accepts must list at least one payment option".into());
     }
@@ -461,7 +582,81 @@ pub fn resolve_payment_options(
 mod tests {
     use super::*;
     use crate::cache::InMemorySettlementCache;
-    use crate::facilitator::MockFacilitator;
+    use crate::facilitator::{FacilitatorCapabilities, MockFacilitator};
+    use std::sync::atomic::{AtomicUsize, Ordering};
+    use std::sync::Arc;
+
+    /// Signs by wrapping the body with a fixed key id. The real Ed25519 signer
+    /// over canonical JSON is a follow-up; the gate only needs the shape.
+    struct StubSigner;
+
+    impl ReceiptSigner for StubSigner {
+        fn sign(&self, body: &Value) -> Result<Value, String> {
+            Ok(json!({
+                "receipt": body,
+                "signature": { "keyId": "test-key", "algorithm": "Ed25519", "value": "c2ln" }
+            }))
+        }
+    }
+
+    struct TamperingSigner;
+
+    impl ReceiptSigner for TamperingSigner {
+        fn sign(&self, body: &Value) -> Result<Value, String> {
+            let mut changed = body.clone();
+            changed["amount"] = json!("1");
+            StubSigner.sign(&changed)
+        }
+    }
+
+    struct UnsignedSigner;
+
+    impl ReceiptSigner for UnsignedSigner {
+        fn sign(&self, body: &Value) -> Result<Value, String> {
+            Ok(json!({ "receipt": body, "signature": { "kind": 1 } }))
+        }
+    }
+
+    /// A facilitator that counts calls, can reject every payment, and can be slow.
+    #[derive(Clone, Default)]
+    struct Counting {
+        reject: bool,
+        settle_delay_ms: u64,
+        verifies: Arc<AtomicUsize>,
+        settles: Arc<AtomicUsize>,
+    }
+
+    impl FacilitatorClient for Counting {
+        fn verify(
+            &self,
+            payment: &X402Payment,
+            offer: &PaymentOffer,
+        ) -> Result<VerifyResult, String> {
+            self.verifies.fetch_add(1, Ordering::SeqCst);
+            if self.reject {
+                return Ok(VerifyResult::Invalid {
+                    reason: "not signed".into(),
+                });
+            }
+            MockFacilitator.verify(payment, offer)
+        }
+
+        fn settle(
+            &self,
+            payment: &X402Payment,
+            offer: &PaymentOffer,
+            payer: &str,
+            nonce: &str,
+        ) -> Result<SettleResult, String> {
+            self.settles.fetch_add(1, Ordering::SeqCst);
+            std::thread::sleep(Duration::from_millis(self.settle_delay_ms));
+            MockFacilitator.settle(payment, offer, payer, nonce)
+        }
+
+        fn supported(&self) -> Result<FacilitatorCapabilities, String> {
+            MockFacilitator.supported()
+        }
+    }
 
     fn config() -> PaywallConfig {
         PaywallConfig {
@@ -477,37 +672,59 @@ mod tests {
         }
     }
 
-    fn gate() -> PaywallGate<InMemorySettlementCache, MockFacilitator> {
+    fn gate_with(
+        facilitator: Counting,
+        signer: Box<dyn ReceiptSigner>,
+    ) -> PaywallGate<InMemorySettlementCache, Counting> {
         PaywallGate::new(
             config(),
             PaywallDeps {
                 cache: InMemorySettlementCache::with_defaults(),
-                facilitator: MockFacilitator,
+                facilitator,
+                signer,
             },
         )
         .unwrap()
     }
 
-    fn paid_request() -> TollwayRequest {
-        let payment = json!({
-            "x402Version": 2,
-            "payload": { "transaction": "tx123" },
-            "accepted": {}
-        });
+    fn gate() -> PaywallGate<InMemorySettlementCache, Counting> {
+        gate_with(Counting::default(), Box::new(StubSigner))
+    }
+
+    fn request(method: &str, payload: Value) -> TollwayRequest {
+        let payment = json!({ "x402Version": 2, "payload": payload, "accepted": {} });
         let encoded = {
             use base64::{engine::general_purpose::STANDARD, Engine};
             STANDARD.encode(payment.to_string())
         };
         TollwayRequest {
-            method: "GET".into(),
+            method: method.into(),
             url: "/paid".into(),
             headers: vec![("payment-signature".into(), encoded)],
             body: None,
         }
     }
 
+    fn paid_request() -> TollwayRequest {
+        request("GET", json!({ "transaction": "tx123" }))
+    }
+
+    fn rejected_status(outcome: GateOutcome) -> u16 {
+        match outcome {
+            GateOutcome::Rejected(resp) => resp.status,
+            other => panic!("expected a rejection, got {other:?}"),
+        }
+    }
+
+    fn settled(outcome: GateOutcome) -> PassThrough {
+        match outcome {
+            GateOutcome::Settled(pass) => pass,
+            other => panic!("expected a settlement, got {other:?}"),
+        }
+    }
+
     #[test]
-    fn unpaid_request_gets_402() {
+    fn unpaid_request_gets_402_with_the_challenge_in_a_header() {
         let gate = gate();
         let outcome = gate.handle(&TollwayRequest {
             method: "GET".into(),
@@ -516,21 +733,193 @@ mod tests {
             body: None,
         });
         match outcome {
-            GateOutcome::Rejected(resp) => assert_eq!(resp.status, 402),
+            GateOutcome::Rejected(resp) => {
+                assert_eq!(resp.status, 402);
+                assert!(resp.headers.iter().any(|(k, _)| k == "payment-required"));
+            }
             other => panic!("{other:?}"),
         }
     }
 
     #[test]
-    fn paid_request_settles_once_and_replays_from_cache() {
+    fn a_paid_request_gets_a_signed_v1_receipt() {
+        let pass = settled(gate().handle(&paid_request()));
+        assert_eq!(pass.receipt_header, "TOLLWAY-RECEIPT");
+        let body = &pass.receipt["receipt"];
+        assert_eq!(body["version"], 1);
+        assert_eq!(body["amount"], "100");
+        assert_eq!(body["resource"], "/paid");
+        assert_eq!(body["network"], "testnet");
+        assert_eq!(body["settlement"]["kind"], "transaction");
+        assert_eq!(pass.receipt["signature"]["keyId"], "test-key");
+        let issued = body["issuedAt"].as_str().unwrap();
+        assert_eq!(issued.len(), 24, "{issued}");
+        assert!(issued.ends_with('Z') && issued.as_bytes()[10] == b'T');
+        assert!(issued.starts_with("20"), "{issued}");
+    }
+
+    #[test]
+    fn replaying_the_identical_signed_payment_settles_once() {
+        let counting = Counting::default();
+        let gate = gate_with(counting.clone(), Box::new(StubSigner));
+        let first = settled(gate.handle(&paid_request()));
+        let second = settled(gate.handle(&paid_request()));
+        assert_eq!(first.receipt, second.receipt);
+        assert_eq!(counting.settles.load(Ordering::SeqCst), 1);
+        // The retry was answered from the cache, before the facilitator.
+        assert_eq!(counting.verifies.load(Ordering::SeqCst), 1);
+    }
+
+    #[test]
+    fn payments_that_declare_no_nonce_do_not_share_a_key() {
+        let counting = Counting::default();
+        let gate = gate_with(counting.clone(), Box::new(StubSigner));
+        settled(gate.handle(&request("GET", json!({ "transaction": "tx-a" }))));
+        settled(gate.handle(&request("GET", json!({ "transaction": "tx-b" }))));
+        assert_eq!(counting.settles.load(Ordering::SeqCst), 2);
+    }
+
+    #[test]
+    fn a_declared_nonce_does_not_skip_verification() {
+        // Someone else's settled payment sits in the cache under "victim". A
+        // request that only claims that nonce, with a payment the facilitator
+        // rejects, must not be served from it.
+        let counting = Counting {
+            reject: true,
+            ..Counting::default()
+        };
+        let gate = gate_with(counting.clone(), Box::new(StubSigner));
+        let victim = SettlementEntry {
+            receipt: json!({ "receipt": { "resource": "/paid", "amount": "100", "asset": "C",
+                "payee": "G", "network": "testnet" }, "signature": { "keyId": "k" } }),
+            method: Some("GET".into()),
+        };
+        gate.deps.cache.set("x402:victim", &victim).unwrap();
+        let outcome = gate.handle(&request(
+            "GET",
+            json!({ "transaction": "tx-forged", "nonce": "victim" }),
+        ));
+        assert_eq!(rejected_status(outcome), 402);
+        assert_eq!(counting.verifies.load(Ordering::SeqCst), 1);
+        assert_eq!(counting.settles.load(Ordering::SeqCst), 0);
+    }
+
+    #[test]
+    fn a_cached_receipt_for_another_resource_is_a_409() {
         let gate = gate();
-        let first = gate.handle(&paid_request());
-        assert!(matches!(first, GateOutcome::Settled(_)));
-        let second = gate.handle(&paid_request());
-        match second {
-            GateOutcome::Settled(pass) => assert_eq!(pass.receipt_header, "TOLLWAY-RECEIPT"),
+        let nonce = match MockFacilitator
+            .verify(
+                &X402Payment(json!({ "payload": { "transaction": "tx123" } })),
+                &gate.offer_for(0),
+            )
+            .unwrap()
+        {
+            VerifyResult::Valid { nonce, .. } => nonce,
             other => panic!("{other:?}"),
+        };
+        let other = SettlementEntry {
+            receipt: json!({ "receipt": { "resource": "/other", "amount": "100", "asset": "C",
+                "payee": "G", "network": "testnet" }, "signature": { "keyId": "k" } }),
+            method: Some("GET".into()),
+        };
+        gate.deps
+            .cache
+            .set(&envelope_cache_key("x402", &nonce), &other)
+            .unwrap();
+        assert_eq!(rejected_status(gate.handle(&paid_request())), 409);
+    }
+
+    #[test]
+    fn a_settled_payment_is_not_served_for_another_method() {
+        let gate = gate();
+        settled(gate.handle(&paid_request()));
+        let post = request("POST", json!({ "transaction": "tx123" }));
+        assert_eq!(rejected_status(gate.handle(&post)), 409);
+    }
+
+    #[test]
+    fn concurrent_retries_of_one_payment_settle_once() {
+        let counting = Counting {
+            settle_delay_ms: 150,
+            ..Counting::default()
+        };
+        let gate = Arc::new(gate_with(counting.clone(), Box::new(StubSigner)));
+        let handles: Vec<_> = (0..4)
+            .map(|_| {
+                let gate = Arc::clone(&gate);
+                std::thread::spawn(move || gate.handle(&paid_request()))
+            })
+            .collect();
+        let outcomes: Vec<GateOutcome> = handles.into_iter().map(|h| h.join().unwrap()).collect();
+        assert_eq!(counting.settles.load(Ordering::SeqCst), 1);
+        let settlements = outcomes
+            .iter()
+            .filter(|o| matches!(o, GateOutcome::Settled(_)))
+            .count();
+        assert!(settlements >= 1);
+        for outcome in outcomes {
+            if let GateOutcome::Rejected(resp) = outcome {
+                assert_eq!(
+                    resp.status, 409,
+                    "a loser is told the payment is in progress"
+                );
+            }
         }
+    }
+
+    #[test]
+    fn a_signer_that_changes_the_body_is_refused() {
+        let gate = gate_with(Counting::default(), Box::new(TamperingSigner));
+        assert!(matches!(
+            gate.handle(&paid_request()),
+            GateOutcome::Rejected(_)
+        ));
+    }
+
+    #[test]
+    fn a_receipt_without_a_real_signature_is_never_issued() {
+        let gate = gate_with(Counting::default(), Box::new(UnsignedSigner));
+        assert!(matches!(
+            gate.handle(&paid_request()),
+            GateOutcome::Rejected(_)
+        ));
+    }
+
+    #[test]
+    fn receipt_v2_is_refused_until_it_is_built() {
+        let mut config = config();
+        config.receipt_v2 = true;
+        let built = PaywallGate::new(
+            config,
+            PaywallDeps {
+                cache: InMemorySettlementCache::with_defaults(),
+                facilitator: Counting::default(),
+                signer: Box::new(StubSigner),
+            },
+        );
+        assert!(built.is_err());
+    }
+
+    #[test]
+    fn an_option_with_a_bad_amount_is_refused() {
+        let mut config = config();
+        config.options[0].amount = "1.5".into();
+        let built = PaywallGate::new(
+            config,
+            PaywallDeps {
+                cache: InMemorySettlementCache::with_defaults(),
+                facilitator: Counting::default(),
+                signer: Box::new(StubSigner),
+            },
+        );
+        assert!(built.is_err());
+    }
+
+    #[test]
+    fn the_signed_payment_key_is_stable_and_differs_per_payment() {
+        assert_eq!(signed_payment_key("abc"), signed_payment_key(" abc\n"));
+        assert_ne!(signed_payment_key("abc"), signed_payment_key("abd"));
+        assert!(signed_payment_key("abc").starts_with("x402:sig:"));
     }
 
     #[test]
@@ -543,17 +932,13 @@ mod tests {
 
     #[test]
     fn malformed_payment_is_rejected() {
-        let gate = gate();
-        let outcome = gate.handle(&TollwayRequest {
+        let outcome = gate().handle(&TollwayRequest {
             method: "GET".into(),
             url: "/paid".into(),
             headers: vec![("payment-signature".into(), "!!!".into())],
             body: None,
         });
-        match outcome {
-            GateOutcome::Rejected(resp) => assert_eq!(resp.status, 400),
-            other => panic!("{other:?}"),
-        }
+        assert_eq!(rejected_status(outcome), 400);
     }
 
     #[test]

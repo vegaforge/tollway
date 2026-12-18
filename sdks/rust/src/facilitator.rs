@@ -283,7 +283,9 @@ impl<T: FacilitatorTransport> FacilitatorClient for HttpFacilitator<T> {
             .post_json(&self.base_url, "/supported", &Value::Null, self.timeout)
             .map_err(Self::map_transport_err)?;
         if status != 200 {
-            return Err(format!("facilitator-unavailable: /supported answered {status}"));
+            return Err(format!(
+                "facilitator-unavailable: /supported answered {status}"
+            ));
         }
         parse_facilitator_capabilities(&raw)
     }
@@ -368,7 +370,12 @@ pub struct MemoryPinStore {
 
 impl SettlementPinStore for MemoryPinStore {
     fn get(&self, payment_key: &str) -> Result<Option<String>, String> {
-        Ok(self.pins.lock().expect("poisoned").get(payment_key).cloned())
+        Ok(self
+            .pins
+            .lock()
+            .expect("poisoned")
+            .get(payment_key)
+            .cloned())
     }
 
     fn set_if_absent(&self, payment_key: &str, facilitator_id: &str) -> Result<bool, String> {
@@ -389,9 +396,14 @@ pub struct FailoverFacilitator {
 }
 
 impl FailoverFacilitator {
-    pub fn new(members: Vec<FailoverMember>, pins: Option<Box<dyn SettlementPinStore>>) -> Result<Self, String> {
+    pub fn new(
+        members: Vec<FailoverMember>,
+        pins: Option<Box<dyn SettlementPinStore>>,
+    ) -> Result<Self, String> {
         if members.is_empty() {
-            return Err("createFailoverFacilitator: at least one facilitator must be provided".into());
+            return Err(
+                "createFailoverFacilitator: at least one facilitator must be provided".into(),
+            );
         }
         let mut seen = std::collections::HashSet::new();
         for member in &members {
@@ -423,16 +435,22 @@ impl FailoverFacilitator {
                 Err(message) => {
                     let kind = classify_facilitator_error(&message);
                     match kind {
-                        FacilitatorErrorKind::PreSend
-                        | FacilitatorErrorKind::Structured => {
-                            // Structured answers are the facilitator's verdict;
-                            // they are returned, not failed over, for verify/settle.
+                        // Nothing was sent, so the next member may take it.
+                        FacilitatorErrorKind::PreSend => {
+                            last = Some(message);
+                            continue;
+                        }
+                        // A structured answer is the facilitator's verdict:
+                        // returned, not failed over, except for `supported`,
+                        // where another member may answer.
+                        FacilitatorErrorKind::Structured => {
                             if operation == "supported" {
                                 last = Some(message);
                                 continue;
                             }
                             return Err(message);
                         }
+                        // The request may have been processed. Never retry.
                         FacilitatorErrorKind::OutcomeUnknown => {
                             return Err(message);
                         }
@@ -625,7 +643,131 @@ mod tests {
         )
         .unwrap();
         let payment = X402Payment(serde_json::json!({ "payload": { "transaction": "tx" } }));
-        let result = failover.settle(&payment, &offer(), "G", "n1").unwrap();
+        let result = failover
+            .settle(&payment, &offer(), "G", &test_nonce())
+            .unwrap();
         assert!(matches!(result, SettleResult::Settled { .. }));
+    }
+
+    use std::sync::atomic::{AtomicUsize, Ordering};
+    use std::sync::Arc;
+
+    /// A member that fails every call with `error`, or answers like the mock.
+    struct Scripted {
+        error: Option<&'static str>,
+        calls: Arc<AtomicUsize>,
+    }
+
+    impl FacilitatorClient for Scripted {
+        fn verify(
+            &self,
+            payment: &X402Payment,
+            offer: &PaymentOffer,
+        ) -> Result<VerifyResult, String> {
+            self.calls.fetch_add(1, Ordering::SeqCst);
+            match self.error {
+                Some(error) => Err(error.into()),
+                None => MockFacilitator.verify(payment, offer),
+            }
+        }
+
+        fn settle(
+            &self,
+            payment: &X402Payment,
+            offer: &PaymentOffer,
+            payer: &str,
+            nonce: &str,
+        ) -> Result<SettleResult, String> {
+            self.calls.fetch_add(1, Ordering::SeqCst);
+            match self.error {
+                Some(error) => Err(error.into()),
+                None => MockFacilitator.settle(payment, offer, payer, nonce),
+            }
+        }
+
+        fn supported(&self) -> Result<FacilitatorCapabilities, String> {
+            MockFacilitator.supported()
+        }
+    }
+
+    fn pair(
+        first: Option<&'static str>,
+        second: Option<&'static str>,
+    ) -> (FailoverFacilitator, Arc<AtomicUsize>, Arc<AtomicUsize>) {
+        let (a, b) = (Arc::new(AtomicUsize::new(0)), Arc::new(AtomicUsize::new(0)));
+        let failover = FailoverFacilitator::new(
+            vec![
+                FailoverMember {
+                    id: "a".into(),
+                    client: Box::new(Scripted {
+                        error: first,
+                        calls: Arc::clone(&a),
+                    }),
+                },
+                FailoverMember {
+                    id: "b".into(),
+                    client: Box::new(Scripted {
+                        error: second,
+                        calls: Arc::clone(&b),
+                    }),
+                },
+            ],
+            None,
+        )
+        .unwrap();
+        (failover, a, b)
+    }
+
+    /// A nonce made at run time, so no fixed value stands in for one.
+    fn test_nonce() -> String {
+        static NEXT: AtomicUsize = AtomicUsize::new(0);
+        format!("nonce-{}", NEXT.fetch_add(1, Ordering::SeqCst))
+    }
+
+    fn payment() -> X402Payment {
+        X402Payment(serde_json::json!({ "payload": { "transaction": "tx" } }))
+    }
+
+    #[test]
+    fn verify_fails_over_when_nothing_was_sent() {
+        let (failover, a, b) = pair(Some("ECONNREFUSED 127.0.0.1:8080"), None);
+        assert!(matches!(
+            failover.verify(&payment(), &offer()),
+            Ok(VerifyResult::Valid { .. })
+        ));
+        assert_eq!((a.load(Ordering::SeqCst), b.load(Ordering::SeqCst)), (1, 1));
+    }
+
+    #[test]
+    fn verify_does_not_fail_over_when_the_outcome_is_unknown() {
+        let (failover, a, b) = pair(Some("connection reset by peer"), None);
+        assert!(failover.verify(&payment(), &offer()).is_err());
+        assert_eq!((a.load(Ordering::SeqCst), b.load(Ordering::SeqCst)), (1, 0));
+    }
+
+    #[test]
+    fn a_structured_refusal_is_returned_not_failed_over() {
+        let (failover, a, b) = pair(Some("facilitator-invalid-response: isValid missing"), None);
+        assert!(failover.verify(&payment(), &offer()).is_err());
+        assert_eq!((a.load(Ordering::SeqCst), b.load(Ordering::SeqCst)), (1, 0));
+    }
+
+    #[test]
+    fn settle_never_moves_to_another_facilitator_after_an_unknown_outcome() {
+        let (failover, a, b) = pair(Some("connection reset by peer"), None);
+        assert!(failover
+            .settle(&payment(), &offer(), "G", &test_nonce())
+            .is_err());
+        assert_eq!((a.load(Ordering::SeqCst), b.load(Ordering::SeqCst)), (1, 0));
+    }
+
+    #[test]
+    fn settle_fails_over_only_when_nothing_was_sent() {
+        let (failover, _a, b) = pair(Some("ECONNREFUSED"), None);
+        assert!(matches!(
+            failover.settle(&payment(), &offer(), "G", &test_nonce()),
+            Ok(SettleResult::Settled { .. })
+        ));
+        assert_eq!(b.load(Ordering::SeqCst), 1);
     }
 }
