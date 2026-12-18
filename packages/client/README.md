@@ -164,12 +164,14 @@ twice.
 
 ## Settlers
 
-Two settlers ship with the package, one per per-request model:
+Three settlers ship with the package:
 
 - `createX402Settler({ signer, network })` pays x402 V2 routes with `@x402/stellar`.
 - `createMppChargeSettler({ signer | secretKey | keypair, network, mode? })` pays MPP charge routes with `@stellar/mpp`. It refuses a challenge unless the amount, recipient, token contract and network match the approved offer, and nothing is signed until they do. In `pull` mode (the default) the service submits the transaction and pays the fee; in `push` mode the agent submits it, so its account also needs XLM. It never patches `globalThis.fetch`.
 
-Both read the Tollway receipt from the `TOLLWAY-RECEIPT` header, and both
+- `createMppChannelSettler({ signer | keypair, network, channels })` pays an `mpp-channel` route with a cumulative voucher. It names the channel in `TOLLWAY-CHANNEL`, refuses a challenge unless it names that channel, the offered amount and the client's network, and returns the receipt the gate sends. `channels` is a `ChannelProvider`: `createManagedChannelProvider(manager, { depositFor })` reuses an open channel to the payee with room for one more payment and otherwise opens one on demand, so the client needs no dependency on `@vegaforge/tollway-channels`. Pass a persistent `store` so a restart cannot sign a lower cumulative total. It has no `settleExchange`: `createPaidFetch` replays a request without the `TOLLWAY-CHANNEL` header, which gets no channel challenge, so use it through `client.pay()`.
+
+All three read the Tollway receipt from the `TOLLWAY-RECEIPT` header. The x402 and charge settlers
 implement `settleExchange`, which `createPaidFetch` needs. A custom settler
 works with `pay()` through `settle` alone; to use it with `createPaidFetch`, it
 must also implement `settleExchange`.
