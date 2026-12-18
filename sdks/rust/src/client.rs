@@ -8,7 +8,7 @@
 //! Only replayable bodies ([`bytes::Bytes`]) are paid for. A streaming body
 //! fails before paying with [`Error::Unsupported`].
 
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use bytes::Bytes;
@@ -18,7 +18,8 @@ use crate::keyset::KeySet;
 use crate::policy::{Policy, PolicyDecision, PolicyHistoryEntry, PolicyIntent};
 use crate::receipt::{parse_signed_receipt_value, verify_signed_receipt};
 use crate::x402::{
-    decode_payment_required, encode_payment_signature, ApprovedOffer, AuthSigner, PaymentRequirements,
+    decode_payment_required, encode_payment_signature, ApprovedOffer, AuthSigner,
+    PaymentRequirements,
 };
 use crate::{Error, Result};
 
@@ -66,6 +67,52 @@ pub struct PaidClient {
     payment: Arc<PaymentPolicy>,
     signer: Arc<dyn AuthSigner + Send + Sync>,
     keys: Arc<KeySet>,
+    ledger: Arc<SpendLedger>,
+}
+
+/// What the client has spent or is about to spend, behind one lock so two
+/// concurrent payments cannot both pass a budget only one fits in.
+struct SpendLedger {
+    history: Mutex<Vec<PolicyHistoryEntry>>,
+}
+
+impl SpendLedger {
+    fn new(history: Vec<PolicyHistoryEntry>) -> Self {
+        Self {
+            history: Mutex::new(history),
+        }
+    }
+
+    /// Checks `intent` against the policy and, if allowed, records it as spent
+    /// in the same step.
+    fn reserve(
+        &self,
+        policy: &Policy,
+        intent: &PolicyIntent,
+    ) -> std::result::Result<PolicyHistoryEntry, String> {
+        let mut history = self.history.lock().expect("poisoned");
+        let now = crate::gate::iso_now();
+        let decision = policy.evaluate(&history, intent, &now);
+        if !decision.allowed {
+            return Err(decision.detail.unwrap_or_else(|| "not allowed".into()));
+        }
+        let entry = PolicyHistoryEntry {
+            kind: "payment".into(),
+            at: now,
+            intent: intent.clone(),
+        };
+        history.push(entry.clone());
+        Ok(entry)
+    }
+
+    /// Gives a reservation back. Only for a payment that provably did not go
+    /// out: a signed payment that was sent may have settled and stays spent.
+    fn release(&self, entry: &PolicyHistoryEntry) {
+        let mut history = self.history.lock().expect("poisoned");
+        if let Some(position) = history.iter().rposition(|held| held == entry) {
+            history.remove(position);
+        }
+    }
 }
 
 impl PaidClient {
@@ -75,11 +122,13 @@ impl PaidClient {
         signer: Arc<dyn AuthSigner + Send + Sync>,
         keys: KeySet,
     ) -> Self {
+        let ledger = Arc::new(SpendLedger::new(payment.history.clone()));
         Self {
             http,
             payment: Arc::new(payment),
             signer,
             keys: Arc::new(keys),
+            ledger,
         }
     }
 
@@ -116,28 +165,31 @@ impl PaidClient {
         let requirement = crate::x402::select_requirement(&required, &self.payment.approved)?;
 
         let intent = policy_intent_from(&requirement, &request.url);
-        let decision = self.payment.policy.evaluate(
-            &self.payment.history,
-            &intent,
-            &now_rfc3339(),
-        );
-        if !decision.allowed {
-            return Err(Error::NoRequirement(format!(
-                "policy refused the payment: {}",
-                decision.detail.unwrap_or_else(|| "not allowed".into())
-            )));
-        }
+        let reservation = self
+            .ledger
+            .reserve(&self.payment.policy, &intent)
+            .map_err(|detail| {
+                Error::NoRequirement(format!("policy refused the payment: {detail}"))
+            })?;
 
         // The preimage digest covers the replayable body so the authorization
         // cannot be moved to a different request.
-        let payload = crate::x402::build_exact_payload(
+        let signed = crate::x402::build_exact_payload(
             self.signer.as_ref(),
             &required,
             &requirement,
             &body,
             0,
-        )?;
-        let payment_header = encode_payment_signature(&payload)?;
+        )
+        .and_then(|payload| encode_payment_signature(&payload));
+        let payment_header = match signed {
+            Ok(header) => header,
+            Err(err) => {
+                // Nothing was signed or sent: the budget is not spent.
+                self.ledger.release(&reservation);
+                return Err(err);
+            }
+        };
 
         let retry = self
             .http
@@ -150,6 +202,8 @@ impl PaidClient {
             .map_err(|e| Error::Unsupported(format!("paid request failed: {e}")))?;
 
         if retry.status() == reqwest::StatusCode::PAYMENT_REQUIRED {
+            // The service answered that nothing was paid.
+            self.ledger.release(&reservation);
             return Err(Error::NoRequirement(
                 "paid request was refused with another 402".into(),
             ));
@@ -176,6 +230,7 @@ impl PaidClient {
                 ))
             })?;
             assert_offer_for_request(&request.url, &parsed.receipt)?;
+            assert_receipt_for_offer(&requirement, &parsed.receipt)?;
             receipt = Some(parsed.receipt);
         }
         Ok(PaidResponse {
@@ -241,6 +296,42 @@ pub fn assert_offer_for_request(requested: &str, receipt: &Value) -> Result<()> 
     Ok(())
 }
 
+/// Fails when a verified receipt is not for the payment that was made: the
+/// payee, asset, amount and network must be the requirement's. A service that
+/// signs a receipt for something else has not delivered what was paid for.
+pub fn assert_receipt_for_offer(requirement: &PaymentRequirements, receipt: &Value) -> Result<()> {
+    let field = |name: &str| {
+        receipt
+            .get(name)
+            .and_then(Value::as_str)
+            .unwrap_or_default()
+    };
+    let network = match requirement.network.as_str() {
+        "stellar:testnet" => "testnet",
+        "stellar:pubnet" => "mainnet",
+        other => {
+            return Err(Error::NoRequirement(format!(
+                "cannot check a receipt for network {other:?}"
+            )))
+        }
+    };
+    let expected = [
+        ("payee", requirement.pay_to.as_str()),
+        ("asset", requirement.asset.as_str()),
+        ("amount", requirement.amount.as_str()),
+        ("network", network),
+    ];
+    for (name, want) in expected {
+        if field(name) != want {
+            return Err(Error::NoRequirement(format!(
+                "receipt {name} {:?} is not the {want:?} that was paid",
+                field(name)
+            )));
+        }
+    }
+    Ok(())
+}
+
 fn policy_intent_from(req: &PaymentRequirements, url: &str) -> PolicyIntent {
     PolicyIntent {
         payee: req.pay_to.clone(),
@@ -249,15 +340,6 @@ fn policy_intent_from(req: &PaymentRequirements, url: &str) -> PolicyIntent {
         asset: req.asset.clone(),
         model: "x402".into(),
     }
-}
-
-fn now_rfc3339() -> String {
-    let secs = std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map(|d| d.as_secs())
-        .unwrap_or(0);
-    // Day resolution is all the daily budget needs.
-    format!("1970-01-01T00:00:00Z+{secs}")
 }
 
 /// Shared policy decision helper used by the actix adapter too.
@@ -297,12 +379,11 @@ impl PaymentMiddleware {
     }
 }
 
-#[cfg(feature = "reqwest-middleware")]
+#[cfg(feature = "client")]
 mod middleware_impl {
     use super::{PaymentMiddleware, ReplayableRequest};
     use bytes::Bytes;
     use reqwest_middleware::{Middleware, Next, Result as MiddlewareResult};
-    use std::task::{Context, Poll};
 
     /// reqwest-middleware does not expose request body bytes. This middleware
     /// therefore only pays empty-body requests and refuses anything else
@@ -333,11 +414,10 @@ mod middleware_impl {
                 headers,
                 body: Bytes::new(),
             };
-            let paid = self
-                .inner
-                .send_paid(replay)
-                .await
-                .map_err(|e| reqwest_middleware::Error::Middleware(anyhow_error(&e.to_string())))?;
+            let paid =
+                self.inner.send_paid(replay).await.map_err(|e| {
+                    reqwest_middleware::Error::Middleware(anyhow_error(&e.to_string()))
+                })?;
             if let Some(receipt) = paid.receipt {
                 extensions.insert(super::PaidReceipt(receipt));
             }
@@ -348,9 +428,114 @@ mod middleware_impl {
     fn anyhow_error(message: &str) -> anyhow::Error {
         anyhow::Error::msg(message.to_string())
     }
+}
 
-    // Silence unused import warnings when the feature is on but Poll is unused
-    // on some reqwest-middleware versions.
-    #[allow(dead_code)]
-    fn _poll_type_check(_: Poll<()>) {}
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn policy(daily: &str) -> Policy {
+        Policy::load_str(&format!(
+            r#"{{"policyVersion":1,"budgets":{{"daily":"{daily}","timezone":"UTC"}}}}"#
+        ))
+        .unwrap()
+    }
+
+    fn intent(amount: &str) -> PolicyIntent {
+        PolicyIntent {
+            payee: "G".into(),
+            resource: "/r".into(),
+            amount: amount.into(),
+            asset: "C".into(),
+            model: "x402".into(),
+        }
+    }
+
+    #[test]
+    fn spending_is_remembered_so_the_budget_runs_out() {
+        let ledger = SpendLedger::new(vec![]);
+        let policy = policy("100");
+        ledger.reserve(&policy, &intent("60")).unwrap();
+        assert!(ledger.reserve(&policy, &intent("60")).is_err());
+        ledger.reserve(&policy, &intent("40")).unwrap();
+    }
+
+    #[test]
+    fn a_released_reservation_frees_the_budget() {
+        let ledger = SpendLedger::new(vec![]);
+        let policy = policy("100");
+        let held = ledger.reserve(&policy, &intent("100")).unwrap();
+        assert!(ledger.reserve(&policy, &intent("1")).is_err());
+        ledger.release(&held);
+        ledger.reserve(&policy, &intent("100")).unwrap();
+    }
+
+    #[test]
+    fn concurrent_payments_cannot_jointly_exceed_the_budget() {
+        let ledger = Arc::new(SpendLedger::new(vec![]));
+        let policy = Arc::new(policy("10"));
+        let handles: Vec<_> = (0..50)
+            .map(|_| {
+                let (ledger, policy) = (Arc::clone(&ledger), Arc::clone(&policy));
+                std::thread::spawn(move || ledger.reserve(&policy, &intent("1")).is_ok())
+            })
+            .collect();
+        let admitted = handles
+            .into_iter()
+            .map(|h| h.join().unwrap())
+            .filter(|ok| *ok)
+            .count();
+        assert_eq!(admitted, 10);
+    }
+
+    #[test]
+    fn history_given_at_the_start_counts() {
+        let earlier = PolicyHistoryEntry {
+            kind: "payment".into(),
+            at: crate::gate::iso_now(),
+            intent: intent("90"),
+        };
+        let ledger = SpendLedger::new(vec![earlier]);
+        assert!(ledger.reserve(&policy("100"), &intent("20")).is_err());
+    }
+
+    fn requirement() -> PaymentRequirements {
+        PaymentRequirements {
+            scheme: "exact".into(),
+            network: "stellar:testnet".into(),
+            asset: "C".into(),
+            amount: "100".into(),
+            pay_to: "G".into(),
+            max_timeout_seconds: 60,
+            extra: None,
+        }
+    }
+
+    #[test]
+    fn a_receipt_for_another_payee_amount_asset_or_network_is_refused() {
+        let good = serde_json::json!({
+            "payee": "G", "asset": "C", "amount": "100", "network": "testnet"
+        });
+        assert!(assert_receipt_for_offer(&requirement(), &good).is_ok());
+        for (field, value) in [
+            ("payee", "GOTHER"),
+            ("asset", "COTHER"),
+            ("amount", "1"),
+            ("network", "mainnet"),
+        ] {
+            let mut bad = good.clone();
+            bad[field] = serde_json::json!(value);
+            assert!(
+                assert_receipt_for_offer(&requirement(), &bad).is_err(),
+                "{field} must be checked"
+            );
+        }
+    }
+
+    #[test]
+    fn the_receipt_must_be_for_the_requested_resource() {
+        let receipt = serde_json::json!({ "resource": "/paid" });
+        assert!(assert_offer_for_request("https://svc.test/paid", &receipt).is_ok());
+        assert!(assert_offer_for_request("https://svc.test/other", &receipt).is_err());
+    }
 }

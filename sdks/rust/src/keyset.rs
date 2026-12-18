@@ -14,6 +14,7 @@ use crate::{Error, Result};
 
 /// One published verification key.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct KeySetEntry {
     pub key_id: String,
     /// Currently only `Ed25519` is verified.
@@ -54,9 +55,8 @@ impl KeySet {
         let mut set = Self::new();
         if let Some(keys) = value.get("keys").and_then(Value::as_array) {
             for entry in keys {
-                let parsed: KeySetEntry = serde_json::from_value(entry.clone()).map_err(|e| {
-                    Error::InvalidHeader(format!("key-set entry: {e}"))
-                })?;
+                let parsed: KeySetEntry = serde_json::from_value(entry.clone())
+                    .map_err(|e| Error::InvalidHeader(format!("key-set entry: {e}")))?;
                 if parsed.algorithm != "Ed25519" {
                     return Err(Error::InvalidHeader(format!(
                         "key-set algorithm {} is not Ed25519",
@@ -70,9 +70,9 @@ impl KeySet {
         if value.is_object() && !value.is_null() {
             let map = value.as_object().expect("object");
             for (key_id, raw) in map {
-                let text = raw.as_str().ok_or_else(|| {
-                    Error::InvalidHeader(format!("key {key_id} is not a string"))
-                })?;
+                let text = raw
+                    .as_str()
+                    .ok_or_else(|| Error::InvalidHeader(format!("key {key_id} is not a string")))?;
                 set.insert(key_id.clone(), parse_public_key(text)?);
             }
             return Ok(set);
@@ -108,8 +108,8 @@ mod tests {
     #[test]
     fn parses_map_form() {
         // 32 zero bytes, base64url.
-        let set = KeySet::parse(&json!({"k1": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"}))
-            .unwrap();
+        let set =
+            KeySet::parse(&json!({"k1": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"})).unwrap();
         assert_eq!(set.len(), 1);
         assert!(set.get("k1").is_some());
     }

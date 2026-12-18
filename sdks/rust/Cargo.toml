@@ -3,7 +3,7 @@ name = "tollway-sdk"
 version = "0.1.0"
 edition = "2021"
 rust-version = "1.75"
-description = "Rust SDK for Tollway: x402 Stellar payer, MPP clients, paying HTTP client, actix gate, and a SQLite receipt store"
+description = "Rust SDK for Tollway: x402 Stellar payer, MPP clients, paying HTTP client, actix gate, route table, reconcile, telemetry, tower gate layer, and a SQLite receipt store"
 readme = "README.md"
 publish = false
 
@@ -28,19 +28,33 @@ reqwest = { version = "0.12", default-features = false, features = ["json", "rus
 reqwest-middleware = { version = "0.4", optional = true }
 async-trait = { version = "0.1", optional = true }
 anyhow = { version = "1", optional = true }
+http = { version = "1", optional = true }
 
 # actix-web gate
-actix-web = { version = "4", optional = true }
+# No default features: `cookies` pulls in `cookie` 0.16 (RUSTSEC-2026-0594) and
+# `http2` pulls in `h2` 0.3 (RUSTSEC-2026-0258, no patched 0.3 release). The gate
+# needs neither. An application that serves HTTP/2 enables it on its own
+# `actix-web` dependency.
+actix-web = { version = "4", default-features = false, features = ["macros"], optional = true }
 futures-util = { version = "0.3", optional = true }
+
+# Tower layer behind `tower`, tracing behind `tracing`.
+tower = { version = "0.5", optional = true, default-features = false, features = ["util"] }
+tracing = { version = "0.1", optional = true }
 
 [features]
 default = ["cli"]
-cli = ["dep:clap", "dep:base64"]
+cli = ["dep:clap"]
 cli-http = ["cli", "dep:reqwest", "reqwest/blocking"]
-client = ["dep:bytes", "dep:reqwest", "dep:reqwest-middleware", "dep:async-trait", "dep:anyhow"]
+client = ["dep:bytes", "dep:reqwest", "dep:reqwest-middleware", "dep:async-trait", "dep:anyhow", "dep:http"]
 actix = ["dep:actix-web", "dep:futures-util", "dep:bytes"]
+tower = ["dep:tower"]
+tracing = ["dep:tracing"]
 
 [[bin]]
 name = "tollway"
 path = "src/bin/tollway.rs"
 required-features = ["cli"]
+
+[[example]]
+name = "paid_route"

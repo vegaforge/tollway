@@ -7,7 +7,7 @@
 //! `--key-set-url` is given.
 
 use std::io::Read;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
 use clap::{Parser, Subcommand};
@@ -173,7 +173,7 @@ fn read_input(input: &str) -> Result<String, u8> {
     Ok(input.to_string())
 }
 
-fn read_file(path: &PathBuf) -> Result<String, u8> {
+fn read_file(path: &Path) -> Result<String, u8> {
     std::fs::read_to_string(path).map_err(|e| fail_usage(&format!("{}: {e}", path.display())))
 }
 
@@ -202,7 +202,7 @@ fn print(json_mode: bool, data: &Value, lines: &[String]) -> u8 {
     EXIT_OK
 }
 
-fn load_keys(keys: Option<&PathBuf>, key_set_url: Option<&str>) -> Result<KeySet, u8> {
+fn load_keys(keys: Option<&Path>, key_set_url: Option<&str>) -> Result<KeySet, u8> {
     match (keys, key_set_url) {
         (Some(_), Some(_)) => Err(fail_usage(
             "pass exactly one of --keys <file> and --key-set-url <url>",
@@ -221,24 +221,52 @@ fn load_keys(keys: Option<&PathBuf>, key_set_url: Option<&str>) -> Result<KeySet
     }
 }
 
+/// The most bytes of a key set the tool will read.
+#[cfg(feature = "cli-http")]
+const MAX_KEY_SET_BYTES: usize = 1024 * 1024;
+
 /// The only network call in the tool.
+///
+/// The key set decides which receipts are trusted, so it is fetched only over
+/// https: with plain http anyone on the path could swap in their own keys and
+/// make forged receipts verify.
 fn fetch_key_set(url: &str) -> Result<String, u8> {
-    if !url.starts_with("https://") && !url.starts_with("http://") {
-        return Err(fail_usage("--key-set-url must be an http(s) URL"));
+    if !url.starts_with("https://") {
+        return Err(fail_usage("--key-set-url must be an https URL"));
     }
-    // std-only fetch is not available; the operator pastes the document when
-    // offline. When built with the `cli-http` feature a real fetch is used.
     #[cfg(feature = "cli-http")]
     {
-        let body = reqwest::blocking::get(url)
-            .and_then(|r| r.error_for_status())
-            .and_then(|r| r.text())
+        use std::time::Duration;
+        // A redirect may only lead to another https URL, and only a few times.
+        let redirects = reqwest::redirect::Policy::custom(|attempt| {
+            if attempt.url().scheme() != "https" {
+                attempt.error("a redirect to a non-https URL")
+            } else if attempt.previous().len() >= 3 {
+                attempt.error("too many redirects")
+            } else {
+                attempt.follow()
+            }
+        });
+        let client = reqwest::blocking::Client::builder()
+            .timeout(Duration::from_secs(10))
+            .redirect(redirects)
+            .build()
             .map_err(|e| fail(&format!("key-set-url: {e}")))?;
-        return Ok(body);
+        let bytes = client
+            .get(url)
+            .send()
+            .and_then(|r| r.error_for_status())
+            .and_then(|r| r.bytes())
+            .map_err(|e| fail(&format!("key-set-url: {e}")))?;
+        if bytes.len() > MAX_KEY_SET_BYTES {
+            return Err(fail(&format!(
+                "key-set-url: the document is over {MAX_KEY_SET_BYTES} bytes"
+            )));
+        }
+        String::from_utf8(bytes.to_vec()).map_err(|_| fail("key-set-url: not UTF-8 text"))
     }
     #[cfg(not(feature = "cli-http"))]
     {
-        let _ = url;
         Err(fail(
             "--key-set-url needs the cli-http feature; pass --keys <file> instead",
         ))
@@ -248,7 +276,7 @@ fn fetch_key_set(url: &str) -> Result<String, u8> {
 fn verify_receipt_cmd(
     json_mode: bool,
     input: &str,
-    keys: Option<&PathBuf>,
+    keys: Option<&Path>,
     key_set_url: Option<&str>,
 ) -> Result<u8, u8> {
     let text = read_input(input)?;
@@ -282,7 +310,10 @@ fn verify_receipt_cmd(
                 "reason": failure.reason,
             });
             if json_mode {
-                println!("{}", serde_json::to_string_pretty(&data).unwrap_or_default());
+                println!(
+                    "{}",
+                    serde_json::to_string_pretty(&data).unwrap_or_default()
+                );
             } else {
                 eprintln!("tollway: {}", failure.reason);
             }
@@ -294,7 +325,7 @@ fn verify_receipt_cmd(
 fn verify_log_cmd(
     json_mode: bool,
     input: &str,
-    keys: Option<&PathBuf>,
+    keys: Option<&Path>,
     key_set_url: Option<&str>,
 ) -> Result<u8, u8> {
     let text = read_input(input)?;
@@ -306,14 +337,13 @@ fn verify_log_cmd(
         "total": results.len(),
         "failed": failed,
     });
-    let lines = vec![format!(
-        "{} receipts, {} failed",
-        results.len(),
-        failed
-    )];
+    let lines = vec![format!("{} receipts, {} failed", results.len(), failed)];
     let code = if failed == 0 { EXIT_OK } else { EXIT_FAILURE };
     if json_mode {
-        println!("{}", serde_json::to_string_pretty(&data).unwrap_or_default());
+        println!(
+            "{}",
+            serde_json::to_string_pretty(&data).unwrap_or_default()
+        );
     } else {
         for line in lines {
             println!("{line}");
@@ -401,7 +431,8 @@ fn base64_decode(value: &str) -> Result<Vec<u8>, ()> {
     base64::engine::general_purpose::STANDARD
         .decode(value.trim().trim_end_matches('='))
         .or_else(|_| {
-            base64::engine::general_purpose::URL_SAFE_NO_PAD.decode(value.trim().trim_end_matches('='))
+            base64::engine::general_purpose::URL_SAFE_NO_PAD
+                .decode(value.trim().trim_end_matches('='))
         })
         .map_err(|_| ())
 }
@@ -421,7 +452,10 @@ fn policy_check_cmd(json_mode: bool, input: &str) -> Result<u8, u8> {
                 &[
                     String::from("valid policy"),
                     format!("  version {}", policy.policy_version),
-                    format!("  budgets {}", serde_json::to_string(&policy.budgets).unwrap_or_default()),
+                    format!(
+                        "  budgets {}",
+                        serde_json::to_string(&policy.budgets).unwrap_or_default()
+                    ),
                 ],
             ))
         }
@@ -440,7 +474,7 @@ fn policy_simulate_cmd(
     json_mode: bool,
     policy_input: &str,
     intent_input: &str,
-    history: Option<&PathBuf>,
+    history: Option<&Path>,
     now: Option<&str>,
 ) -> Result<u8, u8> {
     let policy_text = read_input(policy_input)?;
@@ -459,7 +493,10 @@ fn policy_simulate_cmd(
     let decision = policy.evaluate(&history, &intent, now);
     let data = policy.simulate(&history, &intent, now);
     if json_mode {
-        println!("{}", serde_json::to_string_pretty(&data).unwrap_or_default());
+        println!(
+            "{}",
+            serde_json::to_string_pretty(&data).unwrap_or_default()
+        );
     } else if decision.allowed {
         println!("allowed");
     } else {
@@ -474,4 +511,21 @@ fn policy_simulate_cmd(
     } else {
         EXIT_FAILURE
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::fetch_key_set;
+
+    #[test]
+    fn a_key_set_is_never_fetched_over_plain_http() {
+        for url in [
+            "http://keys.example/keys.json",
+            "ftp://x/y",
+            "file:///etc/passwd",
+            "keys.json",
+        ] {
+            assert!(fetch_key_set(url).is_err(), "{url} must be refused");
+        }
+    }
 }

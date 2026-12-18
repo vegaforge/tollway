@@ -69,9 +69,8 @@ impl Policy {
     /// Parses a policy document. Unknown fields are preserved by `serde` only
     /// on the typed subset; the version must be 1.
     pub fn load(value: &Value) -> Result<Self> {
-        let policy: Policy = serde_json::from_value(value.clone()).map_err(|e| {
-            Error::InvalidHeader(format!("policy: {e}"))
-        })?;
+        let policy: Policy = serde_json::from_value(value.clone())
+            .map_err(|e| Error::InvalidHeader(format!("policy: {e}")))?;
         if policy.policy_version != 1 {
             return Err(Error::InvalidHeader(format!(
                 "policyVersion {} is not supported",
@@ -122,7 +121,10 @@ impl Policy {
             return PolicyDecision {
                 allowed: false,
                 rule: Some("budget".into()),
-                detail: Some(format!("amount {:?} is not an integer string", request.amount)),
+                detail: Some(format!(
+                    "amount {:?} is not an integer string",
+                    request.amount
+                )),
             };
         };
         let day = day_prefix(now);

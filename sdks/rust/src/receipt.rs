@@ -4,7 +4,7 @@
 //! The signature covers the canonical JSON of `body` (see [`crate::canonical`]).
 
 use base64::{engine::general_purpose::URL_SAFE_NO_PAD as B64, Engine};
-use ed25519_dalek::{Signature, Verifier, VerifyingKey};
+use ed25519_dalek::{Signature, VerifyingKey};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 
@@ -51,15 +51,7 @@ pub fn parse_signed_receipt_value(value: &Value) -> Result<SignedReceipt> {
             .and_then(Value::as_object)
             .ok_or_else(|| Error::CorruptReceipt("receipt body is not an object".into()))?;
         for field in [
-            "id",
-            "issuedAt",
-            "payee",
-            "asset",
-            "model",
-            "resource",
-            "network",
-            "payer",
-            "amount",
+            "id", "issuedAt", "payee", "asset", "model", "resource", "network", "payer", "amount",
         ] {
             let text = receipt
                 .get(field)
@@ -93,7 +85,10 @@ pub fn decode_receipt_header(header: &str) -> Result<SignedReceipt> {
 }
 
 /// Verifies `receipt` against `keys`. Only Ed25519 is accepted.
-pub fn verify_signed_receipt(receipt: &SignedReceipt, keys: &KeySet) -> std::result::Result<(), VerifyFailure> {
+pub fn verify_signed_receipt(
+    receipt: &SignedReceipt,
+    keys: &KeySet,
+) -> std::result::Result<(), VerifyFailure> {
     if receipt.signature.algorithm != "Ed25519" {
         return Err(VerifyFailure {
             key_id: Some(receipt.signature.key_id.clone()),
@@ -121,10 +116,13 @@ pub fn verify_signed_receipt(receipt: &SignedReceipt, keys: &KeySet) -> std::res
     })?;
     let signature = Signature::from_bytes(&sig_array);
     let message = canonical_json(&receipt.receipt).into_bytes();
-    key.verify(&message, &signature).map_err(|_| VerifyFailure {
-        key_id: Some(receipt.signature.key_id.clone()),
-        reason: "signature does not verify against any trusted key".into(),
-    })
+    // Strict verification also rejects weak public keys and non-canonical
+    // signatures, which plain `verify` accepts.
+    key.verify_strict(&message, &signature)
+        .map_err(|_| VerifyFailure {
+            key_id: Some(receipt.signature.key_id.clone()),
+            reason: "signature does not verify against any trusted key".into(),
+        })
 }
 
 /// Signs a receipt body with `signer`, producing a signed receipt.
@@ -166,11 +164,14 @@ impl VerifyingKeyPair {
 }
 
 /// Collects verify results for a receipt log (JSON array of signed receipts).
-pub fn verify_receipt_log(text: &str, keys: &KeySet) -> Result<Vec<std::result::Result<(), VerifyFailure>>> {
+pub fn verify_receipt_log(
+    text: &str,
+    keys: &KeySet,
+) -> Result<Vec<std::result::Result<(), VerifyFailure>>> {
     let value: Value = serde_json::from_str(text)?;
-    let items = value.as_array().ok_or_else(|| {
-        Error::CorruptReceipt("receipt log is not a JSON array".into())
-    })?;
+    let items = value
+        .as_array()
+        .ok_or_else(|| Error::CorruptReceipt("receipt log is not a JSON array".into()))?;
     let mut out = Vec::with_capacity(items.len());
     for item in items {
         match parse_signed_receipt_value(item) {

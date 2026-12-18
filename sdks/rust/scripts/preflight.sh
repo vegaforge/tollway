@@ -20,6 +20,10 @@ done
 cargo fmt --check
 cargo clippy --locked --all-targets -- -D warnings
 cargo test --locked
+# The optional features (tower, client, actix, cli-http) hold real code. A run
+# on the default features alone would never compile them.
+cargo clippy --locked --all-targets --all-features -- -D warnings
+cargo test --locked --all-features
 
 if [ "$SKIP_BUILD" = "true" ]; then
   echo "[rust] Build skipped (--fast)."
