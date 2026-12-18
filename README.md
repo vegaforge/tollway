@@ -208,6 +208,7 @@ The demo also runs named scenarios. With no argument it runs the x402 demo above
 ```bash
 MOCK_MODE=true pnpm --filter @vegaforge/tollway-demo start -- x402         # the default
 MOCK_MODE=true pnpm --filter @vegaforge/tollway-demo start -- mpp-charge   # mock mode only
+MOCK_MODE=true pnpm --filter @vegaforge/tollway-demo start -- mpp-channel  # mock mode only
 MOCK_MODE=true pnpm --filter @vegaforge/tollway-demo start -- all-models   # mock mode only
 ```
 
@@ -215,9 +216,8 @@ MOCK_MODE=true pnpm --filter @vegaforge/tollway-demo start -- all-models   # moc
 | --- | --- |
 | `x402` | One per-request x402 payment producing a canonical receipt. Runs in mock or live mode. |
 | `mpp-charge` | The same route with only the paywall's model switched to MPP charge: the same route serves both models with a config flag. |
-| `all-models` | Runs `x402` then `mpp-charge` and prints one table. It exits non-zero if any receipt fails verification. CI runs it in mock mode on every commit. |
-
-The MPP channel scenarios join once the gate accepts channel vouchers (#173).
+| `mpp-channel` | One cumulative channel voucher producing a channel-commitment receipt. |
+| `all-models` | Runs `x402`, `mpp-charge`, `mpp-channel` and the two-option route, then prints one table. It exits non-zero if any receipt fails verification. CI runs it in mock mode on every commit. |
 
 Gate a route on the service side:
 

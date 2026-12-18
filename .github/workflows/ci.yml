@@ -131,8 +131,7 @@ jobs:
         run: pnpm test
 
       # docs/design.md "Testing": the end-to-end demo runs in CI on every
-      # commit. x402 and MPP charge for now; MPP channel joins once the gate
-      # accepts vouchers (#173). (#242)
+      # commit. It covers x402, MPP charge, MPP channel and payment options.
       - name: Build demo dependencies
         run: pnpm --filter "@vegaforge/tollway-demo^..." build
 
