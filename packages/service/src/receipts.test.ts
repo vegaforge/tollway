@@ -5,9 +5,9 @@
 
 import {
   buildReceipt,
-  createKeySetVerifier,
   Ed25519Signer,
   Ed25519Verifier,
+  type ReceiptVerifier,
   type SignedReceipt,
   signReceipt,
 } from "@vegaforge/tollway-core";
@@ -136,12 +136,18 @@ describe("POST /v1/receipts - signature verification (#368)", () => {
     expect(getGood.status).toBe(404);
   });
 
-  it("accepts a receipt signed with any key in a key-set verifier", async () => {
+  it("accepts a receipt signed with any key in a multi-key verifier", async () => {
     const keyA = await Ed25519Signer.generate("key-a");
     const keyB = await Ed25519Signer.generate("key-b");
     const verifierA = await Ed25519Verifier.forSigner(keyA);
     const verifierB = await Ed25519Verifier.forSigner(keyB);
-    const verifier = createKeySetVerifier([verifierA, verifierB]);
+    const verifier: ReceiptVerifier = {
+      async verify(receipt) {
+        const a = await verifierA.verify(receipt);
+        if (a.valid) return a;
+        return verifierB.verify(receipt);
+      },
+    };
     const { app } = await testService({ modules: [receiptsModule({ verifier })] });
 
     const signedWithA = await signReceipt(buildReceipt(baseInput("keyset-a")), keyA);
