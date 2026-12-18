@@ -522,7 +522,7 @@ fn binding_mismatch(receipt: &Value, offer: &PaymentOffer) -> Option<&'static st
 }
 
 /// The current time as `YYYY-MM-DDTHH:MM:SS.mmmZ`.
-fn iso_now() -> String {
+pub(crate) fn iso_now() -> String {
     let now = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
         .unwrap_or_default();

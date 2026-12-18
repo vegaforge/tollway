@@ -1,0 +1,51 @@
+[package]
+name = "tollway-sdk-fuzz"
+version = "0.0.0"
+publish = false
+edition = "2021"
+
+[package.metadata]
+cargo-fuzz = true
+
+[dependencies]
+libfuzzer-sys = "0.4"
+serde_json = "1"
+tollway-sdk = { path = ".." }
+
+# Prevent this from being included in a parent workspace.
+[workspace]
+
+[[bin]]
+name = "fuzz_header_decode"
+path = "fuzz_targets/fuzz_header_decode.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "fuzz_challenge_parse"
+path = "fuzz_targets/fuzz_challenge_parse.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "fuzz_receipt_parse"
+path = "fuzz_targets/fuzz_receipt_parse.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "fuzz_keyset_parse"
+path = "fuzz_targets/fuzz_keyset_parse.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "fuzz_policy_load"
+path = "fuzz_targets/fuzz_policy_load.rs"
+test = false
+doc = false
+bench = false
