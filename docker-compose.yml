@@ -1,0 +1,101 @@
+# Tollway service – local development stack
+#
+# Starts the tollway-service together with PostgreSQL and Redis.
+# Redis is used for future persistent store implementations (see docs/adr for
+# the roadmap); the service today uses in-memory stores, but the compose file
+# wires them in now so the topology matches a real deployment.
+#
+# Usage:
+#   cp .env.example .env          # fill in TOLLWAY_SERVICE_API_KEYS
+#   docker compose up --build
+#
+# Every port is published on 127.0.0.1 only. PostgreSQL has a development
+# password and Redis has none, so neither is reachable from other machines.
+#
+# The service listens on http://localhost:8787.
+# PostgreSQL listens on localhost:5432 (for local psql / migrations).
+# Redis listens on localhost:6379.
+#
+# See docs/docker.md for a full walkthrough.
+
+services:
+  # --------------------------------------------------------------------------
+  # tollway-service
+  # --------------------------------------------------------------------------
+  service:
+    build:
+      context: .
+      dockerfile: packages/service/Dockerfile
+    image: tollway-service:local
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    environment:
+      TOLLWAY_SERVICE_PORT: "8787"
+      # Bind to all interfaces inside the container so Docker's port mapping works.
+      TOLLWAY_SERVICE_HOST: "0.0.0.0"
+      # Required – set in .env or the shell. At least one tenant key must be
+      # configured. Generate a hash with:
+      #   printf '%s' "$KEY" | docker compose run --rm service node dist/bin.js hash-key
+      TOLLWAY_SERVICE_API_KEYS: "${TOLLWAY_SERVICE_API_KEYS}"
+      # Optional – recommended when running multiple replicas.
+      TOLLWAY_SERVICE_CURSOR_SECRET: "${TOLLWAY_SERVICE_CURSOR_SECRET:-}"
+      # Optional – operator keys for GET /v1/admin/tenants.
+      TOLLWAY_SERVICE_OPERATOR_KEYS: "${TOLLWAY_SERVICE_OPERATOR_KEYS:-}"
+    ports:
+      - "127.0.0.1:8787:8787"
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8787/healthz"]
+      interval: 15s
+      timeout: 5s
+      start_period: 15s
+      retries: 3
+
+  # --------------------------------------------------------------------------
+  # PostgreSQL
+  # --------------------------------------------------------------------------
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: tollway
+      POSTGRES_USER: tollway
+      POSTGRES_PASSWORD: "${POSTGRES_PASSWORD:-tollway_dev}"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    ports:
+      - "127.0.0.1:5432:5432"
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U tollway -d tollway"]
+      interval: 10s
+      timeout: 5s
+      start_period: 10s
+      retries: 5
+
+  # --------------------------------------------------------------------------
+  # Redis
+  # --------------------------------------------------------------------------
+  redis:
+    image: redis:7-alpine
+    command: >
+      redis-server
+      --save 60 1
+      --loglevel warning
+    volumes:
+      - redis_data:/data
+    ports:
+      - "127.0.0.1:6379:6379"
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      start_period: 5s
+      retries: 5
+
+volumes:
+  postgres_data:
+  redis_data:
