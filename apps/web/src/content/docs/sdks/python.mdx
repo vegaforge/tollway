@@ -1,0 +1,82 @@
+---
+title: Python quickstart
+description: Read a 402, check the offer, choose a model and keep receipts from Python
+---
+
+<Callout type="warn">
+  **Preview.** The Python SDK is not on PyPI yet and its API can still change. It has no HTTP client or
+  signer yet: it reads and checks challenges and keeps receipts.
+</Callout>
+
+## Install
+
+The SDK lives in `sdks/python` of the repository and supports Python 3.11 to 3.14.
+
+```bash
+git clone https://github.com/vegaforge/tollway.git
+cd tollway/sdks/python
+uv sync
+```
+
+## Read a 402 and choose how to pay
+
+A 402 arrives as a status and headers. `offer_from_challenge` turns x402 and MPP challenges into one offer, `run_offer_checks` refuses an offer that breaks your limits before anything is signed, and `select_model` picks the settlement model.
+
+```python
+from tollway import (
+    OfferChecks,
+    encode_x402_header,
+    offer_from_challenge,
+    run_offer_checks,
+    select_model,
+)
+
+resource = "https://api.example.test/quotes/latest"
+challenge = {
+    "x402Version": 2,
+    "accepts": [
+        {
+            "scheme": "exact",
+            "network": "stellar:testnet",
+            "asset": "CAEQSCIJBEEQSCIJBEEQSCIJBEEQSCIJBEEQSCIJBEEQSCIJBEEQTD2L",
+            "amount": "10000",
+            "payTo": "GADQOBYHA4DQOBYHA4DQOBYHA4DQOBYHA4DQOBYHA4DQOBYHA4DQOZPI",
+            "maxTimeoutSeconds": 60,
+        }
+    ],
+}
+headers = {"PAYMENT-REQUIRED": encode_x402_header(challenge)}
+
+offer = offer_from_challenge(402, headers, resource, "testnet")
+run_offer_checks(
+    offer,
+    resource,
+    "testnet",
+    OfferChecks(max_amount={offer.asset: "50000"}),
+)
+decision = select_model(offer, allowed_models=["x402", "mpp-charge"])
+print(decision.model, offer.amount)
+```
+
+Amounts are integer strings in the asset's smallest unit and are held as `int`, never as floats. An offer that asks for more than `max_amount`, names another network, or is for another resource raises before any payment.
+
+## Keep receipts across restarts
+
+`SqliteReceiptStore` keeps every receipt in one owner-only file. A restarted agent rebuilds what it already spent from the store, so its budgets do not reset.
+
+```python
+from tollway import ReceiptFilter, SqliteReceiptStore, spent_since
+
+with SqliteReceiptStore("agent.db") as store:
+    page = store.query(ReceiptFilter(asset="USDC"), limit=20)
+    spent_today = spent_since(
+        store.spend_history(), asset="USDC", since="2026-12-18T00:00:00.000Z"
+    )
+    print(len(page.items), spent_today)
+```
+
+`put` checks a receipt's shape and, if you pass a `verifier`, its signature before it is stored. A second receipt with the same id but different content raises `receipt-conflict`.
+
+## Next
+
+The shared vectors the SDK is tested against are described in [the vectors README](https://github.com/vegaforge/tollway/blob/dev/spec/vectors/README.md). Pick the SDK status and install details from [SDKs](/docs/sdks).

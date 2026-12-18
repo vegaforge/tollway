@@ -14,7 +14,8 @@
     "api": "typedoc && node typedoc/check-api.mjs",
     "postinstall": "fumadocs-mdx",
     "test": "vitest run",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test:e2e": "next build && playwright test"
   },
   "dependencies": {
     "@stellar/stellar-base": "15.0.0",
@@ -31,6 +32,8 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
+    "@playwright/test": "1.66.0",
     "@tailwindcss/postcss": "^4.3.5",
     "@testing-library/jest-dom": "^6.9.1",
     "@testing-library/react": "^16.3.3",
