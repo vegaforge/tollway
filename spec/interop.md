@@ -17,7 +17,7 @@ The first line it prints is `{"url", "keyId", "publicKey"}`: its base URL, and t
 
 ## `pay --url <url> --key-id <id> --public-key <key> [--method <method>] [--body <text>]`
 
-Pays for one request and verifies the receipt with the given key. `--method` defaults to `GET`. It prints `{"status", "body", "receipt"}`, where `body` is the response text. It fails if no payment was made or the receipt does not verify.
+Pays for one request and verifies the receipt with the given key. `--method` defaults to `GET`. The runner passes every option as `--name=value`, because a base64url key can start with `-` and a parser reads `--public-key -abc` as two flags. A client must accept the `--name=value` form. It prints `{"status", "body", "receipt"}`, where `body` is the response text. It fails if no payment was made or the receipt does not verify.
 
 ## The mock payment
 
