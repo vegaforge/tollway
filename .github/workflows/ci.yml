@@ -369,11 +369,290 @@ jobs:
         if: steps.paths.outputs.changed == 'false'
         run: echo "No dashboard, dependency, lockfile, or workflow changes; browser suite not needed."
 
+  sdk-python:
+    name: Python SDK
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Check changed paths
+        id: paths
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          if [ "$EVENT" != "pull_request" ]; then
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if git diff --quiet "$BASE" HEAD -- sdks/python spec; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: astral-sh/setup-uv@e06108dd0aef18192324c70427afc47652e63a82 # v7.5.0
+        if: steps.paths.outputs.changed == 'true'
+        with:
+          version: 0.13.12
+
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        if: steps.paths.outputs.changed == 'true'
+        with:
+          path: ~/.cache/uv
+          key: ${{ runner.os }}-uv-${{ hashFiles('sdks/python/uv.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-uv-
+
+      - name: SDK gates
+        if: steps.paths.outputs.changed == 'true'
+        run: bash scripts/sdk-preflight.sh "$PWD" --language python
+
+      - name: Report
+        if: steps.paths.outputs.changed == 'false'
+        run: echo "No Python SDK or spec changes; SDK gates not needed."
+
+  sdk-rust:
+    name: Rust SDK
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Check changed paths
+        id: paths
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          if [ "$EVENT" != "pull_request" ]; then
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if git diff --quiet "$BASE" HEAD -- sdks/rust spec; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Select the pinned toolchain
+        if: steps.paths.outputs.changed == 'true'
+        run: rustup show
+
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        if: steps.paths.outputs.changed == 'true'
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            sdks/rust/target
+          key: ${{ runner.os }}-cargo-${{ hashFiles('sdks/rust/Cargo.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-cargo-
+
+      - name: SDK gates
+        if: steps.paths.outputs.changed == 'true'
+        run: bash scripts/sdk-preflight.sh "$PWD" --language rust
+
+      - name: Report
+        if: steps.paths.outputs.changed == 'false'
+        run: echo "No Rust SDK or spec changes; SDK gates not needed."
+
+  sdk-go:
+    name: Go SDK
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Check changed paths
+        id: paths
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          if [ "$EVENT" != "pull_request" ]; then
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if git diff --quiet "$BASE" HEAD -- sdks/go spec; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/setup-go@4dc6199c7b1a012772edbd06daecab0f50c9053c # v6.1.0
+        if: steps.paths.outputs.changed == 'true'
+        with:
+          go-version: 1.23.5
+          cache: false
+
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        if: steps.paths.outputs.changed == 'true'
+        with:
+          path: |
+            ~/go/pkg/mod
+            ~/.cache/go-build
+          key: ${{ runner.os }}-go-${{ hashFiles('sdks/go/go.sum') }}
+          restore-keys: |
+            ${{ runner.os }}-go-
+
+      - name: SDK gates
+        if: steps.paths.outputs.changed == 'true'
+        run: bash scripts/sdk-preflight.sh "$PWD" --language go
+
+      - name: Report
+        if: steps.paths.outputs.changed == 'false'
+        run: echo "No Go SDK or spec changes; SDK gates not needed."
+
+  sdk-jvm:
+    name: JVM SDK
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Check changed paths
+        id: paths
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          if [ "$EVENT" != "pull_request" ]; then
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if git diff --quiet "$BASE" HEAD -- sdks/jvm spec; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/setup-java@b843ebf9b913146b38da2eaa7aeddf76074ae1ad # v6.1.0
+        if: steps.paths.outputs.changed == 'true'
+        with:
+          distribution: temurin
+          java-version: 21.0.10+7
+
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        if: steps.paths.outputs.changed == 'true'
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: ${{ runner.os }}-gradle-${{ hashFiles('sdks/jvm/gradle.lockfile') }}
+          restore-keys: |
+            ${{ runner.os }}-gradle-
+
+      - name: SDK gates
+        if: steps.paths.outputs.changed == 'true'
+        run: bash scripts/sdk-preflight.sh "$PWD" --language jvm
+
+      - name: Report
+        if: steps.paths.outputs.changed == 'false'
+        run: echo "No JVM SDK or spec changes; SDK gates not needed."
+
+  sdk-dotnet:
+    name: .NET SDK
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Check changed paths
+        id: paths
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          if [ "$EVENT" != "pull_request" ]; then
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if git diff --quiet "$BASE" HEAD -- sdks/dotnet spec; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/setup-dotnet@a98b56852c35b8e3190ac28c8c2271da59106c68 # v6.0.0
+        if: steps.paths.outputs.changed == 'true'
+        with:
+          dotnet-version: 10.0.100
+
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        if: steps.paths.outputs.changed == 'true'
+        with:
+          path: ~/.nuget/packages
+          key: ${{ runner.os }}-nuget-${{ hashFiles('sdks/dotnet/**/packages.lock.json') }}
+          restore-keys: |
+            ${{ runner.os }}-nuget-
+
+      - name: SDK gates
+        if: steps.paths.outputs.changed == 'true'
+        run: bash scripts/sdk-preflight.sh "$PWD" --language dotnet
+
+      - name: Report
+        if: steps.paths.outputs.changed == 'false'
+        run: echo "No .NET SDK or spec changes; SDK gates not needed."
+
+  mock-facilitator-image:
+    name: mock facilitator image
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Check changed paths
+        id: paths
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          if [ "$EVENT" != "pull_request" ]; then
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if git diff --quiet "$BASE" HEAD -- tools/mock-facilitator .dockerignore \
+              pnpm-lock.yaml pnpm-workspace.yaml package.json .github/workflows/ci.yml; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Build the image
+        if: steps.paths.outputs.changed == 'true'
+        run: docker build -f tools/mock-facilitator/Dockerfile -t tollway-mock-facilitator:ci .
+
+      - name: Report
+        if: steps.paths.outputs.changed == 'false'
+        run: echo "No mock facilitator or workspace changes; image build not needed."
+
   quality:
     name: quality
     runs-on: ubuntu-latest
     timeout-minutes: 5
-    needs: [branch-flow, checks, tests, adapter-next-matrix, edge, build, e2e]
+    needs: [branch-flow, checks, tests, adapter-next-matrix, edge, build, e2e, mock-facilitator-image,
+            sdk-python, sdk-rust, sdk-go, sdk-jvm, sdk-dotnet]
     if: always()
     steps:
       # Anything other than success fails this job, including a cancelled or
@@ -389,7 +668,9 @@ jobs:
           echo "  edge runtimes: ${{ needs.edge.result }}"
           echo "  build:  ${{ needs.build.result }}"
           echo "  e2e:    ${{ needs.e2e.result }}"
+          echo "  image:  ${{ needs.mock-facilitator-image.result }}"
+          echo "  SDKs:   ${{ needs.sdk-python.result }}, ${{ needs.sdk-rust.result }}, ${{ needs.sdk-go.result }}, ${{ needs.sdk-jvm.result }}, ${{ needs.sdk-dotnet.result }}"
           exit 1
 
       - name: Report
-        run: echo "branch flow, checks, tests, Next adapter matrix, edge runtimes, build and dashboard e2e all succeeded."
+        run: echo "branch flow, checks, tests, Next adapter matrix, edge runtimes, build, dashboard e2e, mock facilitator image and every SDK gate all succeeded."
