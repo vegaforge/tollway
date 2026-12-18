@@ -124,6 +124,8 @@ describe("createChannelWatchtower", () => {
       rpcUrl: "https://rpc.example",
       intervalMs: 1_000,
       safetyMarginLedgers: 1,
+      // Run the retry backoff without waiting a real second.
+      setTimeout: (handler) => setTimeout(handler, 0),
       cursorStore: { get: async () => undefined, set: async () => undefined },
       onDispute: async (dispute) => {
         disputes.push(dispute);
@@ -138,26 +140,27 @@ describe("createChannelWatchtower", () => {
 
   it("reports a loss when settlement keeps failing past the safety margin", async () => {
     const h = harness();
-    let reads = 0;
-    h.rpc.getChannelState = vi.fn(async () => {
-      reads += 1;
-      return {
-        closeEffectiveAtLedger: 30,
-        refundWaitingPeriod: 20,
-        currentLedger: reads > 2 ? 29 : 10,
-        balance: "100",
-      };
-    });
+    const settle = vi.fn(async () => Promise.reject(new Error("nope")));
+    // The ledger moves past the safety margin only once a settle attempt failed,
+    // so the result does not depend on how many times the state is read.
+    h.rpc.getChannelState = vi.fn(async () => ({
+      closeEffectiveAtLedger: 30,
+      refundWaitingPeriod: 20,
+      currentLedger: settle.mock.calls.length > 0 ? 29 : 10,
+      balance: "100",
+    }));
     const losses: unknown[] = [];
     const errors: unknown[] = [];
     const tower = createChannelWatchtower({
       registry: { list: async () => [channel] },
-      settlement: { settle: vi.fn(async () => Promise.reject(new Error("nope"))) },
+      settlement: { settle },
       rpc: h.rpc,
       network: "testnet",
       rpcUrl: "https://rpc.example",
       intervalMs: 1_000,
       safetyMarginLedgers: 1,
+      // Run the retry backoff without waiting a real second.
+      setTimeout: (handler) => setTimeout(handler, 0),
       cursorStore: { get: async () => undefined, set: async () => undefined },
       onLoss: async (loss) => {
         losses.push(loss);

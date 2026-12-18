@@ -1,3 +1,11 @@
+---
+date: 2026-12-17
+feature: Watchtower follow-ups, reservation settlement note and reconciliation runner tests
+scope: feat
+packages: ["@vegaforge/tollway-server", "@vegaforge/tollway-core", "@vegaforge/tollway-reconcile"]
+scenario-impact: none
+---
+
 # Wave 12 follow-ups (#294, #357, #365)
 
 ## What changed

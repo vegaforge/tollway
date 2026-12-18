@@ -190,8 +190,7 @@ export function createChannelWatchtower(
   const clearTimer = options.clearTimeout ?? clearTimeout;
   const sharedCursor = options.cursorStore;
   const cursorFor = (channelId: string): WatchtowerCursorStore => ({
-    get: async () =>
-      options.cursors ? options.cursors.get(channelId) : sharedCursor?.get(),
+    get: async () => (options.cursors ? options.cursors.get(channelId) : sharedCursor?.get()),
     set: async (ledger) => {
       if (options.cursors) return options.cursors.set(channelId, ledger);
       if (!sharedCursor) throw new Error("cursor store is not configured");

@@ -365,30 +365,34 @@ describe("createReconciliationRunner", () => {
     const cursors = createMemoryCursorStore();
     const reconciler = createReconciler();
 
-    let seen = 0;
-    const wrappedResults = {
-      ...results,
-      put: async (outcome: ReconciliationOutcome) => {
-        seen += 1;
-        await results.put(outcome);
-        if (seen === 2) throw new Error("crash");
+    // The process dies while the source serves the second page. The first
+    // page's results and cursor are already persisted.
+    const requestedCursors: Array<string | undefined> = [];
+    let crashOnSecondPage = true;
+    const crashingSource = {
+      listChannels: async (cursor?: string, limit?: number) => {
+        requestedCursors.push(cursor);
+        if (crashOnSecondPage && cursor !== undefined) throw new Error("crash");
+        return source.listChannels(cursor, limit);
       },
     };
 
     const runner1 = createReconciliationRunner({
-      sources: { channels: source },
+      sources: { channels: crashingSource },
       reconciler,
-      results: wrappedResults,
+      results,
       cursors,
       pageSize: 2,
       concurrency: 1,
     });
-    await expect(runner1.runOnce()).rejects.toThrow();
-    // cursor should not advance past the failed page
-    expect(await cursors.get("channels")).not.toBe("4");
+    await expect(runner1.runOnce()).rejects.toThrow("crash");
+    const savedCursor = await cursors.get("channels");
+    expect(savedCursor).toBeDefined();
 
+    crashOnSecondPage = false;
+    requestedCursors.length = 0;
     const runner2 = createReconciliationRunner({
-      sources: { channels: source },
+      sources: { channels: crashingSource },
       reconciler,
       results,
       cursors,
@@ -396,6 +400,8 @@ describe("createReconciliationRunner", () => {
       concurrency: 1,
     });
     await runner2.runOnce();
+    // The resumed run starts at the saved cursor, not at the first page.
+    expect(requestedCursors[0]).toBe(savedCursor);
 
     const outcomes = await Promise.all(
       channels.map((channel) => results.get({ kind: "channel", channelId: channel.channelId })),
