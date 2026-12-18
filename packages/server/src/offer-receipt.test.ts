@@ -24,7 +24,7 @@ import {
 import { describe, expect, it, vi } from "vitest";
 import { createInMemorySettlementCache } from "./cache.js";
 import { createMockFacilitator } from "./facilitator.js";
-import { createPaywall, type PaywallConfig, type PaywallDeps } from "./gate.js";
+import type { PaywallConfig, PaywallDeps } from "./gate.js";
 import {
   decodePaymentRequiredHeader,
   decodePaymentResponseHeader,
@@ -37,6 +37,7 @@ import {
   createOfferReceiptJwsSigner,
   didKeyFromEd25519PublicKey,
 } from "./offer-receipt.js";
+import { createPaywall } from "./paywall.js";
 
 const PAYEE = "GBZXN7PIRZGNMHGA7MUUUF4GWPY5AYPV6LY4UV2GL6VJGIQRXFDNMADI";
 const ASSET = "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA";

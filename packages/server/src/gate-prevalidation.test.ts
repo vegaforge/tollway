@@ -2,13 +2,14 @@ import { Ed25519Signer } from "@vegaforge/tollway-core";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { createInMemorySettlementCache } from "./cache.js";
 import { createMockFacilitator, type FacilitatorClient } from "./facilitator.js";
-import { createPaywall, type PaywallConfig, type PaywallDeps } from "./gate.js";
+import type { PaywallConfig, PaywallDeps } from "./gate.js";
 import {
   decodePaymentRequiredHeader,
   encodePaymentSignatureHeader,
   PAYMENT_REQUIRED_HEADER,
   PAYMENT_SIGNATURE_HEADER,
 } from "./headers.js";
+import { createPaywall } from "./paywall.js";
 import { createLatestLedgerSource } from "./stellar-static-validation.js";
 import {
   AMOUNT,

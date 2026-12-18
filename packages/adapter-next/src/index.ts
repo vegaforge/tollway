@@ -11,21 +11,23 @@
  */
 
 import type { SignedReceipt } from "@vegaforge/tollway-core";
+import type {
+  AuthorizedPayment,
+  AuthorizeOutcome,
+  Gate,
+  PaywallOptions,
+  RouteTable,
+  SettleOutcome,
+  TollwayRequest,
+} from "@vegaforge/tollway-server";
 import {
-  type AuthorizedPayment,
-  type AuthorizeOutcome,
-  type Gate,
-  type PaywallOptions,
-  type RouteTable,
   readBodyStream,
   readBodyWithin,
   renderGateRejection,
   responseTooLarge,
-  type SettleOutcome,
   settlementTiming,
-  type TollwayRequest,
   twoPhaseAuthorizer,
-} from "@vegaforge/tollway-server";
+} from "@vegaforge/tollway-server/edge";
 
 /** Extra argument a paid handler receives: the verified receipt. */
 export type PaidContext = { receipt: SignedReceipt };
