@@ -1,5 +1,5 @@
 import { Ed25519Signer } from "@vegaforge/tollway-core";
-import { createHttpFacilitator, createPaywall } from "@vegaforge/tollway-server";
+import { createHttpFacilitator, createPaywall } from "@vegaforge/tollway-server/edge";
 
 /**
  * The smallest useful Worker: one paid route through the HTTP facilitator.

@@ -7,21 +7,23 @@
  * "Repository layout".
  */
 
+import type {
+  AuthorizedPayment,
+  AuthorizeOutcome,
+  Gate,
+  GateOutcome,
+  PaywallOptions,
+  RouteTable,
+  TollwayRequest,
+} from "@vegaforge/tollway-server";
 import {
-  type AuthorizedPayment,
-  type AuthorizeOutcome,
-  type Gate,
-  type GateOutcome,
-  type PaywallOptions,
-  type RouteTable,
   readBodyStream,
   readBodyWithin,
   renderGateRejection,
   responseTooLarge,
   settlementTiming,
-  type TollwayRequest,
   twoPhaseAuthorizer,
-} from "@vegaforge/tollway-server";
+} from "@vegaforge/tollway-server/edge";
 import type { Context, MiddlewareHandler } from "hono";
 
 /** Where the verified receipt is stashed on the Hono context for downstream handlers. */

@@ -82,6 +82,26 @@ export type PolicyHeadroom = {
   limitedBy: Exclude<ChannelOpenRule, "min-channel-deposit"> | null;
 };
 
+/** One spend ceiling's usage at the moment the caller asks (#364). */
+export type BudgetUsage = {
+  rule: Exclude<ChannelOpenRule, "min-channel-deposit">;
+  asset: string;
+  payee: string;
+  /** The ceiling, as an integer string in the asset's smallest unit. */
+  limit: string;
+  /** Committed spend plus any spend held by a live reservation. */
+  used: string;
+  /** Room left under the ceiling, never negative. */
+  remaining: string;
+  /**
+   * Identifies the period this usage belongs to. A client keys its
+   * "already warned" state on it, so a new period re-arms the thresholds.
+   */
+  periodId: string;
+  /** Whole basis points of `limit` that fire a warning for this ceiling. */
+  warningThresholdsBps: readonly number[];
+};
+
 /**
  * A payment's spend, held against every budget and window until it is
  * committed or released (#189). Only the engine that issued it can settle it.
@@ -154,6 +174,13 @@ export interface PolicyEngine {
    * so engines written before this release still satisfy the interface.
    */
   headroom?(asset: string, payee: string): Promise<PolicyHeadroom>;
+  /**
+   * Usage of every spend ceiling that applies to one asset and payee (#364).
+   * Read-only, and optional like `headroom` so older engines still satisfy
+   * the interface. The client turns a crossing of `warningThresholdsBps`
+   * into one `budget:warning` event per period.
+   */
+  budgetUsage?(asset: string, payee: string): Promise<BudgetUsage[]>;
   /**
    * Checks a channel open's deposit against `minChannelDeposit` and the
    * headroom for its asset and payee (#181). Does not record spend, because
@@ -1395,6 +1422,54 @@ export function createPolicyEngine(
     };
   }
 
+  /** Period id that re-arms one ceiling's warning thresholds. */
+  function warningPeriod(
+    rule: SpendCeilingLimit["rule"],
+    now: number,
+    asset: string,
+    payee: string,
+  ): string {
+    switch (rule) {
+      case "budget-daily":
+        return state.dailyBudget.period(now);
+      case "budget-weekly":
+        return state.weeklyBudget.period(now);
+      case "budget-monthly":
+        return state.monthlyBudget.period(now);
+      case "budget-total":
+        return `lifetime:${asset}`;
+      case "per-service":
+        return `service:${payee}:${asset}`;
+      case "per-service-daily":
+        return `service-day:${state.day}:${payee}:${asset}`;
+      // A sliding window has no calendar boundary. Its usage is one series,
+      // so its thresholds fire once for the lifetime of the engine.
+      case "budget-rolling":
+        return `rolling:${asset}`;
+      case "per-service-window":
+        return `service-window:${payee}:${asset}`;
+    }
+  }
+
+  function budgetUsageNow(asset: string, payee: string): BudgetUsage[] {
+    const now = clock();
+    const service = policy.perService?.[payee];
+    const shared = policy.budgets?.warningThresholdsBps ?? [];
+    return spendCeilings(payee, asset).map((ceiling) => {
+      const isService = ceiling.rule.startsWith("per-service");
+      return {
+        rule: ceiling.rule,
+        asset,
+        payee,
+        limit: ceiling.limit.toString(),
+        used: ceiling.spent.toString(),
+        remaining: remaining(ceiling.limit, ceiling.spent).toString(),
+        periodId: warningPeriod(ceiling.rule, now, asset, payee),
+        warningThresholdsBps: [...(isService ? (service?.warningThresholdsBps ?? shared) : shared)],
+      };
+    });
+  }
+
   function evaluateChannelOpenNow(open: ChannelOpenIntent): ChannelOpenDecision {
     const deposit = parseAmount(open.deposit);
     const failures: Array<{ rule: ChannelOpenRule; detail: string }> = [];
@@ -1522,6 +1597,10 @@ export function createPolicyEngine(
 
     async headroom(asset: string, payee: string): Promise<PolicyHeadroom> {
       return headroomOf(asset, payee);
+    },
+
+    async budgetUsage(asset: string, payee: string): Promise<BudgetUsage[]> {
+      return budgetUsageNow(asset, payee);
     },
 
     async evaluateChannelOpen(open: ChannelOpenIntent): Promise<ChannelOpenDecision> {
