@@ -35,6 +35,8 @@ import json
 import uuid
 from typing import Any, Protocol, runtime_checkable
 
+from ._common import json_object
+
 DEFAULT_SETTLEMENT_KEY_PREFIX = "tollway:settlement:"
 DEFAULT_SETTLEMENT_TTL_MS = 30_000
 DEFAULT_CHANNEL_KEY_PREFIX = "tollway:ch:"
@@ -89,13 +91,9 @@ class RedisLikeClient(Protocol):
     """Structural interface satisfied by ``redis.asyncio.Redis``."""
 
     async def get(self, key: str) -> bytes | None: ...
-    async def set(  # type: ignore[misc]
-        self, key: str, value: str | bytes, **kwargs: Any
-    ) -> Any: ...
+    async def set(self, key: str, value: str | bytes, **kwargs: Any) -> Any: ...
     async def delete(self, *keys: str) -> Any: ...
-    async def eval(  # type: ignore[misc]
-        self, script: str, numkeys: int, *args: str
-    ) -> Any: ...
+    async def eval(self, script: str, numkeys: int, *args: str) -> Any: ...
     async def smembers(self, key: str) -> Any: ...
     async def sadd(self, key: str, *members: str) -> Any: ...
 
@@ -144,10 +142,7 @@ class RedisSettlementCache:
         raw = await self._client.get(self._key(key))
         if raw is None:
             return None
-        try:
-            return json.loads(raw)
-        except (json.JSONDecodeError, ValueError):
-            return None
+        return json_object(raw)
 
     async def set(self, key: str, entry: dict[str, Any]) -> None:
         await self._client.set(
@@ -156,9 +151,7 @@ class RedisSettlementCache:
             ex=self._ttl_seconds,
         )
 
-    async def set_many(
-        self, keys: list[str], entry: dict[str, Any]
-    ) -> None:
+    async def set_many(self, keys: list[str], entry: dict[str, Any]) -> None:
         if not keys:
             return
         prefixed = [self._key(k) for k in keys]
@@ -182,9 +175,7 @@ class RedisSettlementCache:
         )
         return {"token": token} if result else False
 
-    async def renew(
-        self, key: str, lock: dict[str, str], ttl_ms: int
-    ) -> bool:
+    async def renew(self, key: str, lock: dict[str, str], ttl_ms: int) -> bool:
         lock_ms = max(1, ttl_ms)
         result = await self._client.eval(
             _RENEW_IF_HELD,
@@ -242,10 +233,7 @@ class RedisChannelStore:
         raw = await self._client.get(self._record_key(channel_id))
         if raw is None:
             return None
-        try:
-            return json.loads(raw)
-        except (json.JSONDecodeError, ValueError):
-            return None
+        return json_object(raw)
 
     async def compare_and_set(
         self,

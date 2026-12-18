@@ -29,10 +29,12 @@ returns one ``ReconciliationResult`` per input.  Results match the
 from __future__ import annotations
 
 import asyncio
+import json
 import re
-from collections.abc import Callable
+from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
-from typing import Any, Literal
+from typing import Any, Literal, TypeVar
+from urllib.parse import urlsplit
 
 # ---------------------------------------------------------------------------
 # Result types (matching packages/reconcile/src/index.ts)
@@ -116,12 +118,15 @@ DEFAULT_MAX_ATTEMPTS = 3
 DEFAULT_BASE_DELAY_S = 0.5
 
 
+_T = TypeVar("_T")
+
+
 async def _with_retry(
-    fn: Callable[[], Any],
+    fn: Callable[[], Awaitable[_T]],
     *,
     max_attempts: int = DEFAULT_MAX_ATTEMPTS,
     base_delay_s: float = DEFAULT_BASE_DELAY_S,
-) -> Any:
+) -> _T:
     """Call *fn* up to *max_attempts* times with exponential back-off.
 
     Raises the last exception if all attempts fail.
@@ -132,7 +137,7 @@ async def _with_retry(
         except Exception:
             if attempt == max_attempts - 1:
                 raise
-            await asyncio.sleep(base_delay_s * (2 ** attempt))
+            await asyncio.sleep(base_delay_s * (2**attempt))
     raise RuntimeError("unreachable")  # pragma: no cover
 
 
@@ -142,6 +147,24 @@ async def _with_retry(
 
 
 _AMOUNT_RE = re.compile(r"^[0-9]+$")
+_TX_HASH = re.compile(r"[0-9a-fA-F]{64}")
+
+
+def _post_json(url: str, payload: bytes) -> dict[str, Any]:
+    """POST a JSON body to an http(s) URL and return the JSON object it answers."""
+    import urllib.request
+
+    request = urllib.request.Request(  # noqa: S310 - the scheme is checked in __init__
+        url,
+        data=payload,
+        headers={"Content-Type": "application/json"},
+        method="POST",
+    )
+    with urllib.request.urlopen(request, timeout=10) as response:  # noqa: S310
+        parsed = json.loads(response.read())
+    if not isinstance(parsed, dict):
+        raise ValueError("the RPC answered with something other than a JSON object")
+    return parsed
 
 
 class StellarTransactionReader:
@@ -167,14 +190,14 @@ class StellarTransactionReader:
         base_delay_s: float = DEFAULT_BASE_DELAY_S,
         _fetch: Callable[[str, dict[str, Any]], Any] | None = None,
     ) -> None:
+        if urlsplit(rpc_url).scheme not in ("http", "https"):
+            raise ValueError(f"rpc_url must be an http or https URL, got {rpc_url!r}")
         self._rpc_url = rpc_url.rstrip("/")
         self._max_attempts = max_attempts
         self._base_delay_s = base_delay_s
         self._fetch = _fetch
 
-    async def get_transaction(
-        self, tx_hash: str, network: str
-    ) -> ChainTransaction:
+    async def get_transaction(self, tx_hash: str, network: str) -> ChainTransaction:
         """Fetch a transaction by hash from Soroban RPC.
 
         Raises on network errors (the caller turns those into retryable results).
@@ -189,23 +212,18 @@ class StellarTransactionReader:
                     {"method": "getTransaction", "params": {"hash": tx_hash}},
                 )
             else:
-                import urllib.request
-
-                payload = (
-                    '{"jsonrpc":"2.0","id":1,'
-                    '"method":"getTransaction",'
-                    f'"params":{{"hash":"{tx_hash}"}}}}'
+                if not _TX_HASH.fullmatch(tx_hash):
+                    raise ValueError(f"not a transaction hash: {tx_hash!r}")
+                payload = json.dumps(
+                    {
+                        "jsonrpc": "2.0",
+                        "id": 1,
+                        "method": "getTransaction",
+                        "params": {"hash": tx_hash},
+                    }
                 ).encode()
-                req = urllib.request.Request(
-                    self._rpc_url,
-                    data=payload,
-                    headers={"Content-Type": "application/json"},
-                    method="POST",
-                )
-                import json
-
-                with urllib.request.urlopen(req, timeout=10) as resp:
-                    raw = json.loads(resp.read())
+                # urllib blocks, so it runs in a thread and the event loop stays free.
+                raw = await asyncio.to_thread(_post_json, self._rpc_url, payload)
 
             result = raw.get("result", {})
             status = result.get("status", "NOT_FOUND")
@@ -229,7 +247,7 @@ class StellarTransactionReader:
                 transfers=transfers,
             )
 
-        return await _with_retry(  # type: ignore[return-value]
+        return await _with_retry(
             _do_fetch,
             max_attempts=self._max_attempts,
             base_delay_s=self._base_delay_s,
@@ -273,6 +291,8 @@ class StellarChannelReader:
         base_delay_s: float = DEFAULT_BASE_DELAY_S,
         _fetch: Callable[[str, dict[str, Any]], Any] | None = None,
     ) -> None:
+        if urlsplit(rpc_url).scheme not in ("http", "https"):
+            raise ValueError(f"rpc_url must be an http or https URL, got {rpc_url!r}")
         self._rpc_url = rpc_url.rstrip("/")
         self._max_attempts = max_attempts
         self._base_delay_s = base_delay_s
@@ -303,7 +323,7 @@ class StellarChannelReader:
                 refund_waiting_period=int(raw.get("refundWaitingPeriod", 0)),
             )
 
-        return await _with_retry(  # type: ignore[return-value]
+        return await _with_retry(
             _do_fetch,
             max_attempts=self._max_attempts,
             base_delay_s=self._base_delay_s,
@@ -441,7 +461,8 @@ def _check_transfers(
         return []
 
     matching = [
-        t for t in tx.transfers
+        t
+        for t in tx.transfers
         if t.to_address == expected_payee
         and (_amount_matches(t.amount, expected_amount) or not expected_amount)
     ]

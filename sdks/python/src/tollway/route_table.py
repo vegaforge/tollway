@@ -109,9 +109,7 @@ def _compile_entry(key: str, config: PaywallConfig) -> _CompiledRoute:
                 "policy-blocked", f"invalid parameter in route entry: {key}"
             )
 
-    first_param = next(
-        (i for i, s in enumerate(segments) if s.startswith(":")), -1
-    )
+    first_param = next((i for i, s in enumerate(segments) if s.startswith(":")), -1)
     if first_param < 0:
         prefix_length = len(pattern) + 1
     else:
@@ -155,10 +153,7 @@ def _overlaps_ambiguously(a: _CompiledRoute, b: _CompiledRoute) -> bool:
         other = b.segments[i]
         if not (seg.startswith(":") or other.startswith(":") or seg == other):
             return False
-    return (
-        a.prefix_length == b.prefix_length
-        and a.static_segments == b.static_segments
-    )
+    return a.prefix_length == b.prefix_length and a.static_segments == b.static_segments
 
 
 # ---------------------------------------------------------------------------

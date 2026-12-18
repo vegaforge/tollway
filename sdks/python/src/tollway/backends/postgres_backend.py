@@ -45,6 +45,8 @@ from __future__ import annotations
 import json
 from typing import Any, Protocol, runtime_checkable
 
+from ._common import check_table_name, json_object
+
 # ---------------------------------------------------------------------------
 # Protocols (structural -- psycopg 3 AsyncConnection / AsyncCursor satisfy these)
 # ---------------------------------------------------------------------------
@@ -90,26 +92,18 @@ class PostgresSettlementCache:
         ttl_ms: int = 30_000,
     ) -> None:
         self._conn = conn
-        self._table = table
+        self._table = check_table_name(table)
         self._ttl_ms = ttl_ms
 
     async def get(self, key: str) -> dict[str, Any] | None:
         cur = await self._conn.execute(
-            f"SELECT entry FROM {self._table}"
-            " WHERE key = %s AND expires_at > NOW()",
+            f"SELECT entry FROM {self._table} WHERE key = %s AND expires_at > NOW()",
             (key,),
         )
         row = await cur.fetchone()
         if row is None:
             return None
-        raw = row[0]
-        if isinstance(raw, str):
-            try:
-                return json.loads(raw)  # type: ignore[no-any-return]
-            except (json.JSONDecodeError, ValueError):
-                return None
-        # psycopg 3 returns JSONB as a dict already
-        return raw  # type: ignore[return-value]
+        return json_object(row[0])
 
     async def set(self, key: str, entry: dict[str, Any]) -> None:
         await self._conn.execute(
@@ -122,9 +116,7 @@ class PostgresSettlementCache:
         )
         await self._conn.commit()
 
-    async def set_many(
-        self, keys: list[str], entry: dict[str, Any]
-    ) -> None:
+    async def set_many(self, keys: list[str], entry: dict[str, Any]) -> None:
         """Write *entry* under every key with the same expiry."""
         for key in keys:
             await self._conn.execute(
@@ -174,7 +166,7 @@ class PostgresChannelStore:
         table: str = _CHANNEL_TABLE,
     ) -> None:
         self._conn = conn
-        self._table = table
+        self._table = check_table_name(table)
 
     async def get(self, channel_id: str) -> dict[str, Any] | None:
         cur = await self._conn.execute(
@@ -184,13 +176,7 @@ class PostgresChannelStore:
         row = await cur.fetchone()
         if row is None:
             return None
-        raw = row[0]
-        if isinstance(raw, str):
-            try:
-                return json.loads(raw)  # type: ignore[no-any-return]
-            except (json.JSONDecodeError, ValueError):
-                return None
-        return raw  # type: ignore[return-value]
+        return json_object(row[0])
 
     async def compare_and_set(
         self,

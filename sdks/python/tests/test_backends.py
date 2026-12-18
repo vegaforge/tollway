@@ -44,7 +44,7 @@ def _make_pg_conn(fetchone_value: Any = None, rowcount: int = 1) -> MagicMock:
 
 
 def run(coro: Any) -> Any:
-    return asyncio.get_event_loop().run_until_complete(coro)
+    return asyncio.run(coro)
 
 
 # ===========================================================================
