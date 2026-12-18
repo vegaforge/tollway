@@ -56,6 +56,16 @@
           "additionalProperties": false,
           "description": "Rolling-window spend ceiling."
         },
+        "warningThresholdsBps": {
+          "minItems": 1,
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 10000
+          },
+          "description": "Whole basis points of each budget limit that fire one warning per period, for example [5000, 8000, 9500]."
+        },
         "timezone": {
           "type": "string",
           "minLength": 1,
@@ -111,6 +121,15 @@
             "required": ["windowSeconds", "cap"],
             "additionalProperties": false,
             "description": "Sliding-window ceiling, for example 5 USDC per hour. May over-count by one accumulator bucket, never under-count."
+          },
+          "warningThresholdsBps": {
+            "minItems": 1,
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 10000
+            }
           }
         },
         "additionalProperties": false

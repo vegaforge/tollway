@@ -104,7 +104,6 @@ export {
   type AuthorizeOutcome,
   type BodyBinding,
   createPaidCall,
-  createPaywall,
   type DynamicPriceFunction,
   type Gate,
   type GateOutcome,
@@ -203,6 +202,7 @@ export {
   type RedisArchiveClient,
   type RedisPaymentReceiptArchiveOptions,
 } from "./payment-receipt-archive.js";
+export { createPaywall } from "./paywall.js";
 export {
   BodyTooLargeError,
   bytesBody,

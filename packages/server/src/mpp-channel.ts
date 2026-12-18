@@ -2,7 +2,6 @@ import { StellarMppError } from "@stellar/mpp";
 import { Mppx, type Store, stellar } from "@stellar/mpp/channel/server";
 import {
   bytesToBase64Url,
-  enumSchema,
   type MppChannelPayment,
   type PaymentOffer,
   type SettlementRef,
@@ -27,6 +26,9 @@ import {
   readChannelRecord,
 } from "./channel-store.js";
 import { mockAccount, mockHex } from "./hash.js";
+import { CONTRACT_ADDRESS, parseMppChannelCredential } from "./mpp-channel-credential.js";
+
+export { parseMppChannelCredential };
 
 /**
  * MPP channel handler (#173, #174). Accepts off-chain cumulative commitments
@@ -45,75 +47,8 @@ import { mockAccount, mockHex } from "./hash.js";
  * docs/mpp-channels.md so a client can act on them.
  */
 
-/** The wire shape of an MPP channel credential payload, as `@stellar/mpp` 0.7 defines it. */
-const channelPayloadSchema = z.strictObject({
-  action: enumSchema(["voucher", "close"]),
-  amount: z.string().regex(/^[1-9][0-9]*$/, "amount must be a positive integer string"),
-  signature: z.string().regex(/^[0-9a-fA-F]{128}$/, "signature must be 128 hex characters"),
-});
-
-const CONTRACT_ADDRESS = /^C[A-Z2-7]{55}$/;
-
 /** What `@stellar/mpp` keeps per channel. Read only, never written by Tollway. */
 const sdkCumulativeSchema = z.object({ amount: z.string().regex(/^[0-9]+$/) });
-
-/**
- * Decodes an `Authorization: Payment ...` credential for the `stellar/channel`
- * method into an `MppChannelPayment` from `@vegaforge/tollway-core`. Nothing
- * is trusted yet: the handler's `verify` checks that this server issued the
- * challenge.
- */
-export function parseMppChannelCredential(
-  credential: string,
-):
-  | { ok: true; payment: MppChannelPayment }
-  | { ok: false; kind: "not-channel" | "invalid-channel"; reason: string } {
-  let decoded: Credential.Credential;
-  try {
-    decoded = Credential.deserialize(credential);
-  } catch (error) {
-    return {
-      ok: false,
-      kind: "not-channel",
-      reason: `malformed mpp credential: ${errorMessage(error)}`,
-    };
-  }
-  const { challenge } = decoded;
-  if (challenge.method !== "stellar" || challenge.intent !== "channel") {
-    return {
-      ok: false,
-      kind: "not-channel",
-      reason: `mpp credential is for ${challenge.method}/${challenge.intent}, not stellar/channel`,
-    };
-  }
-  const channelId = challenge.request.channel;
-  if (typeof channelId !== "string" || !CONTRACT_ADDRESS.test(channelId)) {
-    return {
-      ok: false,
-      kind: "invalid-channel",
-      reason: "mpp channel challenge does not name a channel contract",
-    };
-  }
-  const payload = channelPayloadSchema.safeParse(decoded.payload);
-  if (!payload.success) {
-    return {
-      ok: false,
-      kind: "invalid-channel",
-      reason: `invalid mpp channel payload: ${payload.error.issues.map((issue) => issue.message).join("; ")}`,
-    };
-  }
-  return {
-    ok: true,
-    payment: {
-      model: "mpp-channel",
-      channelId,
-      cumulativeAmount: payload.data.amount,
-      signature: payload.data.signature.toLowerCase(),
-      action: payload.data.action,
-      credential,
-    },
-  };
-}
 
 export type MppChannelVerifyInput = { payment: MppChannelPayment; offer: PaymentOffer };
 

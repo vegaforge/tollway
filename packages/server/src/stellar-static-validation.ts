@@ -1,5 +1,6 @@
 import { Address, rpc, scValToNative, Transaction, type xdr } from "@stellar/stellar-sdk";
-import { STELLAR_PUBNET_CAIP2, STELLAR_TESTNET_CAIP2 } from "@x402/stellar";
+import { DEFAULT_MAX_PAYMENT_SIGNATURE_LENGTH } from "./gate.js";
+import { STELLAR_PUBNET_CAIP2, STELLAR_TESTNET_CAIP2 } from "./stellar-caip2.js";
 
 /**
  * Local pre-validation of x402 `exact` payments on Stellar (#159). It runs
@@ -67,7 +68,7 @@ export type StellarExactCheckOptions = {
  * for larger auth entries while refusing a flood of oversized headers before
  * anything is decoded.
  */
-export const DEFAULT_MAX_PAYMENT_SIGNATURE_LENGTH = 16 * 1024;
+export { DEFAULT_MAX_PAYMENT_SIGNATURE_LENGTH } from "./gate.js";
 
 const PASSPHRASES: Record<string, string> = {
   [STELLAR_TESTNET_CAIP2]: "Test SDF Network ; September 2015",

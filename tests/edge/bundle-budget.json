@@ -1,4 +1,4 @@
 {
-  "$comment": "Gzipped size budget for tests/edge/src/minimal-worker.ts bundled for Workers. PENDING MAINTAINER DECISION, tracked in the #338 follow-up issue: raised in PR #338 from 200,000 to 300,000. #342's local Stellar pre-validation pulls the Stellar SDK's XDR layer into the gate (153,048 to 214,619 bytes), and the merges of #346 (offer-receipt) and #348 took the minimal Worker to 285,175 bytes. Lazy loading does not help (an unsplit Workers bundle inlines dynamic imports). The follow-up issue covers bringing it back down.",
-  "maxGzipBytes": 300000
+  "$comment": "Gzipped size budget for tests/edge/src/minimal-worker.ts bundled for Workers. Issue #355 split the heavy optional gate features into the main entry: the minimal Worker now imports @vegaforge/tollway-server/edge, which leaves out local Stellar pre-validation (the Stellar SDK XDR layer) and the offer-receipt extension (viem). That took the bundle from about 285,000 to 166,296 bytes gzipped, and the budget was lowered from 300,000 to 175,000 bytes. Use the main @vegaforge/tollway-server entry when you need either feature.",
+  "maxGzipBytes": 175000
 }

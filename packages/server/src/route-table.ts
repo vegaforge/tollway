@@ -1,16 +1,16 @@
 import { type StellarNetwork, TollwayError } from "@vegaforge/tollway-core";
 import { createInMemorySettlementCache } from "./cache.js";
-import {
-  createPaywallWithInFlight,
-  type DynamicPriceFunction,
-  type GateOutcome,
-  type InFlightSettlementResult,
-  type PaywallConfig,
-  type PaywallDeps,
-  type PaywallGate,
-  type TollwayRequest,
+import type {
+  DynamicPriceFunction,
+  GateOutcome,
+  InFlightSettlementResult,
+  PaywallConfig,
+  PaywallDeps,
+  PaywallGate,
+  TollwayRequest,
 } from "./gate.js";
 import { gateRejection } from "./gate-errors.js";
+import { createPaywallWithInFlight } from "./paywall.js";
 import { createInMemoryServicePolicyStore } from "./service-policy.js";
 
 const HTTP_METHODS = new Set([
