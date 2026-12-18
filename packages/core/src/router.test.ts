@@ -298,3 +298,118 @@ describe("createDefaultRouter traffic promotion", () => {
     ).toThrowError(TollwayError);
   });
 });
+
+describe("createDefaultRouter traffic demotion (#362)", () => {
+  const channelThreshold = { requestsPerMinute: 100, minWindowSeconds: 300 };
+  const channelOffer = {
+    ...offer,
+    models: ["mpp-charge", "x402", "mpp-channel"],
+  } satisfies PaymentOffer;
+
+  it("demotes to x402 when traffic falls below 80% of promotion threshold (default hysteresis)", async () => {
+    const r = createDefaultRouter({ channelThreshold });
+    // 79 req/min is below 80 of 100
+    const decision = await r.decide({
+      counterparty: "GSERVICE",
+      resource: "/a",
+      offer: channelOffer,
+      traffic: { requestsPerMinute: 79, windowSeconds: 300 },
+    });
+    expect(decision).toEqual({ model: "x402", reason: "traffic" });
+  });
+
+  it("does not demote when traffic is exactly at the demotion threshold", async () => {
+    const r = createDefaultRouter({ channelThreshold });
+    // 80 req/min is exactly the implicit demotion threshold; stay on x402 by offer preference
+    const decision = await r.decide({
+      counterparty: "GSERVICE",
+      resource: "/a",
+      offer: channelOffer,
+      traffic: { requestsPerMinute: 80, windowSeconds: 300 },
+    });
+    // at exactly the demotion boundary (not strictly below), no demotion fires
+    expect(decision).toEqual({ model: "x402", reason: "offer" });
+  });
+
+  it("does not demote when no traffic snapshot is provided", async () => {
+    const r = createDefaultRouter({ channelThreshold });
+    const decision = await r.decide({
+      counterparty: "GSERVICE",
+      resource: "/a",
+      offer: channelOffer,
+    });
+    expect(decision).toEqual({ model: "x402", reason: "offer" });
+  });
+
+  it("does not demote when the window is shorter than minWindowSeconds", async () => {
+    const r = createDefaultRouter({ channelThreshold });
+    const decision = await r.decide({
+      counterparty: "GSERVICE",
+      resource: "/a",
+      offer: channelOffer,
+      traffic: { requestsPerMinute: 10, windowSeconds: 299 },
+    });
+    // window too short, demotion guard does not fire; offer picks cheapest
+    expect(decision).toEqual({ model: "x402", reason: "offer" });
+  });
+
+  it("respects an explicit demotionThreshold", async () => {
+    const r = createDefaultRouter({
+      channelThreshold,
+      demotionThreshold: { requestsPerMinute: 50, minWindowSeconds: 300 },
+    });
+    const demoted = await r.decide({
+      counterparty: "GSERVICE",
+      resource: "/a",
+      offer: channelOffer,
+      traffic: { requestsPerMinute: 49, windowSeconds: 300 },
+    });
+    expect(demoted).toEqual({ model: "x402", reason: "traffic" });
+
+    const notDemoted = await r.decide({
+      counterparty: "GSERVICE",
+      resource: "/a",
+      offer: channelOffer,
+      traffic: { requestsPerMinute: 50, windowSeconds: 300 },
+    });
+    // at 50 req/min (not below 50), no demotion
+    expect(notDemoted).toEqual({ model: "x402", reason: "offer" });
+  });
+
+  it("promotion overrides demotion when traffic meets both thresholds", async () => {
+    const r = createDefaultRouter({ channelThreshold });
+    const decision = await r.decide({
+      counterparty: "GSERVICE",
+      resource: "/a",
+      offer: channelOffer,
+      allowedModels: ["x402", "mpp-channel"],
+      traffic: { requestsPerMinute: 120, windowSeconds: 300 },
+    });
+    expect(decision).toEqual({ model: "mpp-channel", reason: "traffic" });
+  });
+
+  it("does not demote when x402 is not an allowed model", async () => {
+    const r = createDefaultRouter({ channelThreshold });
+    const decision = await r.decide({
+      counterparty: "GSERVICE",
+      resource: "/a",
+      offer: { ...channelOffer, models: ["mpp-channel"] },
+      allowedModels: ["mpp-channel"],
+      traffic: { requestsPerMinute: 10, windowSeconds: 300 },
+    });
+    // x402 not in effectiveAllowed, so demotion cannot fire; offer wins
+    expect(decision).toEqual({ model: "mpp-channel", reason: "offer" });
+  });
+
+  it.each([
+    ["requestsPerMinute", 0],
+    ["requestsPerMinute", -1],
+    ["minWindowSeconds", 0],
+  ] as const)("rejects an invalid demotionThreshold %s=%s", (field, value) => {
+    expect(() =>
+      createDefaultRouter({
+        demotionThreshold: { requestsPerMinute: 50, minWindowSeconds: 300, [field]: value },
+      }),
+    ).toThrowError(TollwayError);
+  });
+});

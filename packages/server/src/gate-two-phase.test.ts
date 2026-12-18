@@ -431,6 +431,69 @@ describe("gate.authorize across processes", () => {
     expect(calls.settle).toBe(1);
   });
 
+  it("runs twoPhase.beforeSettle after the handler succeeds and before /settle (#356)", async () => {
+    const { client, calls } = facilitator();
+    const order: string[] = [];
+    const gate = createPaywall(
+      {
+        ...config,
+        twoPhase: {
+          beforeSettle: async () => {
+            order.push("work");
+            return true;
+          },
+        },
+      },
+      { signer, facilitator: client },
+    );
+
+    const authorization = authorized(await gate.authorize(paid()));
+    order.push("handler-done");
+    const outcome = await authorization.settle();
+
+    expect(outcome).toMatchObject({ kind: "settled" });
+    expect(order).toEqual(["handler-done", "work"]);
+    expect(calls.settle).toBe(1);
+  });
+
+  it("does not settle when twoPhase.beforeSettle returns false (#356)", async () => {
+    const { client, calls } = facilitator();
+    const gate = createPaywall(
+      {
+        ...config,
+        twoPhase: {
+          beforeSettle: async () => false,
+        },
+      },
+      { signer, facilitator: client },
+    );
+
+    const authorization = authorized(await gate.authorize(paid()));
+    const outcome = await authorization.settle();
+
+    expect(outcome).toMatchObject({ kind: "rejected", code: "work-failed" });
+    expect(calls.settle).toBe(0);
+  });
+
+  it("does not settle when twoPhase.beforeSettle throws (#356)", async () => {
+    const { client, calls } = facilitator();
+    const gate = createPaywall(
+      {
+        ...config,
+        twoPhase: {
+          beforeSettle: async () => {
+            throw new Error("work threw");
+          },
+        },
+      },
+      { signer, facilitator: client },
+    );
+
+    const authorization = authorized(await gate.authorize(paid()));
+    await expect(authorization.settle()).rejects.toThrow("work threw");
+    expect(calls.settle).toBe(0);
+  });
+
   it("abandons with a typed rejection when the lock is lost while the handler runs", async () => {
     const inner = createInMemorySettlementCache();
     const tokens = new Map<string, string>();

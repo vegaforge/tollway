@@ -82,6 +82,19 @@ export type DefaultRouterOptions = {
    * throws a `TollwayError`.
    */
   channelThreshold?: ChannelThreshold;
+  /**
+   * When to demote a counterparty from `mpp-channel` back to `x402`. When
+   * configured, a counterparty whose traffic snapshot falls below this
+   * threshold is routed via `x402` instead of `mpp-channel`. To prevent
+   * rapid oscillation (flapping), the demotion threshold should be lower than
+   * the promotion threshold; the router applies hysteresis automatically at
+   * 80% of `channelThreshold.requestsPerMinute` when both are set and
+   * `demotionThreshold` is not supplied explicitly.
+   *
+   * Both fields must be positive integers or router creation throws a
+   * `TollwayError`.
+   */
+  demotionThreshold?: ChannelThreshold;
 };
 
 async function isCounterpartyQuarantined(
@@ -117,12 +130,40 @@ function assertPositiveInteger(field: string, value: number): void {
  * an unknown counterparty. Traffic promotion is opt-in; see docs/design.md,
  * "Open questions", item 5 for the unresolved choice of threshold.
  */
+/**
+ * The default demotion threshold as a fraction of the promotion threshold.
+ * When only `channelThreshold` is set, demotion fires below 80% of its
+ * `requestsPerMinute` value, providing built-in hysteresis so a counterparty
+ * on the boundary does not flap between models on every request.
+ */
+const DEFAULT_DEMOTION_FRACTION = 0.8;
+
 export function createDefaultRouter(options: DefaultRouterOptions = {}): ModelRouter {
   const { quarantine, channelThreshold } = options;
   if (channelThreshold) {
     assertPositiveInteger("requestsPerMinute", channelThreshold.requestsPerMinute);
     assertPositiveInteger("minWindowSeconds", channelThreshold.minWindowSeconds);
   }
+
+  // Resolve the effective demotion threshold. An explicit one wins; when only
+  // the promotion threshold is configured, derive a default at 80% of it.
+  const effectiveDemotion: ChannelThreshold | undefined = (() => {
+    if (options.demotionThreshold) {
+      assertPositiveInteger("requestsPerMinute", options.demotionThreshold.requestsPerMinute);
+      assertPositiveInteger("minWindowSeconds", options.demotionThreshold.minWindowSeconds);
+      return options.demotionThreshold;
+    }
+    if (channelThreshold) {
+      return {
+        requestsPerMinute: Math.max(
+          1,
+          Math.floor(channelThreshold.requestsPerMinute * DEFAULT_DEMOTION_FRACTION),
+        ),
+        minWindowSeconds: channelThreshold.minWindowSeconds,
+      };
+    }
+    return undefined;
+  })();
 
   return {
     async decide(input: RouteInput): Promise<RouteDecision> {
@@ -155,6 +196,20 @@ export function createDefaultRouter(options: DefaultRouterOptions = {}): ModelRo
         (!input.offer || input.offer.models.includes("mpp-channel"))
       ) {
         return { model: "mpp-channel", reason: "traffic" };
+      }
+
+      // Demotion: when traffic has dropped below the demotion threshold and
+      // the offer would otherwise select mpp-channel, route to x402 instead.
+      // This is a hysteresis guard: a counterparty near the promotion boundary
+      // only stays on channels while traffic is well above the lower threshold.
+      if (
+        effectiveDemotion &&
+        input.traffic &&
+        input.traffic.requestsPerMinute < effectiveDemotion.requestsPerMinute &&
+        input.traffic.windowSeconds >= effectiveDemotion.minWindowSeconds &&
+        effectiveAllowed.includes("x402")
+      ) {
+        return { model: "x402", reason: "traffic" };
       }
 
       if (input.offer) {

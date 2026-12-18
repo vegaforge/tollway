@@ -131,7 +131,7 @@ export interface CounterpartyQuarantine {
     release(input: ReleaseQuarantineInput): Promise<QuarantineEntry | undefined>;
 }
 
-// @public
+// @public (undocumented)
 export function createDefaultRouter(options?: DefaultRouterOptions): ModelRouter;
 
 // @public
@@ -167,6 +167,7 @@ export function decisionFromTrace(trace: PolicyTrace): PolicyDecision;
 export type DefaultRouterOptions = {
     quarantine?: CounterpartyQuarantine;
     channelThreshold?: ChannelThreshold;
+    demotionThreshold?: ChannelThreshold;
 };
 
 // @public

@@ -244,6 +244,18 @@ export type TwoPhaseConfig = {
    * client gets a 500 `response-too-large` instead. Defaults to 1 MiB.
    */
   maxResponseBytes?: number;
+  /**
+   * Work that runs after the route handler succeeds and before `/settle`
+   * (#356). This is the unified settle-after-work hook for route-table
+   * two-phase paywalls, the same contract as `PaidCallSettleInput.beforeSettle`.
+   *
+   * The function receives no arguments and resolves `true` to proceed with
+   * settlement, `false` to abandon it (the payment is not settled and may be
+   * sent again). If it throws, the error propagates; the payment is not settled.
+   * It runs only for the request that holds the settlement lock; concurrent
+   * duplicates share that request's outcome without running this function.
+   */
+  beforeSettle?: () => Promise<boolean>;
 };
 
 /** A paywall with one payment option, set with the top-level fields. */
@@ -2770,6 +2782,7 @@ export function createGate(
   }
   const isFailureStatus =
     config.twoPhase?.isFailureStatus ?? ((status: number) => status >= 500 && status <= 599);
+  const twoPhaseBeforeSettle = config.twoPhase?.beforeSettle;
   if (config.discovery) checkDiscoveryDeclaration(config.discovery);
   if (config.bindBody) checkBodyBinding(config.bindBody);
   const acceptedModels = config.models ?? ["x402"];
@@ -3076,6 +3089,7 @@ export function createGate(
             ...(report ? { report } : {}),
             ...(paymentId === undefined ? {} : { paymentId }),
             ...(phase ? { twoPhase: { phase, validityMs: validityMs(chosen.requirements) } } : {}),
+            ...(twoPhaseBeforeSettle !== undefined ? { beforeSettle: twoPhaseBeforeSettle } : {}),
           }),
         offer,
         "x402",
