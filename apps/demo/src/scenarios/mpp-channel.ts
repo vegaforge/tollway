@@ -27,6 +27,7 @@ import {
   TOLLWAY_RECEIPT_HEADER,
 } from "@vegaforge/tollway-server";
 import express from "express";
+import { rateLimit } from "express-rate-limit";
 import type { ScenarioResult } from "./types.js";
 
 const DEMO_AMOUNT = "10000";
@@ -60,7 +61,10 @@ export async function runMppChannelScenario(): Promise<
   );
 
   const app = express();
-  app.get("/channel/quote", expressPaywall(gate), (_req, res) => {
+  // The demo server is local and short-lived, but it is still a route that does
+  // work per request, so it carries a limit like any other.
+  const limiter = rateLimit({ windowMs: 60_000, limit: 100 });
+  app.get("/channel/quote", limiter, expressPaywall(gate), (_req, res) => {
     res.json({ symbol: "XLM/USD", price: "0.1234" });
   });
 
