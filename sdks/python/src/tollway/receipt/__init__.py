@@ -1,7 +1,75 @@
-"""Receipt primitives. Offer hashing lands here; signing follows in #406."""
+"""Receipt primitives: offer hashing, signing, strict verification, and receipt logs."""
 
 from __future__ import annotations
 
 from ..headers import hash_offer
+from .log import (
+    RECEIPT_LOG_CHECKPOINT_TYPE,
+    RECEIPT_LOG_GENESIS_HASH,
+    ReceiptLogCheckpointVerification,
+    ReceiptLogFailureKind,
+    ReceiptLogVerification,
+    build_receipt_log_entry,
+    compute_receipt_log_entry_hash,
+    sign_receipt_log_checkpoint,
+    verify_receipt_log,
+    verify_receipt_log_checkpoint,
+)
+from .verify import (
+    ED25519_ALGORITHM,
+    EDDSA_ALGORITHM,
+    ES256_ALGORITHM,
+    RECEIPT_ALGORITHMS,
+    DetailedReceiptVerifier,
+    EcdsaP256Signer,
+    EcdsaP256Verifier,
+    Ed25519Signer,
+    Ed25519Verifier,
+    KeySetVerifier,
+    ReceiptSigner,
+    ReceiptVerification,
+    ReceiptVerifier,
+    SignatureCheck,
+    SignatureInput,
+    build_receipt,
+    canonical_algorithm,
+    is_receipt_algorithm,
+    normalise_low_s,
+    sign_receipt,
+    verify_receipt,
+)
 
-__all__ = ["hash_offer"]
+__all__ = [
+    "ED25519_ALGORITHM",
+    "EDDSA_ALGORITHM",
+    "ES256_ALGORITHM",
+    "RECEIPT_ALGORITHMS",
+    "RECEIPT_LOG_CHECKPOINT_TYPE",
+    "RECEIPT_LOG_GENESIS_HASH",
+    "DetailedReceiptVerifier",
+    "EcdsaP256Signer",
+    "EcdsaP256Verifier",
+    "Ed25519Signer",
+    "Ed25519Verifier",
+    "KeySetVerifier",
+    "ReceiptLogCheckpointVerification",
+    "ReceiptLogFailureKind",
+    "ReceiptLogVerification",
+    "ReceiptSigner",
+    "ReceiptVerification",
+    "ReceiptVerifier",
+    "SignatureCheck",
+    "SignatureInput",
+    "build_receipt",
+    "build_receipt_log_entry",
+    "canonical_algorithm",
+    "compute_receipt_log_entry_hash",
+    "hash_offer",
+    "is_receipt_algorithm",
+    "normalise_low_s",
+    "sign_receipt",
+    "sign_receipt_log_checkpoint",
+    "verify_receipt",
+    "verify_receipt_log",
+    "verify_receipt_log_checkpoint",
+]

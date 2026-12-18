@@ -1,21 +1,34 @@
 ---
 title: Python quickstart
-description: Read a 402, check the offer, choose a model and keep receipts from Python
+description: Install vegaforge-tollway, pay from an agent, charge from FastAPI/Flask/Django, enforce policies, and verify receipts and logs
 ---
 
 <Callout type="warn">
-  **Preview.** The Python SDK is not on PyPI yet and its API can still change. It has no HTTP client or
-  signer yet: it reads and checks challenges and keeps receipts.
+  **Preview.** The Python SDK is at `0.1.x` and its API may still evolve before `1.0`. Pin an exact version in production.
 </Callout>
 
 ## Install
 
-The SDK lives in `sdks/python` of the repository and supports Python 3.11 to 3.14.
+`vegaforge-tollway` supports Python 3.11 through 3.14. Install the core package plus only the optional extras you need:
 
 ```bash
-git clone https://github.com/vegaforge/tollway.git
-cd tollway/sdks/python
-uv sync
+pip install vegaforge-tollway
+# Paying HTTP client (httpx) and framework adapters
+pip install "vegaforge-tollway[http]"
+pip install "vegaforge-tollway[flask]"
+pip install "vegaforge-tollway[django]"
+pip install "vegaforge-tollway[telemetry]"
+# Optional agent framework integrations (never imported by core)
+pip install "vegaforge-tollway[langchain]"
+pip install "vegaforge-tollway[llamaindex]"
+pip install "vegaforge-tollway[openai-agents]"
+```
+
+From a local checkout of the repository:
+
+```bash
+cd sdks/python
+uv sync --frozen
 ```
 
 ## Read a 402 and choose how to pay
@@ -60,14 +73,111 @@ print(decision.model, offer.amount)
 
 Amounts are integer strings in the asset's smallest unit and are held as `int`, never as floats. An offer that asks for more than `max_amount`, names another network, or is for another resource raises before any payment.
 
-## Keep receipts across restarts
+## Policies and budgets
 
-`SqliteReceiptStore` keeps every receipt in one owner-only file. A restarted agent rebuilds what it already spent from the store, so its budgets do not reset.
+`create_policy_engine` enforces calendar budgets (`daily`, `weekly`, `monthly` in any IANA time zone), rolling windows, per-service and per-resource caps, rate limits, anomaly stops, and concurrency-safe reservations (`reserve` / `commit` / `release`).
 
 ```python
-from tollway import ReceiptFilter, SqliteReceiptStore, spent_since
+from tollway import PaymentIntent, create_policy_engine
+
+engine = create_policy_engine(
+    {
+        "policyVersion": 1,
+        "budgets": {
+            "daily": "15000",
+            "timezone": "America/New_York",
+        },
+        "rateLimit": {"requestsPerMinute": 30},
+    }
+)
+
+intent = PaymentIntent(
+    payee=offer.pay_to,
+    resource=resource,
+    amount="10000",
+    asset=offer.asset,
+    model="x402",
+)
+attempt = engine.reserve(intent)
+assert attempt.trace["allowed"] and attempt.reservation is not None
+engine.commit(attempt.reservation)
+
+# A second 10000 call exceeds the 15000 daily ceiling.
+second = engine.decide(intent)
+assert not second.allowed and second.rule == "budget"
+```
+
+## Pay from an agent
+
+`tollway.client.create_client` wraps `httpx.AsyncClient` with `AsyncPaymentTransport` so 402 responses are paid and retried automatically. For LangChain, LlamaIndex, and the OpenAI Agents SDK, install the matching extra and use `tollway.integrations`:
+
+- `tollway.integrations.langchain.create_langchain_paid_fetch_tool` + `TollwaySpendCallbackHandler`
+- `tollway.integrations.llamaindex.create_llamaindex_paid_fetch_tool` + `TollwayLlamaIndexCallbackHandler`
+- `tollway.integrations.openai_agents.create_openai_agents_paid_fetch_tool` + `TollwayRunHooks`
+
+See the runnable offline examples in [`sdks/python/examples/`](https://github.com/vegaforge/tollway/tree/dev/sdks/python/examples): `agent_pay.py`, `langchain_agent.py`, `llamaindex_agent.py`, and `openai_agents_agent.py`.
+
+## Charge from FastAPI, Flask, and Django
+
+Every Python server adapter wraps the same framework-agnostic `Paywall` from `tollway.gate` and attaches the signed receipt in the `TOLLWAY-RECEIPT` response header on paid requests:
+
+- **FastAPI / Starlette (ASGI):** wrap the ASGI app with `tollway.asgi.PaywallASGIMiddleware(app, paywall)`. The verified receipt is placed in `scope["state"]["tollway_receipt"]`. See `sdks/python/examples/fastapi_service.py`.
+- **Flask / WSGI:** wrap any WSGI app with `tollway.wsgi.PaywallWSGIMiddleware(app, paywall)` or decorate individual Flask views with `@paid_flask(paywall)` (receipt on `flask.g.tollway_receipt`).
+- **Django:** create a middleware factory with `middleware = tollway.django_middleware.tollway_middleware(paywall)` and add its dotted import path to `MIDDLEWARE` (receipt on `request.tollway_receipt`).
+
+```python
+from tollway.asgi import PaywallASGIMiddleware
+from tollway.django_middleware import tollway_middleware
+from tollway.wsgi import PaywallWSGIMiddleware, paid_flask
+
+assert all(
+    callable(symbol)
+    for symbol in (
+        PaywallASGIMiddleware,
+        PaywallWSGIMiddleware,
+        paid_flask,
+        tollway_middleware,
+    )
+)
+```
+
+## Receipts and persistence
+
+Sign and strictly verify v1 and v2 receipts with `Ed25519Signer`, `EcdsaP256Signer`, `Ed25519Verifier`, `EcdsaP256Verifier`, or `KeySetVerifier`, and persist them across restarts in `SqliteReceiptStore`:
+
+```python
+from tollway import (
+    Ed25519Signer,
+    Ed25519Verifier,
+    ReceiptFilter,
+    SqliteReceiptStore,
+    build_receipt,
+    sign_receipt,
+    spent_since,
+    verify_receipt,
+)
+
+signer = Ed25519Signer.generate(key_id="service-key-1")
+verifier = Ed25519Verifier.for_signer(signer)
+
+body = build_receipt(
+    id="rcpt-quickstart-1",
+    payer="GPAYER4FQMHOXSP5XGSAK5JRTVLWJUJHLAI6NTGCIWBYLBH2F4QRAFXN",
+    payee=offer.pay_to,
+    amount="10000",
+    asset="USDC",
+    resource=resource,
+    model="x402",
+    settlement={"kind": "transaction", "txHash": "a" * 64},
+    network="testnet",
+    issued_at="2026-12-18T00:05:00.000Z",
+)
+signed_receipt = sign_receipt(body, signer)
+verified = verify_receipt(signed_receipt, verifier)
+assert verified.valid
 
 with SqliteReceiptStore("agent.db") as store:
+    store.put(signed_receipt)
     page = store.query(ReceiptFilter(asset="USDC"), limit=20)
     spent_today = spent_since(
         store.spend_history(), asset="USDC", since="2026-12-18T00:00:00.000Z"
@@ -77,6 +187,45 @@ with SqliteReceiptStore("agent.db") as store:
 
 `put` checks a receipt's shape and, if you pass a `verifier`, its signature before it is stored. A second receipt with the same id but different content raises `receipt-conflict`.
 
+## Verifying receipt logs
+
+Hash-chained receipt logs let auditors prove offline that no receipt was modified, reordered, or truncated relative to a signed checkpoint:
+
+```python
+from tollway import (
+    RECEIPT_LOG_CHECKPOINT_TYPE,
+    RECEIPT_LOG_GENESIS_HASH,
+    build_receipt_log_entry,
+    sign_receipt_log_checkpoint,
+    verify_receipt_log,
+)
+
+entry0 = build_receipt_log_entry(
+    seq=0,
+    prev_hash=RECEIPT_LOG_GENESIS_HASH,
+    receipt=signed_receipt,
+    appended_at="2026-12-18T00:05:01.000Z",
+)
+checkpoint = sign_receipt_log_checkpoint(
+    {
+        "type": RECEIPT_LOG_CHECKPOINT_TYPE,
+        "version": 1,
+        "logId": "service-log",
+        "size": 1,
+        "headHash": entry0["entryHash"],
+        "issuedAt": "2026-12-18T00:06:00.000Z",
+    },
+    signer,
+)
+
+log_check = verify_receipt_log(
+    [entry0], verifier=verifier, checkpoint=checkpoint, log_id="service-log"
+)
+assert log_check.valid and log_check.size == 1
+```
+
 ## Next
 
-The shared vectors the SDK is tested against are described in [the vectors README](https://github.com/vegaforge/tollway/blob/dev/spec/vectors/README.md). Pick the SDK status and install details from [SDKs](/docs/sdks).
+- Browse the generated [Python API reference](/docs/sdks/python-api).
+- Inspect the runnable offline examples in [`sdks/python/examples/`](https://github.com/vegaforge/tollway/tree/dev/sdks/python/examples).
+- Read [the conformance vectors README](https://github.com/vegaforge/tollway/blob/dev/spec/vectors/README.md) and [SDKs](/docs/sdks).

@@ -1,12 +1,39 @@
 # vegaforge-tollway (Python)
 
-The Python SDK for Tollway. This is a scaffold: the package imports, is typed
-strictly, and loads the shared conformance vectors, but no Tollway feature has
-landed yet.
+The Python SDK for Tollway: core types, RFC 8785 canonical JSON, offer hashing,
+header codecs, receipt signing and strict verification (Ed25519, ES256, key sets,
+and hash-chained receipt logs), policy engine with IANA calendar budgets and
+reservations, paying `httpx` client, server gate with ASGI/FastAPI, WSGI/Flask
+and Django adapters, and optional LangChain, LlamaIndex, and OpenAI Agents SDK
+integrations.
 
-Supported Python versions: 3.11 through 3.14. The module lives at
-`src/tollway/`, so `import tollway` resolves to this SDK and never to another
-file named `tollway`. The distribution name on PyPI is `vegaforge-tollway`.
+Supported Python versions: 3.11 through 3.14. The distribution name on PyPI is
+`vegaforge-tollway`, and the import package lives at `src/tollway/`.
+
+## Installation
+
+```bash
+pip install vegaforge-tollway
+# Optional extras (never imported by core `import tollway`):
+pip install "vegaforge-tollway[http]"
+pip install "vegaforge-tollway[flask]"
+pip install "vegaforge-tollway[django]"
+pip install "vegaforge-tollway[telemetry]"
+pip install "vegaforge-tollway[langchain]"
+pip install "vegaforge-tollway[llamaindex]"
+pip install "vegaforge-tollway[openai-agents]"
+```
+
+## Examples
+
+Runnable offline examples (executed in CI against a local gate and mock
+facilitator) live under `examples/`:
+
+- `examples/agent_pay.py`: paying `httpx` agent with policy and `SqliteReceiptStore`
+- `examples/fastapi_service.py`: ASGI/FastAPI paid service with `PaywallASGIMiddleware`
+- `examples/langchain_agent.py`: LangChain `paid_fetch` tool + spend callback handler
+- `examples/llamaindex_agent.py`: LlamaIndex `paid_fetch` tool + spend callback handler
+- `examples/openai_agents_agent.py`: OpenAI Agents SDK `paid_fetch` tool + `TollwayRunHooks`
 
 ## Development
 
@@ -18,13 +45,26 @@ uv sync --frozen
 ```
 
 Preflight runs `ruff format --check`, `ruff check`, `mypy --strict`, `pytest`
-and a wheel build. The root `./scripts/preflight.sh` calls this script for the
-Python SDK. `uv.lock` is committed; no install-time scripts or build hooks are
-allowed beyond the `hatchling` build backend.
+(including conformance vectors, offline agent integrations, Hypothesis
+differential tests against `@vegaforge/tollway-core` via
+`scripts/spec/ts-oracle.mjs`, runnable examples, docs snippets, and API
+reference drift checks) and `uv build`.
 
-Tests reach the repository's conformance vectors through
-`tests/vectors.py`. The vectors stay in `spec/vectors/` at the repository root
-and are never copied into the SDK.
+To regenerate the Python API reference after editing docstrings:
+
+```bash
+uv run python scripts/generate_api_docs.py
+```
+
+To run `mutmut` mutation testing on the codec and policy modules:
+
+```bash
+uv run mutmut run
+```
+
+See [CHANGELOG.md](CHANGELOG.md) for release history and
+[docs/adr/ADR-2026-12-17-python-sdk.md](../../docs/adr/ADR-2026-12-17-python-sdk.md)
+for versioning and release rules.
 
 Licensed under the Apache License 2.0; see [LICENSE](LICENSE) and the full text
 at the repository root.

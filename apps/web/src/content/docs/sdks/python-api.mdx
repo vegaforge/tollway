@@ -1,0 +1,1685 @@
+---
+title: Python API reference
+description: Generated reference for every public symbol in vegaforge-tollway
+---
+
+This reference is generated directly from Python docstrings and types by
+`sdks/python/scripts/generate_api_docs.py`. Run
+`uv run python scripts/generate_api_docs.py --check` in `sdks/python`
+to verify it matches the source.
+
+Back to the [Python guide](/docs/sdks/python).
+
+## Core package (`tollway`)
+
+Tollway SDK for Python.
+
+### `Asset`
+
+```python
+class Asset(kind: "Literal['native', 'contract', 'classic']", contract: 'str | None' = None, code: 'str | None' = None, issuer: 'str | None' = None) -> None
+```
+
+A parsed asset identifier.
+
+### `ChannelOpenDecision`
+
+```python
+class ChannelOpenDecision(allowed: 'bool', would_block: 'bool', rule: 'str | None', detail: 'str') -> None
+```
+
+Outcome of ``PolicyEngine.evaluate_channel_open``.
+
+### `ChannelThreshold`
+
+```python
+class ChannelThreshold(requests_per_minute: 'int', min_window_seconds: 'int') -> None
+```
+
+When a busy counterparty is promoted to `mpp-channel`.
+
+### `DetailedReceiptVerifier`
+
+```python
+class DetailedReceiptVerifier(*args, **kwargs)
+```
+
+Verifier that also reports a specific failure reason.
+
+### `ED25519_ALGORITHM`
+
+```python
+ED25519_ALGORITHM: str
+```
+
+str(object='') -&gt; str str(bytes_or_buffer[, encoding[, errors]]) -&gt; str
+
+### `EDDSA_ALGORITHM`
+
+```python
+EDDSA_ALGORITHM: str
+```
+
+str(object='') -&gt; str str(bytes_or_buffer[, encoding[, errors]]) -&gt; str
+
+### `ES256_ALGORITHM`
+
+```python
+ES256_ALGORITHM: str
+```
+
+str(object='') -&gt; str str(bytes_or_buffer[, encoding[, errors]]) -&gt; str
+
+### `EcdsaP256Signer`
+
+```python
+class EcdsaP256Signer(private_key: 'ec.EllipticCurvePrivateKey', key_id: 'str | None' = None) -> 'None'
+```
+
+ECDSA P-256 (ES256) receipt signer emitting IEEE P1363 low-S signatures.
+
+### `EcdsaP256Verifier`
+
+```python
+class EcdsaP256Verifier(entries: 'Mapping[str, Mapping[str, str]]') -> 'None'
+```
+
+Verify ES256 (low-S IEEE P1363) signatures against trusted P-256 keys.
+
+### `Ed25519Signer`
+
+```python
+class Ed25519Signer(private_key: 'ed25519.Ed25519PrivateKey', key_id: 'str | None' = None) -> 'None'
+```
+
+Ed25519 receipt signer backed by ``cryptography``.
+
+### `Ed25519Verifier`
+
+```python
+class Ed25519Verifier(public_keys: 'Mapping[str, bytes | str]') -> 'None'
+```
+
+Verify Ed25519/EdDSA signatures against trusted public keys by keyId.
+
+### `KeySetVerifier`
+
+```python
+class KeySetVerifier(document: 'Mapping[str, Any]') -> 'None'
+```
+
+Verify receipts against a Tollway key-set document (Ed25519 + ES256).
+
+### `MPP_AUTHORIZATION_HEADER`
+
+```python
+MPP_AUTHORIZATION_HEADER: str
+```
+
+str(object='') -&gt; str str(bytes_or_buffer[, encoding[, errors]]) -&gt; str
+
+### `MemoryQuarantine`
+
+```python
+class MemoryQuarantine(*, auto_release_after_ms: 'int | None' = None, now: 'Callable[[], str] | None' = None) -> 'None'
+```
+
+In-memory counterparty quarantine with audited release.
+
+### `MemoryReceiptStore`
+
+```python
+class MemoryReceiptStore(verifier: 'Verifier | None' = None) -> 'None'
+```
+
+A receipt store that lives as long as the process.
+
+### `OfferChecks`
+
+```python
+class OfferChecks(max_amount: 'Mapping[str, str] | None' = None, allowed_payees: 'Sequence[str] | None' = None, allowed_assets: 'Sequence[str] | None' = None, require_network: 'StellarNetwork | None' = None, allow_zero_amount: 'bool' = False) -> None
+```
+
+Per-client offer checks. Every field is optional.
+
+### `OfferNetworkMismatchError`
+
+```python
+class OfferNetworkMismatchError(offer_network: 'str', client_network: 'str') -> 'None'
+```
+
+The offer is for a different network than the client pays on.
+
+### `OfferRejectedError`
+
+```python
+class OfferRejectedError(check_name: 'OfferCheckName', detail: 'str') -> 'None'
+```
+
+An offer failed a check. `check_name` names the check.
+
+### `PAYMENT_REQUIRED_HEADER`
+
+```python
+PAYMENT_REQUIRED_HEADER: str
+```
+
+str(object='') -&gt; str str(bytes_or_buffer[, encoding[, errors]]) -&gt; str
+
+### `PAYMENT_RESPONSE_HEADER`
+
+```python
+PAYMENT_RESPONSE_HEADER: str
+```
+
+str(object='') -&gt; str str(bytes_or_buffer[, encoding[, errors]]) -&gt; str
+
+### `PAYMENT_SIGNATURE_HEADER`
+
+```python
+PAYMENT_SIGNATURE_HEADER: str
+```
+
+str(object='') -&gt; str str(bytes_or_buffer[, encoding[, errors]]) -&gt; str
+
+### `POLICY_TRACE_VERSION`
+
+```python
+POLICY_TRACE_VERSION: int
+```
+
+int([x]) -&gt; integer int(x, base=10) -&gt; integer
+
+### `POLICY_VERSION`
+
+```python
+POLICY_VERSION: int
+```
+
+int([x]) -&gt; integer int(x, base=10) -&gt; integer
+
+### `PaymentIntent`
+
+```python
+class PaymentIntent(payee: 'str', resource: 'str', amount: 'str', asset: 'str', model: 'str' = 'x402') -> None
+```
+
+A payment the policy engine is asked to allow or block.
+
+### `PaymentOffer`
+
+```python
+class PaymentOffer(resource: 'str', amount: 'str', asset: 'str', pay_to: 'str', network: 'StellarNetwork', models: 'tuple[SettlementModel, ...]', mpp_session_supported: 'bool | None' = None, facilitator_url: 'str | None' = None, quote: 'str | None' = None) -> None
+```
+
+What a service declares about a paid resource.
+
+### `PeriodSpendLedger`
+
+```python
+class PeriodSpendLedger(period_of: 'Callable[[int], str]') -> 'None'
+```
+
+Monotonic calendar-period spend ledger matching TS ``PeriodSpendLedger``.
+
+### `PolicyDecision`
+
+```python
+class PolicyDecision(allowed: 'bool', rule: 'str | None' = None, detail: 'str | None' = None) -> None
+```
+
+Outcome of ``PolicyEngine.decide`` / ``check``.
+
+### `PolicyEngine`
+
+```python
+class PolicyEngine(policy: 'dict[str, Any]', *, clock: 'Callable[[], int] | None' = None, reservation_ttl_ms: 'int' = 300000) -> 'None'
+```
+
+Evaluates spending rules, calendar/rolling budgets, rate limits, and holds.
+
+### `PolicyHeadroom`
+
+```python
+class PolicyHeadroom(asset: 'str', payee: 'str', headroom: 'str | None', limited_by: 'str | None') -> None
+```
+
+Spend room left under the tightest ceiling for one asset and payee.
+
+### `PolicyIssue`
+
+```python
+class PolicyIssue(path: 'tuple[str, ...]', message: 'str') -> None
+```
+
+One policy schema validation problem with its path.
+
+### `PolicyMode`
+
+```python
+def PolicyMode(*args, **kwargs)
+```
+
+### `PolicyOutcome`
+
+```python
+def PolicyOutcome(*args, **kwargs)
+```
+
+### `PolicyReservation`
+
+```python
+class PolicyReservation(id: 'str', expires_at: 'str') -> None
+```
+
+Handle for a live budget reservation.
+
+### `PolicyReservationAttempt`
+
+```python
+class PolicyReservationAttempt(trace: 'dict[str, Any]', reservation: 'PolicyReservation | None' = None) -> None
+```
+
+Result of ``PolicyEngine.reserve``.
+
+### `PolicyValidationError`
+
+```python
+class PolicyValidationError(issues: 'list[PolicyIssue]') -> 'None'
+```
+
+Raised when a policy document fails strict validation.
+
+### `QuarantineEntry`
+
+```python
+class QuarantineEntry(counterparty: 'str', reason: 'str', drift: 'dict[str, Any]', quarantined_at: 'str', released_by: 'str | None' = None, released_at: 'str | None' = None) -> None
+```
+
+One quarantine record for a counterparty.
+
+### `Quote`
+
+```python
+class Quote(token: 'str', id: 'str', resource: 'str', amount: 'str', expires_at: 'int') -> None
+```
+
+A parsed quote token. `token` is what to send back unchanged.
+
+### `RECEIPT_ALGORITHMS`
+
+```python
+RECEIPT_ALGORITHMS: tuple
+```
+
+Built-in immutable sequence.
+
+### `RECEIPT_LOG_CHECKPOINT_TYPE`
+
+```python
+RECEIPT_LOG_CHECKPOINT_TYPE: str
+```
+
+str(object='') -&gt; str str(bytes_or_buffer[, encoding[, errors]]) -&gt; str
+
+### `RECEIPT_LOG_GENESIS_HASH`
+
+```python
+RECEIPT_LOG_GENESIS_HASH: str
+```
+
+str(object='') -&gt; str str(bytes_or_buffer[, encoding[, errors]]) -&gt; str
+
+### `ReceiptFilter`
+
+```python
+class ReceiptFilter(payee: 'str | None' = None, asset: 'str | None' = None, model: 'str | None' = None, resource: 'str | None' = None, from_time: 'str | None' = None, to_time: 'str | None' = None) -> None
+```
+
+Filters for a query. Every set field must match.
+
+### `ReceiptLogCheckpointVerification`
+
+```python
+class ReceiptLogCheckpointVerification(valid: 'bool', checkpoint: 'dict[str, Any] | None' = None, reason: 'str | None' = None) -> None
+```
+
+Outcome of verifying a signed receipt-log checkpoint.
+
+### `ReceiptLogFailureKind`
+
+```python
+def ReceiptLogFailureKind(*args, **kwargs)
+```
+
+### `ReceiptLogVerification`
+
+```python
+class ReceiptLogVerification(valid: 'bool', size: 'int | None' = None, head_hash: 'str | None' = None, kind: 'ReceiptLogFailureKind | None' = None, seq: 'int | None' = None, reason: 'str | None' = None) -> None
+```
+
+Outcome of verifying a hash-chained receipt log.
+
+### `ReceiptPage`
+
+```python
+class ReceiptPage(items: 'list[Receipt]', next_cursor: 'str | None' = None) -> None
+```
+
+One page of a query, newest first.
+
+### `ReceiptSigner`
+
+```python
+class ReceiptSigner(*args, **kwargs)
+```
+
+Signs canonical receipt bytes.
+
+### `ReceiptStore`
+
+```python
+class ReceiptStore(*args, **kwargs)
+```
+
+What the client needs from a receipt store.
+
+### `ReceiptVerification`
+
+```python
+class ReceiptVerification(valid: 'bool', receipt: 'dict[str, Any] | None' = None, reason: 'str | None' = None) -> None
+```
+
+Result of ``verify_receipt``: valid with parsed receipt, or invalid.
+
+### `ReceiptVerifier`
+
+```python
+class ReceiptVerifier(*args, **kwargs)
+```
+
+Verifies receipt signatures against trusted keys.
+
+### `RollingSum`
+
+```python
+class RollingSum(window_ms: 'int', bucket_ms: 'int | None' = None) -> 'None'
+```
+
+Conservative bucketed sliding-window accumulator matching TS ``RollingSum``.
+
+### `RouteDecision`
+
+```python
+class RouteDecision(model: 'SettlementModel', reason: 'RouteReason') -> None
+```
+
+The model chosen, and why.
+
+### `SETTLEMENT_MODELS`
+
+```python
+SETTLEMENT_MODELS: tuple
+```
+
+Built-in immutable sequence.
+
+### `STELLAR_NETWORKS`
+
+```python
+STELLAR_NETWORKS: tuple
+```
+
+Built-in immutable sequence.
+
+### `STELLAR_PUBNET_CAIP2`
+
+```python
+STELLAR_PUBNET_CAIP2: str
+```
+
+str(object='') -&gt; str str(bytes_or_buffer[, encoding[, errors]]) -&gt; str
+
+### `STELLAR_TESTNET_CAIP2`
+
+```python
+STELLAR_TESTNET_CAIP2: str
+```
+
+str(object='') -&gt; str str(bytes_or_buffer[, encoding[, errors]]) -&gt; str
+
+### `STELLAR_WILDCARD_CAIP2`
+
+```python
+STELLAR_WILDCARD_CAIP2: str
+```
+
+str(object='') -&gt; str str(bytes_or_buffer[, encoding[, errors]]) -&gt; str
+
+### `SettlementModel`
+
+```python
+def SettlementModel(*args, **kwargs)
+```
+
+### `SignatureCheck`
+
+```python
+class SignatureCheck(valid: 'bool', reason: 'str | None' = None) -> None
+```
+
+Outcome of checking a receipt signature.
+
+### `SignatureInput`
+
+```python
+class SignatureInput(message: 'bytes', signature: 'bytes', key_id: 'str', algorithm: 'str') -> None
+```
+
+Payload passed to a receipt verifier.
+
+### `SpendEvent`
+
+```python
+class SpendEvent(at: 'str', payee: 'str', asset: 'str', model: 'str', resource: 'str', amount: 'int') -> None
+```
+
+One settled payment, as the policy engine replays it after a restart.
+
+### `SpendLedgerTotals`
+
+```python
+class SpendLedgerTotals(by_payee_asset: 'list[SpendTotal]', by_model_asset: 'list[SpendTotal]') -> None
+```
+
+Totals per (payee, asset) and per (model, asset).
+
+### `SpendTotal`
+
+```python
+class SpendTotal(asset: 'str', amount: 'int', count: 'int', payee: 'str | None' = None, model: 'str | None' = None) -> None
+```
+
+One asset's spend: an integer string in its smallest unit.
+
+### `SqliteReceiptStore`
+
+```python
+class SqliteReceiptStore(path: 'str', verifier: 'Verifier | None' = None) -> 'None'
+```
+
+A receipt store in one SQLite file.
+
+### `StellarNetwork`
+
+```python
+def StellarNetwork(*args, **kwargs)
+```
+
+### `TOLLWAY_CHANNEL_HEADER`
+
+```python
+TOLLWAY_CHANNEL_HEADER: str
+```
+
+str(object='') -&gt; str str(bytes_or_buffer[, encoding[, errors]]) -&gt; str
+
+### `TOLLWAY_QUOTE_HEADER`
+
+```python
+TOLLWAY_QUOTE_HEADER: str
+```
+
+str(object='') -&gt; str str(bytes_or_buffer[, encoding[, errors]]) -&gt; str
+
+### `TOLLWAY_RECEIPT_HEADER`
+
+```python
+TOLLWAY_RECEIPT_HEADER: str
+```
+
+str(object='') -&gt; str str(bytes_or_buffer[, encoding[, errors]]) -&gt; str
+
+### `TollwayError`
+
+```python
+class TollwayError(code: 'TollwayErrorCode', message: 'str', cause: 'BaseException | None' = None) -> 'None'
+```
+
+An error Tollway raises on purpose, with a stable code.
+
+### `TollwayErrorCode`
+
+```python
+def TollwayErrorCode(*args, **kwargs)
+```
+
+### `Traffic`
+
+```python
+class Traffic(requests_per_minute: 'float', window_seconds: 'float') -> None
+```
+
+Observed request rate toward one counterparty.
+
+### `base64_to_bytes`
+
+```python
+def base64_to_bytes(text: 'str') -> 'bytes'
+```
+
+Decode padded standard base64, refusing the URL-safe alphabet.
+
+### `base64url_to_bytes`
+
+```python
+def base64url_to_bytes(text: 'str') -> 'bytes'
+```
+
+Decode unpadded base64url, refusing padding and the standard alphabet.
+
+### `build_receipt`
+
+```python
+def build_receipt(*, payer: 'str', payee: 'str', amount: 'str', asset: 'str', resource: 'str', model: 'str', settlement: 'dict[str, Any]', network: 'str', id: 'str | None' = None, issued_at: 'str | None' = None, offer_hash: 'str | None' = None, method: 'str | None' = None, expires_at: 'str | None' = None) -> 'dict[str, Any]'
+```
+
+Build and validate a v1 or v2 receipt body.
+
+### `build_receipt_log_entry`
+
+```python
+def build_receipt_log_entry(*, seq: 'int', prev_hash: 'str', receipt: 'dict[str, Any]', appended_at: 'str') -> 'dict[str, Any]'
+```
+
+Assemble one hash-chained receipt log entry.
+
+### `bytes_to_base64`
+
+```python
+def bytes_to_base64(data: 'bytes') -> 'str'
+```
+
+Encode bytes as padded standard base64.
+
+### `bytes_to_base64url`
+
+```python
+def bytes_to_base64url(data: 'bytes') -> 'str'
+```
+
+Encode bytes as unpadded base64url.
+
+### `caip2_to_network`
+
+```python
+def caip2_to_network(caip2: 'str') -> 'StellarNetwork'
+```
+
+The Tollway network for a CAIP-2 id; unknown chains and the wildcard fail.
+
+### `calendar_period_id`
+
+```python
+def calendar_period_id(kind: "Literal['day', 'week', 'month']", timestamp_ms: 'int', timezone: 'str' = 'UTC', week_starts_on: 'WeekStartsOn' = 'monday') -> 'str'
+```
+
+Return the sortable calendar period id containing ``timestamp_ms``.
+
+### `canonical_algorithm`
+
+```python
+def canonical_algorithm(name: 'str') -> 'str'
+```
+
+Fold ``Ed25519`` and ``EdDSA`` into one canonical algorithm name.
+
+### `canonical_bytes`
+
+```python
+def canonical_bytes(value: 'Any') -> 'bytes'
+```
+
+Return the UTF-8 bytes of the canonical text, for hashing and signing.
+
+### `canonical_json`
+
+```python
+def canonical_json(value: 'Any') -> 'str'
+```
+
+Return the RFC 8785 canonical text for a JSON-compatible value.
+
+### `compute_receipt_log_entry_hash`
+
+```python
+def compute_receipt_log_entry_hash(entry: 'dict[str, Any]') -> 'str'
+```
+
+Compute SHA-256 hex digest over ``\{seq, prevHash, receipt, appendedAt\}``.
+
+### `create_policy_engine`
+
+```python
+def create_policy_engine(policy: 'dict[str, Any]', *, clock: 'Callable[[], int] | None' = None, reservation_ttl_ms: 'int' = 300000) -> 'PolicyEngine'
+```
+
+Create a validated ``PolicyEngine`` from a policy dict.
+
+### `decode_header`
+
+```python
+def decode_header(value: 'str') -> 'Any'
+```
+
+Decode a base64url Tollway header.
+
+### `decode_payment_required_header`
+
+```python
+def decode_payment_required_header(value: 'str') -> 'Any'
+```
+
+Decode a standard base64 x402 header, refusing base64url alphabets.
+
+### `decode_payment_response_header`
+
+```python
+def decode_payment_response_header(value: 'str') -> 'Any'
+```
+
+Decode a standard base64 x402 header, refusing base64url alphabets.
+
+### `decode_payment_signature_header`
+
+```python
+def decode_payment_signature_header(value: 'str') -> 'Any'
+```
+
+Decode a standard base64 x402 header, refusing base64url alphabets.
+
+### `decode_x402_header`
+
+```python
+def decode_x402_header(value: 'str') -> 'Any'
+```
+
+Decode a standard base64 x402 header, refusing base64url alphabets.
+
+### `encode_header`
+
+```python
+def encode_header(value: 'Any') -> 'str'
+```
+
+Encode a Tollway header as base64url JSON without padding.
+
+### `encode_payment_required_header`
+
+```python
+def encode_payment_required_header(value: 'Any') -> 'str'
+```
+
+Encode a decoded x402 value as standard base64 JSON.
+
+### `encode_payment_response_header`
+
+```python
+def encode_payment_response_header(value: 'Any') -> 'str'
+```
+
+Encode a decoded x402 value as standard base64 JSON.
+
+### `encode_payment_signature_header`
+
+```python
+def encode_payment_signature_header(value: 'Any') -> 'str'
+```
+
+Encode a decoded x402 value as standard base64 JSON.
+
+### `encode_x402_header`
+
+```python
+def encode_x402_header(value: 'Any') -> 'str'
+```
+
+Encode a decoded x402 value as standard base64 JSON.
+
+### `format_amount`
+
+```python
+def format_amount(value: 'int') -> 'str'
+```
+
+Format a non-negative `int` as an amount string.
+
+### `hash_offer`
+
+```python
+def hash_offer(offer: 'Mapping[str, Any]') -> 'str'
+```
+
+Return base64url(SHA-256(canonical offer projection)).
+
+### `is_amount`
+
+```python
+def is_amount(text: 'object') -> 'bool'
+```
+
+True when `text` is a valid amount string.
+
+### `is_receipt_algorithm`
+
+```python
+def is_receipt_algorithm(name: 'str') -> 'bool'
+```
+
+Return True when ``name`` is a supported Tollway receipt algorithm.
+
+### `is_stellar_asset_address`
+
+```python
+def is_stellar_asset_address(address: 'str') -> 'bool'
+```
+
+True for a token contract address by shape, as @x402/stellar checks it.
+
+### `is_stellar_destination_address`
+
+```python
+def is_stellar_destination_address(address: 'str') -> 'bool'
+```
+
+True for a G, C or M address by shape, as @x402/stellar checks it.
+
+### `is_valid_timezone`
+
+```python
+def is_valid_timezone(tz_name: 'str') -> 'bool'
+```
+
+Return True when ``tz_name`` is a valid IANA time zone.
+
+### `network_passphrase`
+
+```python
+def network_passphrase(network: 'StellarNetwork') -> 'str'
+```
+
+The network passphrase that signs transactions for `network`.
+
+### `network_to_caip2`
+
+```python
+def network_to_caip2(network: 'StellarNetwork') -> 'str'
+```
+
+The CAIP-2 id for a Tollway network name.
+
+### `normalise_low_s`
+
+```python
+def normalise_low_s(signature: 'bytes') -> 'bytes'
+```
+
+Normalise an IEEE P1363 P-256 signature so ``s &lt;= n / 2``.
+
+### `offer_from_challenge`
+
+```python
+def offer_from_challenge(status: 'int', headers: 'Headers', resource: 'str', network: 'StellarNetwork') -> 'PaymentOffer'
+```
+
+The offer a 402 makes for `resource` on `network`.
+
+### `parse_amount`
+
+```python
+def parse_amount(text: 'str') -> 'int'
+```
+
+Parse an amount string.
+
+### `parse_asset`
+
+```python
+def parse_asset(text: 'str') -> 'Asset'
+```
+
+Parse and validate an asset identifier, or raise `payment-failed`.
+
+### `parse_policy_document`
+
+```python
+def parse_policy_document(raw: 'Any') -> 'dict[str, Any]'
+```
+
+Migrate and strictly validate a Tollway policy document.
+
+### `parse_quote`
+
+```python
+def parse_quote(token: 'str') -> 'Quote'
+```
+
+Parse a quote token, or raise `invalid-quote`.
+
+### `period_date`
+
+```python
+def period_date(period_id: 'str') -> 'str'
+```
+
+Extract the date component from a period id (e.g. ``2026-11-18``).
+
+### `read_header`
+
+```python
+def read_header(headers: 'Mapping[str, str | Sequence[str] | None]', name: 'str') -> 'str | None'
+```
+
+Case-insensitive lookup; a repeated header resolves to its first value.
+
+### `read_mpp_credential`
+
+```python
+def read_mpp_credential(headers: 'Mapping[str, str | Sequence[str] | None]') -> 'str | None'
+```
+
+Return the `Payment ...` scheme from Authorization, ignoring other schemes.
+
+### `read_quote`
+
+```python
+def read_quote(headers: 'Mapping[str, str | Sequence[str] | None]', *, resource: 'str | None' = None, amount: 'str | None' = None) -> 'Quote | None'
+```
+
+The quote on a 402, or None when it carries none.
+
+### `run_offer_checks`
+
+```python
+def run_offer_checks(offer: 'PaymentOffer', request_resource: 'str', client_network: 'StellarNetwork', checks: 'OfferChecks | None' = None) -> 'None'
+```
+
+Run the built-in and configured checks, raising on the first failure.
+
+### `select_model`
+
+```python
+def select_model(offer: 'PaymentOffer | None', *, counterparty: 'str' = '', allowed_models: 'Collection[SettlementModel] | None' = None, override: 'SettlementModel | None' = None, quarantined: 'bool' = False, traffic: 'Traffic | None' = None, channel_threshold: 'ChannelThreshold | None' = None) -> 'RouteDecision'
+```
+
+Decide how a payment settles.
+
+### `sign_receipt`
+
+```python
+def sign_receipt(body: 'dict[str, Any]', signer: 'ReceiptSigner') -> 'dict[str, Any]'
+```
+
+Sign a receipt body over its RFC 8785 canonical bytes.
+
+### `sign_receipt_log_checkpoint`
+
+```python
+def sign_receipt_log_checkpoint(checkpoint: 'dict[str, Any]', signer: 'ReceiptSigner') -> 'dict[str, Any]'
+```
+
+Sign a receipt-log checkpoint body with ``signer``.
+
+### `spent_since`
+
+```python
+def spent_since(history: 'Iterable[SpendEvent]', *, asset: 'str', since: 'str', payee: 'str | None' = None) -> 'int'
+```
+
+Total spent in `asset` at or after `since` (UTC ISO 8601), maybe per payee.
+
+### `utf8_bytes`
+
+```python
+def utf8_bytes(text: 'str') -> 'bytes'
+```
+
+Return the UTF-8 bytes of `text`.
+
+### `validate_offer_checks`
+
+```python
+def validate_offer_checks(checks: 'OfferChecks', client_network: 'StellarNetwork') -> 'None'
+```
+
+Validate a configuration once, so a typo fails at startup.
+
+### `validate_signed_receipt`
+
+```python
+def validate_signed_receipt(receipt: 'Any', context: 'str' = 'receipt') -> 'dict[str, Any]'
+```
+
+A deep copy of a structurally valid signed receipt, or `corrupt-receipt`.
+
+### `verify_receipt`
+
+```python
+def verify_receipt(candidate: 'Any', verifier: 'ReceiptVerifier', *, now: 'int | str | datetime | None' = None) -> 'ReceiptVerification'
+```
+
+Strictly validate and verify a signed receipt against ``verifier``.
+
+### `verify_receipt_log`
+
+```python
+def verify_receipt_log(entries: 'Sequence[Any]', *, verifier: 'ReceiptVerifier | None' = None, checkpoint: 'Any' = None, checkpoint_verifier: 'ReceiptVerifier | None' = None, log_id: 'str | None' = None) -> 'ReceiptLogVerification'
+```
+
+Verify a hash-chained receipt log from seq 0, optionally against a checkpoint.
+
+### `verify_receipt_log_checkpoint`
+
+```python
+def verify_receipt_log_checkpoint(candidate: 'Any', verifier: 'ReceiptVerifier', *, log_id: 'str | None' = None) -> 'ReceiptLogCheckpointVerification'
+```
+
+Verify a signed checkpoint's structure, log id, and signature.
+
+## Policy engine (`tollway.policy`)
+
+Tollway policy engine for Python.
+
+### `ChannelOpenDecision`
+
+```python
+class ChannelOpenDecision(allowed: 'bool', would_block: 'bool', rule: 'str | None', detail: 'str') -> None
+```
+
+Outcome of ``PolicyEngine.evaluate_channel_open``.
+
+### `MemoryQuarantine`
+
+```python
+class MemoryQuarantine(*, auto_release_after_ms: 'int | None' = None, now: 'Callable[[], str] | None' = None) -> 'None'
+```
+
+In-memory counterparty quarantine with audited release.
+
+### `PaymentIntent`
+
+```python
+class PaymentIntent(payee: 'str', resource: 'str', amount: 'str', asset: 'str', model: 'str' = 'x402') -> None
+```
+
+A payment the policy engine is asked to allow or block.
+
+### `PeriodSpendLedger`
+
+```python
+class PeriodSpendLedger(period_of: 'Callable[[int], str]') -> 'None'
+```
+
+Monotonic calendar-period spend ledger matching TS ``PeriodSpendLedger``.
+
+### `PolicyDecision`
+
+```python
+class PolicyDecision(allowed: 'bool', rule: 'str | None' = None, detail: 'str | None' = None) -> None
+```
+
+Outcome of ``PolicyEngine.decide`` / ``check``.
+
+### `PolicyEngine`
+
+```python
+class PolicyEngine(policy: 'dict[str, Any]', *, clock: 'Callable[[], int] | None' = None, reservation_ttl_ms: 'int' = 300000) -> 'None'
+```
+
+Evaluates spending rules, calendar/rolling budgets, rate limits, and holds.
+
+### `PolicyHeadroom`
+
+```python
+class PolicyHeadroom(asset: 'str', payee: 'str', headroom: 'str | None', limited_by: 'str | None') -> None
+```
+
+Spend room left under the tightest ceiling for one asset and payee.
+
+### `PolicyIssue`
+
+```python
+class PolicyIssue(path: 'tuple[str, ...]', message: 'str') -> None
+```
+
+One policy schema validation problem with its path.
+
+### `PolicyReservation`
+
+```python
+class PolicyReservation(id: 'str', expires_at: 'str') -> None
+```
+
+Handle for a live budget reservation.
+
+### `PolicyReservationAttempt`
+
+```python
+class PolicyReservationAttempt(trace: 'dict[str, Any]', reservation: 'PolicyReservation | None' = None) -> None
+```
+
+Result of ``PolicyEngine.reserve``.
+
+### `PolicyValidationError`
+
+```python
+class PolicyValidationError(issues: 'list[PolicyIssue]') -> 'None'
+```
+
+Raised when a policy document fails strict validation.
+
+### `QuarantineEntry`
+
+```python
+class QuarantineEntry(counterparty: 'str', reason: 'str', drift: 'dict[str, Any]', quarantined_at: 'str', released_by: 'str | None' = None, released_at: 'str | None' = None) -> None
+```
+
+One quarantine record for a counterparty.
+
+### `RollingSum`
+
+```python
+class RollingSum(window_ms: 'int', bucket_ms: 'int | None' = None) -> 'None'
+```
+
+Conservative bucketed sliding-window accumulator matching TS ``RollingSum``.
+
+### `calendar_period_id`
+
+```python
+def calendar_period_id(kind: "Literal['day', 'week', 'month']", timestamp_ms: 'int', timezone: 'str' = 'UTC', week_starts_on: 'WeekStartsOn' = 'monday') -> 'str'
+```
+
+Return the sortable calendar period id containing ``timestamp_ms``.
+
+### `create_policy_engine`
+
+```python
+def create_policy_engine(policy: 'dict[str, Any]', *, clock: 'Callable[[], int] | None' = None, reservation_ttl_ms: 'int' = 300000) -> 'PolicyEngine'
+```
+
+Create a validated ``PolicyEngine`` from a policy dict.
+
+### `is_valid_timezone`
+
+```python
+def is_valid_timezone(tz_name: 'str') -> 'bool'
+```
+
+Return True when ``tz_name`` is a valid IANA time zone.
+
+### `parse_policy_document`
+
+```python
+def parse_policy_document(raw: 'Any') -> 'dict[str, Any]'
+```
+
+Migrate and strictly validate a Tollway policy document.
+
+### `period_date`
+
+```python
+def period_date(period_id: 'str') -> 'str'
+```
+
+Extract the date component from a period id (e.g. ``2026-11-18``).
+
+## Receipts & receipt logs (`tollway.receipt`)
+
+Receipt primitives: offer hashing, signing, strict verification, and receipt logs.
+
+### `DetailedReceiptVerifier`
+
+```python
+class DetailedReceiptVerifier(*args, **kwargs)
+```
+
+Verifier that also reports a specific failure reason.
+
+### `ED25519_ALGORITHM`
+
+```python
+ED25519_ALGORITHM: str
+```
+
+str(object='') -&gt; str str(bytes_or_buffer[, encoding[, errors]]) -&gt; str
+
+### `EDDSA_ALGORITHM`
+
+```python
+EDDSA_ALGORITHM: str
+```
+
+str(object='') -&gt; str str(bytes_or_buffer[, encoding[, errors]]) -&gt; str
+
+### `ES256_ALGORITHM`
+
+```python
+ES256_ALGORITHM: str
+```
+
+str(object='') -&gt; str str(bytes_or_buffer[, encoding[, errors]]) -&gt; str
+
+### `EcdsaP256Signer`
+
+```python
+class EcdsaP256Signer(private_key: 'ec.EllipticCurvePrivateKey', key_id: 'str | None' = None) -> 'None'
+```
+
+ECDSA P-256 (ES256) receipt signer emitting IEEE P1363 low-S signatures.
+
+### `EcdsaP256Verifier`
+
+```python
+class EcdsaP256Verifier(entries: 'Mapping[str, Mapping[str, str]]') -> 'None'
+```
+
+Verify ES256 (low-S IEEE P1363) signatures against trusted P-256 keys.
+
+### `Ed25519Signer`
+
+```python
+class Ed25519Signer(private_key: 'ed25519.Ed25519PrivateKey', key_id: 'str | None' = None) -> 'None'
+```
+
+Ed25519 receipt signer backed by ``cryptography``.
+
+### `Ed25519Verifier`
+
+```python
+class Ed25519Verifier(public_keys: 'Mapping[str, bytes | str]') -> 'None'
+```
+
+Verify Ed25519/EdDSA signatures against trusted public keys by keyId.
+
+### `KeySetVerifier`
+
+```python
+class KeySetVerifier(document: 'Mapping[str, Any]') -> 'None'
+```
+
+Verify receipts against a Tollway key-set document (Ed25519 + ES256).
+
+### `RECEIPT_ALGORITHMS`
+
+```python
+RECEIPT_ALGORITHMS: tuple
+```
+
+Built-in immutable sequence.
+
+### `RECEIPT_LOG_CHECKPOINT_TYPE`
+
+```python
+RECEIPT_LOG_CHECKPOINT_TYPE: str
+```
+
+str(object='') -&gt; str str(bytes_or_buffer[, encoding[, errors]]) -&gt; str
+
+### `RECEIPT_LOG_GENESIS_HASH`
+
+```python
+RECEIPT_LOG_GENESIS_HASH: str
+```
+
+str(object='') -&gt; str str(bytes_or_buffer[, encoding[, errors]]) -&gt; str
+
+### `ReceiptLogCheckpointVerification`
+
+```python
+class ReceiptLogCheckpointVerification(valid: 'bool', checkpoint: 'dict[str, Any] | None' = None, reason: 'str | None' = None) -> None
+```
+
+Outcome of verifying a signed receipt-log checkpoint.
+
+### `ReceiptLogFailureKind`
+
+```python
+def ReceiptLogFailureKind(*args, **kwargs)
+```
+
+### `ReceiptLogVerification`
+
+```python
+class ReceiptLogVerification(valid: 'bool', size: 'int | None' = None, head_hash: 'str | None' = None, kind: 'ReceiptLogFailureKind | None' = None, seq: 'int | None' = None, reason: 'str | None' = None) -> None
+```
+
+Outcome of verifying a hash-chained receipt log.
+
+### `ReceiptSigner`
+
+```python
+class ReceiptSigner(*args, **kwargs)
+```
+
+Signs canonical receipt bytes.
+
+### `ReceiptVerification`
+
+```python
+class ReceiptVerification(valid: 'bool', receipt: 'dict[str, Any] | None' = None, reason: 'str | None' = None) -> None
+```
+
+Result of ``verify_receipt``: valid with parsed receipt, or invalid.
+
+### `ReceiptVerifier`
+
+```python
+class ReceiptVerifier(*args, **kwargs)
+```
+
+Verifies receipt signatures against trusted keys.
+
+### `SignatureCheck`
+
+```python
+class SignatureCheck(valid: 'bool', reason: 'str | None' = None) -> None
+```
+
+Outcome of checking a receipt signature.
+
+### `SignatureInput`
+
+```python
+class SignatureInput(message: 'bytes', signature: 'bytes', key_id: 'str', algorithm: 'str') -> None
+```
+
+Payload passed to a receipt verifier.
+
+### `build_receipt`
+
+```python
+def build_receipt(*, payer: 'str', payee: 'str', amount: 'str', asset: 'str', resource: 'str', model: 'str', settlement: 'dict[str, Any]', network: 'str', id: 'str | None' = None, issued_at: 'str | None' = None, offer_hash: 'str | None' = None, method: 'str | None' = None, expires_at: 'str | None' = None) -> 'dict[str, Any]'
+```
+
+Build and validate a v1 or v2 receipt body.
+
+### `build_receipt_log_entry`
+
+```python
+def build_receipt_log_entry(*, seq: 'int', prev_hash: 'str', receipt: 'dict[str, Any]', appended_at: 'str') -> 'dict[str, Any]'
+```
+
+Assemble one hash-chained receipt log entry.
+
+### `canonical_algorithm`
+
+```python
+def canonical_algorithm(name: 'str') -> 'str'
+```
+
+Fold ``Ed25519`` and ``EdDSA`` into one canonical algorithm name.
+
+### `compute_receipt_log_entry_hash`
+
+```python
+def compute_receipt_log_entry_hash(entry: 'dict[str, Any]') -> 'str'
+```
+
+Compute SHA-256 hex digest over ``\{seq, prevHash, receipt, appendedAt\}``.
+
+### `hash_offer`
+
+```python
+def hash_offer(offer: 'Mapping[str, Any]') -> 'str'
+```
+
+Return base64url(SHA-256(canonical offer projection)).
+
+### `is_receipt_algorithm`
+
+```python
+def is_receipt_algorithm(name: 'str') -> 'bool'
+```
+
+Return True when ``name`` is a supported Tollway receipt algorithm.
+
+### `normalise_low_s`
+
+```python
+def normalise_low_s(signature: 'bytes') -> 'bytes'
+```
+
+Normalise an IEEE P1363 P-256 signature so ``s &lt;= n / 2``.
+
+### `sign_receipt`
+
+```python
+def sign_receipt(body: 'dict[str, Any]', signer: 'ReceiptSigner') -> 'dict[str, Any]'
+```
+
+Sign a receipt body over its RFC 8785 canonical bytes.
+
+### `sign_receipt_log_checkpoint`
+
+```python
+def sign_receipt_log_checkpoint(checkpoint: 'dict[str, Any]', signer: 'ReceiptSigner') -> 'dict[str, Any]'
+```
+
+Sign a receipt-log checkpoint body with ``signer``.
+
+### `verify_receipt`
+
+```python
+def verify_receipt(candidate: 'Any', verifier: 'ReceiptVerifier', *, now: 'int | str | datetime | None' = None) -> 'ReceiptVerification'
+```
+
+Strictly validate and verify a signed receipt against ``verifier``.
+
+### `verify_receipt_log`
+
+```python
+def verify_receipt_log(entries: 'Sequence[Any]', *, verifier: 'ReceiptVerifier | None' = None, checkpoint: 'Any' = None, checkpoint_verifier: 'ReceiptVerifier | None' = None, log_id: 'str | None' = None) -> 'ReceiptLogVerification'
+```
+
+Verify a hash-chained receipt log from seq 0, optionally against a checkpoint.
+
+### `verify_receipt_log_checkpoint`
+
+```python
+def verify_receipt_log_checkpoint(candidate: 'Any', verifier: 'ReceiptVerifier', *, log_id: 'str | None' = None) -> 'ReceiptLogCheckpointVerification'
+```
+
+Verify a signed checkpoint's structure, log id, and signature.
+
+## Paying HTTP client (`tollway.client`)
+
+Paying httpx transport for Python agents (#422).
+
+### `AsyncPaymentTransport`
+
+```python
+class AsyncPaymentTransport(transport: 'httpx.AsyncBaseTransport', pay_402: 'Pay402') -> 'None'
+```
+
+Wraps an async httpx transport; pays and retries on a 402.
+
+### `PaymentTransport`
+
+```python
+class PaymentTransport(transport: 'httpx.BaseTransport', pay_402: 'Pay402Sync') -> 'None'
+```
+
+Wraps a sync httpx transport; pays and retries on a 402.
+
+### `create_client`
+
+```python
+def create_client(pay_402: 'Pay402', transport: 'httpx.AsyncBaseTransport | None' = None, **kwargs: 'Any') -> 'httpx.AsyncClient'
+```
+
+An `httpx.AsyncClient` whose 402s are paid through `pay_402`.
+
+## Paywall gate (`tollway.gate`)
+
+Framework-agnostic paywall gate for the Tollway Python SDK.
+
+### `GateRequest`
+
+```python
+class GateRequest(method: 'str', url: 'str', headers: 'dict[str, str]', body: 'bytes' = b'') -> None
+```
+
+A minimal framework-agnostic HTTP request.
+
+### `PassThrough`
+
+```python
+class PassThrough(receipt: 'dict[str, Any]') -> None
+```
+
+The payment was verified and settled; the request may proceed.
+
+### `PaymentRequired`
+
+```python
+class PaymentRequired(status: 'int' = 402, headers: 'dict[str, str]' = <factory>, body: 'bytes' = b'') -> None
+```
+
+The request carries no valid payment; return 402.
+
+### `Paywall`
+
+```python
+class Paywall(config: 'PaywallConfig') -> 'None'
+```
+
+A callable paywall gate for one resource.
+
+### `PaywallConfig`
+
+```python
+class PaywallConfig(amount: 'str', asset: 'str', pay_to: 'str', network: 'str', facilitator: 'FacilitatorClient', resource: 'str | None' = None, cache: 'SettlementCache | None' = None, receipt_signer: 'ReceiptSigner | None' = None) -> None
+```
+
+What the service charges for a resource.
+
+### `create_paywall`
+
+```python
+def create_paywall(config: 'PaywallConfig') -> 'Paywall'
+```
+
+Build a paywall gate for one resource.
+
+## ASGI / FastAPI middleware (`tollway.asgi`)
+
+Pure ASGI middleware that puts a Paywall in front of any ASGI app (#423).
+
+### `PaywallASGIMiddleware`
+
+```python
+class PaywallASGIMiddleware(app: 'Any', paywall: 'Paywall') -> 'None'
+```
+
+ASGI middleware: 402s unpaid requests, passes paid ones through.
+
+## WSGI / Flask middleware (`tollway.wsgi`)
+
+WSGI middleware and a Flask extension that put a Paywall in front of a WSGI app or Flask route (#424).
+
+### `PaywallWSGIMiddleware`
+
+```python
+class PaywallWSGIMiddleware(app: 'Callable[..., Any]', paywall: 'Paywall') -> 'None'
+```
+
+WSGI middleware: 402s unpaid requests, passes paid ones through.
+
+### `paid_flask`
+
+```python
+def paid_flask(paywall: 'Paywall') -> 'Callable[[Callable[..., Any]], Callable[..., Any]]'
+```
+
+Flask route decorator: `@paid_flask(paywall)` on a view function.
+
+## Django middleware (`tollway.django_middleware`)
+
+Django middleware that puts a Paywall in front of Django views (#425).
+
+### `TollwayMiddleware`
+
+```python
+class TollwayMiddleware(get_response: 'Callable[[Any], Any]', paywall: 'Paywall') -> 'None'
+```
+
+Django middleware: `__call__(request)` style, sync only for now.
+
+### `tollway_middleware`
+
+```python
+def tollway_middleware(paywall: 'Paywall') -> 'Callable[[Callable[[Any], Any]], TollwayMiddleware]'
+```
+
+A middleware factory Django can list in `MIDDLEWARE`.
+
+## Agent integrations core (`tollway.integrations`)
+
+Optional agent framework integrations for Tollway (#427).
+
+### `DEFAULT_MAX_BODY_BYTES`
+
+```python
+DEFAULT_MAX_BODY_BYTES: int
+```
+
+int([x]) -&gt; integer int(x, base=10) -&gt; integer
+
+### `PAID_FETCH_METHODS`
+
+```python
+PAID_FETCH_METHODS: tuple
+```
+
+Built-in immutable sequence.
+
+### `PaidFetchConfig`
+
+```python
+class PaidFetchConfig(allowed_origins: 'Sequence[str]', payer: 'OfferPayer', network: 'StellarNetwork' = 'testnet', methods: 'Sequence[str]' = ('GET',), max_body_bytes: 'int' = 32768, policy: 'PolicyEngine | None' = None, offer_checks: 'OfferChecks | None' = None, verifier: 'ReceiptVerifier | None' = None, transport: 'httpx.AsyncBaseTransport | None' = None, spend_tracker: 'SpendTracker | None' = None, description: 'str | None' = None) -> None
+```
+
+Configuration for a model-facing paid HTTP tool.
+
+### `PaidFetchExecutor`
+
+```python
+class PaidFetchExecutor(config: 'PaidFetchConfig') -> 'None'
+```
+
+Executes paid HTTP fetches within policy, offer, and origin boundaries.
+
+### `PaidFetchResult`
+
+```python
+class PaidFetchResult(status: 'str', http_status: 'int | None' = None, paid: 'bool' = False, body: 'str' = '', truncated: 'bool' = False, content_type: 'str | None' = None, receipt: 'ReceiptSummary | None' = None, remaining_budget: 'RemainingBudget | None' = None, rule: 'str | None' = None, detail: 'str | None' = None) -> None
+```
+
+Structured result returned to an agent framework tool caller.
+
+### `ReceiptSummary`
+
+```python
+class ReceiptSummary(id: 'str', amount: 'str', asset: 'str', payee: 'str', model: 'str') -> None
+```
+
+Compact receipt details safe to place in an LLM tool result.
+
+### `RemainingBudget`
+
+```python
+class RemainingBudget(asset: 'str', payee: 'str', remaining: 'str | None', limited_by: 'str | None') -> None
+```
+
+Spend room remaining for the asset and payee just paid.
+
+### `SpendRecord`
+
+```python
+class SpendRecord(url: 'str', method: 'str', receipt_id: 'str', amount: 'str', asset: 'str', payee: 'str', model: 'str') -> None
+```
+
+One recorded paid tool call for tracing callbacks and hooks.
+
+### `SpendTracker`
+
+```python
+class SpendTracker(records: 'list[SpendRecord]' = <factory>, _totals: 'dict[str, int]' = <factory>) -> None
+```
+
+Accumulates spend across paid tool calls for framework tracing hooks.
+
+### `create_paid_fetch_executor`
+
+```python
+def create_paid_fetch_executor(config: 'PaidFetchConfig') -> 'PaidFetchExecutor'
+```
+
+Build a framework-agnostic ``PaidFetchExecutor``.
+
+## LangChain integration (`tollway.integrations.langchain`)
+
+LangChain integration for Tollway (#427).
+
+### `PaidFetchArgs`
+
+```python
+class PaidFetchArgs(*, url: str, method: str = 'GET', headers: dict[str, str] | None = None, body: str | None = None) -> None
+```
+
+Input schema for the LangChain ``paid_fetch`` tool.
+
+### `TollwaySpendCallbackHandler`
+
+```python
+class TollwaySpendCallbackHandler(tracker: 'SpendTracker') -> 'None'
+```
+
+LangChain callback handler that exposes cumulative Tollway spend to tracing.
+
+### `create_langchain_paid_fetch_tool`
+
+```python
+def create_langchain_paid_fetch_tool(config: 'PaidFetchConfig | PaidFetchExecutor', *, name: 'str' = 'paid_fetch') -> 'StructuredTool'
+```
+
+Create a LangChain ``StructuredTool`` backed by a Tollway paying client.
+
+## LlamaIndex integration (`tollway.integrations.llamaindex`)
+
+LlamaIndex integration for Tollway (#427).
+
+### `PaidFetchArgs`
+
+```python
+class PaidFetchArgs(*, url: str, method: str = 'GET', headers: dict[str, str] | None = None, body: str | None = None) -> None
+```
+
+Input schema for the LlamaIndex ``paid_fetch`` tool.
+
+### `TollwayLlamaIndexCallbackHandler`
+
+```python
+class TollwayLlamaIndexCallbackHandler(tracker: 'SpendTracker') -> 'None'
+```
+
+LlamaIndex callback handler exposing cumulative Tollway spend to tracing.
+
+### `create_llamaindex_paid_fetch_tool`
+
+```python
+def create_llamaindex_paid_fetch_tool(config: 'PaidFetchConfig | PaidFetchExecutor', *, name: 'str' = 'paid_fetch') -> 'FunctionTool'
+```
+
+Create a LlamaIndex ``FunctionTool`` backed by a Tollway paying client.
+
+## OpenAI Agents SDK integration (`tollway.integrations.openai_agents`)
+
+OpenAI Agents SDK integration for Tollway (#427).
+
+### `TollwayRunHooks`
+
+```python
+class TollwayRunHooks(tracker: 'SpendTracker') -> 'None'
+```
+
+OpenAI Agents SDK ``RunHooks`` exposing cumulative Tollway spend to tracing.
+
+### `create_openai_agents_paid_fetch_tool`
+
+```python
+def create_openai_agents_paid_fetch_tool(config: 'PaidFetchConfig | PaidFetchExecutor', *, name: 'str' = 'paid_fetch') -> 'FunctionTool'
+```
+
+Create an OpenAI Agents ``FunctionTool`` backed by a Tollway paying client.

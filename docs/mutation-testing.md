@@ -93,3 +93,41 @@ The largest remaining gaps are listed per file in the HTML report. In server
 they are `channel-watchtower.ts` (21%), `route-table.ts` (57%) and
 `service-policy.ts` (62%); in core, `receipt/schema.ts` (53%) and
 `receipt/ecdsa.ts` (63%). Raise the threshold as each is closed.
+
+## Python SDK (`mutmut`)
+
+Issue #428 configures `mutmut` in `sdks/python/pyproject.toml` (`[tool.mutmut]`)
+over the Python codec (`canonical.py`, `encoding.py`, `headers.py`) and policy
+(`policy_loader.py`, `policy.py`) modules, alongside the Hypothesis differential
+test suite against `@vegaforge/tollway-core` (`scripts/spec/ts-oracle.mjs`).
+
+### Running it
+
+```bash
+cd sdks/python
+# Run on the codec and policy loader modules
+uv run mutmut run "tollway.canonical.*" "tollway.encoding.*" "tollway.headers.*" "tollway.policy_loader.*"
+# Run on the full policy engine (or target one method pattern)
+uv run mutmut run "tollway.policy.*"
+uv run mutmut results
+```
+
+`sdks/python/scripts/preflight.sh` never runs `mutmut`, keeping local and PR
+preflight fast.
+
+### Python SDK baseline (`mutmut` 3.10.0, 2026-12-18)
+
+| Module | Score | Covered score | Killed | Survived | No tests | Total |
+| --- | --- | --- | --- | --- | --- | --- |
+| `tollway.canonical` | 76.15% | 76.15% | 198 | 62 | 0 | 260 |
+| `tollway.encoding` | 54.79% | 57.14% | 40 | 30 | 3 | 73 |
+| `tollway.headers` | 68.14% | 68.14% | 77 | 36 | 0 | 113 |
+| `tollway.policy_loader` | 74.36% | 74.36% | 87 | 30 | 0 | 117 |
+| **Combined (codec + policy loader)** | **71.40%** | **71.79%** | **402** | **158** | **3** | **563** |
+
+`tollway.policy` is included in `[tool.mutmut].source_paths` (4,116 generated
+mutants) and is exercised against both `spec/vectors/policy.json` (71 vectors)
+and the Hypothesis differential tests against TypeScript. Most surviving
+mutants in the codec and policy loader are diagnostic error-message string
+mutations; kill any logic survivors with targeted regression tests or record
+proven equivalent mutants above.
