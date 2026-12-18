@@ -233,6 +233,15 @@ export {
   validateServicePolicy,
 } from "./service-policy.js";
 export {
+  createInMemorySettlementLog,
+  createRedisSettlementLog,
+  type DuplicateSettlementReport,
+  type RedisSettlementLogClient,
+  type RedisSettlementLogOptions,
+  type SettlementLog,
+  type SettlementLogEntry,
+} from "./settlement-log.js";
+export {
   createHorizonSponsorBalanceReader,
   createSponsorMonitor,
   type SponsorBalanceReader,
