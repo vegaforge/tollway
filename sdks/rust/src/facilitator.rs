@@ -196,6 +196,25 @@ pub trait FacilitatorClient: Send + Sync {
     fn supported(&self) -> Result<FacilitatorCapabilities, String>;
 }
 
+/// A shared facilitator: every route's gate can hold the same one.
+impl<T: FacilitatorClient + ?Sized> FacilitatorClient for std::sync::Arc<T> {
+    fn verify(&self, payment: &X402Payment, offer: &PaymentOffer) -> Result<VerifyResult, String> {
+        (**self).verify(payment, offer)
+    }
+    fn settle(
+        &self,
+        payment: &X402Payment,
+        offer: &PaymentOffer,
+        payer: &str,
+        nonce: &str,
+    ) -> Result<SettleResult, String> {
+        (**self).settle(payment, offer, payer, nonce)
+    }
+    fn supported(&self) -> Result<FacilitatorCapabilities, String> {
+        (**self).supported()
+    }
+}
+
 /// One HTTP call to a facilitator, as the transport layer performs it.
 pub trait FacilitatorTransport: Send + Sync {
     /// `POST {base}{path}` with `body`. Returns the status and the JSON body.

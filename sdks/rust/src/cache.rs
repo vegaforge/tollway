@@ -60,6 +60,28 @@ pub trait SettlementCache: Send + Sync {
     fn release(&self, key: &str, lock: &SettlementLock) -> Result<bool>;
 }
 
+/// A shared cache: every route's gate can hold the same one.
+impl<T: SettlementCache + ?Sized> SettlementCache for Arc<T> {
+    fn get(&self, key: &str) -> Result<Option<SettlementEntry>> {
+        (**self).get(key)
+    }
+    fn set(&self, key: &str, entry: &SettlementEntry) -> Result<()> {
+        (**self).set(key, entry)
+    }
+    fn set_many(&self, keys: &[String], entry: &SettlementEntry) -> Result<()> {
+        (**self).set_many(keys, entry)
+    }
+    fn acquire(&self, key: &str, ttl: Duration) -> Result<Option<SettlementLock>> {
+        (**self).acquire(key, ttl)
+    }
+    fn renew(&self, key: &str, lock: &SettlementLock, ttl: Duration) -> Result<bool> {
+        (**self).renew(key, lock, ttl)
+    }
+    fn release(&self, key: &str, lock: &SettlementLock) -> Result<bool> {
+        (**self).release(key, lock)
+    }
+}
+
 fn now_ms() -> u64 {
     SystemTime::now()
         .duration_since(UNIX_EPOCH)
