@@ -11,7 +11,7 @@ import {
   PAYMENT_RESPONSE_HEADER,
   PAYMENT_SIGNATURE_HEADER,
   renderGateRejection,
-} from "@vegaforge/tollway-server";
+} from "@vegaforge/tollway-server/edge";
 // The explicit `.js` lets plain Node ESM resolve it: `next` publishes no
 // export map, so `next/server` alone only resolves under a bundler.
 import { type NextRequest, NextResponse } from "next/server.js";

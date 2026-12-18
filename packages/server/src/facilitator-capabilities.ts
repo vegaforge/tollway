@@ -1,10 +1,11 @@
 import type { SettlementModel, StellarNetwork } from "@vegaforge/tollway-core";
 import { TollwayError } from "@vegaforge/tollway-core";
-import { validateStellarAssetAddress, validateStellarDestinationAddress } from "@x402/stellar";
 import { z } from "zod";
 import type { FacilitatorClient } from "./facilitator.js";
 import type { PaywallConfig } from "./gate.js";
 import {
+  isStellarAssetAddress,
+  isStellarDestinationAddress,
   STELLAR_PUBNET_CAIP2,
   STELLAR_TESTNET_CAIP2,
   STELLAR_WILDCARD_CAIP2,
@@ -241,7 +242,7 @@ export function validatePaywall(
     }
   }
 
-  if (!validateStellarAssetAddress(paywall.asset)) {
+  if (!isStellarAssetAddress(paywall.asset)) {
     mismatches.push({
       route,
       field: "asset",
@@ -250,7 +251,7 @@ export function validatePaywall(
     });
   }
 
-  if (!validateStellarDestinationAddress(paywall.payTo)) {
+  if (!isStellarDestinationAddress(paywall.payTo)) {
     mismatches.push({
       route,
       field: "payTo",
