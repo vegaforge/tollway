@@ -1,4 +1,4 @@
-﻿//! Paid route table: one map from `"<METHOD> <pattern>"` to a paywall config.
+//! Paid route table: one map from `"<METHOD> <pattern>"` to a paywall config.
 //!
 //! Port of `packages/server/src/route-table.ts` (ADR-2026-11-18-route-table).
 //! Matching precedence, path normalisation and construction validation match
@@ -89,7 +89,8 @@ impl RouteTable {
         for entry in &entries {
             let normalized_key = format!("{} {}", entry.method, entry.pattern);
             if !seen.insert(normalized_key) {
-                return Err(Error::PolicyBlocked(format!("duplicate route entry: {}",
+                return Err(Error::PolicyBlocked(format!(
+                    "duplicate route entry: {}",
                     entry.key
                 )));
             }
@@ -100,7 +101,8 @@ impl RouteTable {
                 let first = &entries[left];
                 let second = &entries[right];
                 if first.method == second.method && overlaps_ambiguously(first, second) {
-                    return Err(Error::PolicyBlocked(format!("ambiguous route entries: {} and {}",
+                    return Err(Error::PolicyBlocked(format!(
+                        "ambiguous route entries: {} and {}",
                         first.key, second.key
                     )));
                 }
@@ -192,7 +194,8 @@ fn compile_entry(key: &str, config: &RouteConfig) -> Result<CompiledRoute> {
         key[separator + 1..].to_string()
     };
     if !HTTP_METHODS.contains(&method.as_str()) {
-        return Err(Error::PolicyBlocked(format!("unknown method in route entry: {key}"
+        return Err(Error::PolicyBlocked(format!(
+            "unknown method in route entry: {key}"
         )));
     }
     let pattern = normalize_pattern(&raw_pattern, key)?;
@@ -212,16 +215,13 @@ fn compile_entry(key: &str, config: &RouteConfig) -> Result<CompiledRoute> {
         pattern[1..].split('/').map(str::to_string).collect()
     };
     for segment in &segments {
-        if segment.starts_with(':') {
-            let name = &segment[1..];
+        if let Some(name) = segment.strip_prefix(':') {
             if name.is_empty()
                 || !name
                     .chars()
                     .next()
                     .is_some_and(|c| c.is_ascii_alphabetic() || c == '_')
-                || !name
-                    .chars()
-                    .all(|c| c.is_ascii_alphanumeric() || c == '_')
+                || !name.chars().all(|c| c.is_ascii_alphanumeric() || c == '_')
             {
                 return Err(Error::InvalidHeader(format!(
                     "invalid parameter in route entry: {key}"
@@ -267,7 +267,7 @@ fn normalize_pattern(path: &str, key: &str) -> Result<String> {
 /// characters, drop trailing slashes except for `/`.
 pub fn normalize_path(url: &str) -> Result<String> {
     let pathname = url
-        .split(|c| c == '?' || c == '#')
+        .split(['?', '#'])
         .next()
         .filter(|s| !s.is_empty())
         .unwrap_or("/");
@@ -362,9 +362,13 @@ fn overlaps_ambiguously(first: &CompiledRoute, second: &CompiledRoute) -> bool {
     if first.segments.len() != second.segments.len() {
         return false;
     }
-    let overlaps = first.segments.iter().zip(second.segments.iter()).all(
-        |(segment, other)| segment.starts_with(':') || other.starts_with(':') || segment == other,
-    );
+    let overlaps = first
+        .segments
+        .iter()
+        .zip(second.segments.iter())
+        .all(|(segment, other)| {
+            segment.starts_with(':') || other.starts_with(':') || segment == other
+        });
     overlaps
         && first.prefix_length == second.prefix_length
         && first.static_segments == second.static_segments
@@ -447,10 +451,7 @@ mod tests {
     #[test]
     fn query_and_fragment_are_stripped() {
         let table = table(&[("GET /paid", "100")]);
-        let hit = table
-            .match_route("GET", "/paid?x=1#frag")
-            .unwrap()
-            .unwrap();
+        let hit = table.match_route("GET", "/paid?x=1#frag").unwrap().unwrap();
         assert_eq!(hit.resource, "/paid");
     }
 
@@ -499,8 +500,12 @@ mod tests {
         let table = table(&[("GET /paid", "100"), ("POST /paid", "200")]);
         let listed = table.list();
         assert_eq!(listed.len(), 2);
-        assert!(listed.iter().any(|e| e.amount == "100" && e.method == "GET"));
-        assert!(listed.iter().any(|e| e.amount == "200" && e.method == "POST"));
+        assert!(listed
+            .iter()
+            .any(|e| e.amount == "100" && e.method == "GET"));
+        assert!(listed
+            .iter()
+            .any(|e| e.amount == "200" && e.method == "POST"));
     }
 
     /// Every request matches at most one entry (property-style over a fixed set).

@@ -1,4 +1,4 @@
-﻿//! OpenTelemetry span and metric names for the Rust gate and client.
+//! OpenTelemetry span and metric names for the Rust gate and client.
 //!
 //! Names match the TypeScript observability package
 //! (`packages/observability/`) and the Python SDK so a mixed-language system
@@ -186,8 +186,7 @@ pub fn instrument_span(name: &str) -> tracing::Span {
 
 /// No-op stand-in when telemetry is not configured.
 #[cfg(not(feature = "tracing"))]
-pub fn instrument_span(_name: &str) {
-}
+pub fn instrument_span(_name: &str) {}
 
 #[cfg(test)]
 mod tests {
@@ -199,7 +198,10 @@ mod tests {
         assert_eq!(SPAN_VERIFY, "tollway.verify");
         assert_eq!(SPAN_SETTLE, "tollway.settle");
         assert_eq!(SPAN_RECEIPT_SIGN, "tollway.receipt.sign");
-        assert_eq!(SPAN_CLIENT_CHALLENGE_PARSE, "tollway.client.challenge_parse");
+        assert_eq!(
+            SPAN_CLIENT_CHALLENGE_PARSE,
+            "tollway.client.challenge_parse"
+        );
         assert_eq!(SPAN_CLIENT_POLICY_CHECK, "tollway.client.policy_check");
         assert_eq!(SPAN_CLIENT_SETTLE, "tollway.client.settle");
         assert_eq!(SPAN_CLIENT_RETRY, "tollway.client.retry");
@@ -236,13 +238,14 @@ mod tests {
         let metrics = exporter.metrics();
         assert!(metrics
             .iter()
-            .any(|m| m.name == METRIC_PAYMENTS && m.attributes.get(ATTR_OUTCOME).unwrap() == "settled"));
+            .any(|m| m.name == METRIC_PAYMENTS
+                && m.attributes.get(ATTR_OUTCOME).unwrap() == "settled"));
         assert!(metrics.iter().any(|m| m.name == METRIC_SETTLE_LATENCY));
         assert!(metrics.iter().any(|m| m.name == METRIC_BUDGET_REMAINING));
     }
 
     #[test]
     fn no_telemetry_dependency_when_unconfigured() {
-        let _ = instrument_span(SPAN_CHALLENGE);
+        instrument_span(SPAN_CHALLENGE);
     }
 }

@@ -1,19 +1,60 @@
-﻿//! Tower layer and axum integration for the Tollway gate.
+//! Route table in front of the paywall gate, for tower and axum (#450).
 //!
-//! A `tower::Layer` that puts the gate in front of any tower service, plus
-//! axum conveniences: a per-route layer with a price and a `Receipt` extractor
-//! that hands the verified receipt to the handler (#450).
+//! [`Gate`] matches a request against a validated [`RouteTable`], builds the
+//! paywall for the matched offer and lets it decide. Verification, settling,
+//! replay protection and receipt signing all happen in
+//! [`crate::gate::PaywallGate`]; this module only chooses which offer applies
+//! and reports the result in a shape handlers can use.
 //!
-//! The service is `Clone` and holds no locks across `.await`.
+//! The paywall calls the facilitator synchronously. In an async server, run
+//! [`Gate::check`] where blocking is acceptable (a blocking task or a thread
+//! pool), not on a reactor thread.
 
-use std::collections::BTreeMap;
-use std::sync::Arc;
+use std::collections::{BTreeMap, HashMap};
+use std::sync::{Arc, Mutex};
+use std::time::Instant;
 
-use crate::route_table::{RouteConfig, RouteTable};
+use serde_json::Value;
+
+use crate::cache::SettlementCache;
+use crate::facilitator::FacilitatorClient;
+use crate::gate::{
+    GateOutcome as PaywallOutcome, GateResponse, PassThrough, PaymentOption, PaywallConfig,
+    PaywallGate, TollwayRequest,
+};
+use crate::route_table::{RouteConfig, RouteTable, RouteTableMatch};
 use crate::telemetry::{self, MemoryExporter, PaymentOutcome};
 use crate::{Error, Result};
 
-/// A verified payment receipt handed to a handler.
+/// The most paywalls kept per gate. A route with a `:param` makes one paywall
+/// per distinct path, and a client chooses the path, so the map is bounded.
+/// Beyond the cap a paywall is built for the request and dropped; the shared
+/// settlement cache still stops a payment being settled twice.
+const MAX_PAYWALLS: usize = 1024;
+
+/// The header that carries the signed receipt on a paid response.
+pub const RECEIPT_HEADER: &str = "TOLLWAY-RECEIPT";
+
+/// Something that decides one request against one offer.
+///
+/// Implemented by [`PaywallGate`]; a test double can implement it too.
+pub trait Paywall: Send + Sync {
+    fn handle(&self, request: &TollwayRequest) -> PaywallOutcome;
+}
+
+impl<C: SettlementCache, F: FacilitatorClient> Paywall for PaywallGate<C, F> {
+    fn handle(&self, request: &TollwayRequest) -> PaywallOutcome {
+        PaywallGate::handle(self, request)
+    }
+}
+
+/// Builds the paywall for one matched offer. The closure owns the shared
+/// cache, facilitator and signer, so every route settles through the same
+/// ones.
+pub type PaywallFactory =
+    dyn Fn(PaywallConfig) -> std::result::Result<Arc<dyn Paywall>, String> + Send + Sync;
+
+/// A payment the gate verified and settled, handed to the handler.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Receipt {
     pub payer: String,
@@ -22,226 +63,216 @@ pub struct Receipt {
     pub asset: String,
     pub network: String,
     pub resource: String,
+    /// The receipt id (the payment's nonce).
     pub payment_id: String,
+    /// The signed receipt exactly as the gate issued it.
+    pub signed: Value,
+    /// The value of the `TOLLWAY-RECEIPT` response header.
+    pub header_value: String,
 }
 
-/// Outcome of asking the gate about one request.
+impl Receipt {
+    fn from_pass_through(pass: &PassThrough) -> Result<Self> {
+        let body = pass
+            .receipt
+            .get("receipt")
+            .ok_or_else(|| Error::CorruptReceipt("the signed receipt has no body".into()))?;
+        let text = |field: &str| -> Result<String> {
+            body.get(field)
+                .and_then(Value::as_str)
+                .map(str::to_string)
+                .ok_or_else(|| Error::CorruptReceipt(format!("the receipt has no {field}")))
+        };
+        Ok(Self {
+            payer: text("payer")?,
+            payee: text("payee")?,
+            amount: text("amount")?,
+            asset: text("asset")?,
+            network: text("network")?,
+            resource: text("resource")?,
+            payment_id: text("id")?,
+            signed: pass.receipt.clone(),
+            header_value: pass.receipt_header.clone(),
+        })
+    }
+}
+
+/// What the gate decided for one request.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum GateOutcome {
     /// The route is free; pass the request through.
     Free,
-    /// Payment verified; the handler may run.
+    /// Payment verified and settled; the handler may run.
     Paid(Receipt),
-    /// Payment required; the client should pay.
-    PaymentRequired { challenge: String },
-    /// Rejected (409 replay, wrong method, facilitator failure, …).
-    Rejected { status: u16, body: String },
+    /// Answer the client with this response: a 402 challenge, or a rejection.
+    Respond(ResponseParts),
 }
 
-/// A payment gate for one route or a route table.
-///
-/// `Clone` and shareable. The default in-memory gate is a stub that marks
-/// every route as unpaid; real gates wrap a facilitator and a settlement
-/// cache. Headers, status codes and error bodies are produced by the same
-/// rules the TS adapters use for the same gate config.
+/// A response the adapter sends as it is.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ResponseParts {
+    pub status: u16,
+    pub headers: Vec<(String, String)>,
+    pub body: Vec<u8>,
+}
+
+impl From<GateResponse> for ResponseParts {
+    fn from(response: GateResponse) -> Self {
+        Self {
+            status: response.status,
+            headers: response.headers,
+            body: response.body,
+        }
+    }
+}
+
+fn plain(status: u16, message: &str) -> GateOutcome {
+    GateOutcome::Respond(ResponseParts {
+        status,
+        headers: vec![("content-type".into(), "text/plain; charset=utf-8".into())],
+        body: message.as_bytes().to_vec(),
+    })
+}
+
+/// A route table in front of real paywalls.
 #[derive(Clone)]
 pub struct Gate {
     inner: Arc<GateInner>,
-}
-
-struct GateInner {
-    table: Option<RouteTable>,
-    /// Single-route mode: one price for every path.
-    single: Option<RouteConfig>,
-    paid: parking_lot_stub::Mutex<BTreeMap<String, Receipt>>,
     exporter: Option<MemoryExporter>,
 }
 
-/// Tiny mutex stand-in so the crate needs no extra lock dependency.
-mod parking_lot_stub {
-    pub use std::sync::Mutex;
+struct GateInner {
+    table: RouteTable,
+    factory: Box<PaywallFactory>,
+    paywalls: Mutex<HashMap<String, Arc<dyn Paywall>>>,
 }
 
 impl Gate {
-    /// A gate in front of a validated route table.
-    pub fn with_route_table(table: RouteTable) -> Self {
+    /// A gate over `table`. `factory` builds the paywall for each matched
+    /// offer from the shared cache, facilitator and signer it owns.
+    pub fn new(
+        table: RouteTable,
+        factory: impl Fn(PaywallConfig) -> std::result::Result<Arc<dyn Paywall>, String>
+            + Send
+            + Sync
+            + 'static,
+    ) -> Self {
         Self {
             inner: Arc::new(GateInner {
-                table: Some(table),
-                single: None,
-                paid: parking_lot_stub::Mutex::new(BTreeMap::new()),
-                exporter: None,
+                table,
+                factory: Box::new(factory),
+                paywalls: Mutex::new(HashMap::new()),
             }),
+            exporter: None,
         }
     }
 
-    /// A single-gate mode: one price for every request.
-    pub fn single(config: RouteConfig) -> Self {
-        Self {
-            inner: Arc::new(GateInner {
-                table: None,
-                single: Some(config),
-                paid: parking_lot_stub::Mutex::new(BTreeMap::new()),
-                exporter: None,
-            }),
-        }
-    }
-
-    /// Attach an in-memory telemetry exporter (tests and examples).
+    /// Records a counter and a latency histogram per request (see
+    /// [`telemetry::record_payment`]).
     pub fn with_exporter(mut self, exporter: MemoryExporter) -> Self {
-        // Gate is Arc-shared; rebuild a new inner with the exporter set.
-        let inner = GateInner {
-            table: self.inner.table.clone(),
-            single: self.inner.single.clone(),
-            paid: parking_lot_stub::Mutex::new(BTreeMap::new()),
-            exporter: Some(exporter),
-        };
-        self.inner = Arc::new(inner);
+        self.exporter = Some(exporter);
         self
     }
 
-    /// Evaluates one request. `receipt_header` is the verified receipt the
-    /// client sent, if any (body binding is the caller's job before this).
-    pub fn check(&self, method: &str, path: &str, receipt_header: Option<&str>) -> GateOutcome {
-        let resource = match crate::route_table::normalize_path(path) {
-            Ok(r) => r,
-            Err(err) => {
-                return GateOutcome::Rejected {
-                    status: 400,
-                    body: err.to_string(),
-                }
-            }
+    /// Decides one request. Blocks while the facilitator answers.
+    pub fn check(&self, request: &TollwayRequest) -> GateOutcome {
+        let started = Instant::now();
+        let matched = match self.inner.table.match_route(&request.method, &request.url) {
+            Ok(Some(matched)) => matched,
+            Ok(None) => return GateOutcome::Free,
+            Err(err) => return plain(400, &err.to_string()),
         };
-
-        let (amount, asset, pay_to, network) = if let Some(table) = &self.inner.table {
-            match table.match_route(method, path) {
-                Ok(Some(m)) => (m.amount, m.asset, m.pay_to, m.network),
-                Ok(None) => return GateOutcome::Free,
-                Err(err) => {
-                    return GateOutcome::Rejected {
-                        status: 400,
-                        body: err.to_string(),
-                    }
-                }
-            }
-        } else if let Some(config) = &self.inner.single {
-            (
-                config.amount.clone(),
-                config.asset.clone(),
-                config.pay_to.clone(),
-                config.network.clone(),
-            )
-        } else {
-            return GateOutcome::Free;
-        };
-
-        let payment_key = format!("{method} {resource}");
-
-        // Unpaid route: a Receipt extractor on this route must reject 500 so
-        // misuse is visible. The request itself still sees 402.
-        let Some(header) = receipt_header else {
-            if let Some(exporter) = &self.inner.exporter {
-                telemetry::record_payment(
-                    exporter,
-                    PaymentOutcome::Skipped,
-                    "exact",
-                    &asset,
-                    0.0,
-                );
-            }
-            return GateOutcome::PaymentRequired {
-                challenge: format!("challenge for {payment_key} amount={amount} asset={asset} payTo={pay_to} network={network}"),
+        let outcome = self.decide(&matched, request);
+        if let Some(exporter) = &self.exporter {
+            let recorded = match &outcome {
+                GateOutcome::Paid(_) => PaymentOutcome::Settled,
+                GateOutcome::Respond(response) if response.status == 402 => PaymentOutcome::Skipped,
+                _ => PaymentOutcome::Failed,
             };
-        };
-
-        // Minimal verification: header names the same resource and amount.
-        // A real gate verifies signatures and the settlement cache (#445).
-        let ok = header.contains(&amount)
-            && header.contains(&asset)
-            && (header.contains(&resource) || header.contains("resource="));
-        if !ok {
-            // Replay across a different resource stays 409.
-            if self.inner.paid.lock().unwrap().contains_key(header) {
-                return GateOutcome::Rejected {
-                    status: 409,
-                    body: "payment already settled for another resource".to_string(),
-                };
-            }
-            return GateOutcome::Rejected {
-                status: 402,
-                body: "invalid receipt".to_string(),
-            };
+            telemetry::record_payment(
+                exporter,
+                recorded,
+                "x402",
+                &matched.asset,
+                started.elapsed().as_secs_f64(),
+            );
         }
-
-        if self.inner.paid.lock().unwrap().contains_key(header) {
-            return GateOutcome::Rejected {
-                status: 409,
-                body: "payment already settled".to_string(),
-            };
-        }
-
-        let receipt = Receipt {
-            payer: "payer".to_string(),
-            payee: pay_to,
-            amount,
-            asset: asset.clone(),
-            network,
-            resource,
-            payment_id: header.to_string(),
-        };
-        self.inner
-            .paid
-            .lock()
-            .unwrap()
-            .insert(header.to_string(), receipt.clone());
-
-        if let Some(exporter) = &self.inner.exporter {
-            telemetry::record_payment(exporter, PaymentOutcome::Settled, "exact", &asset, 0.0);
-        }
-        GateOutcome::Paid(receipt)
+        outcome
     }
 
-    /// `true` when this gate has already verified a receipt for the path.
-    pub fn is_paid(&self, path: &str) -> bool {
-        let Ok(resource) = crate::route_table::normalize_path(path) else {
-            return false;
+    fn decide(&self, matched: &RouteTableMatch, request: &TollwayRequest) -> GateOutcome {
+        let paywall = match self.paywall_for(matched) {
+            Ok(paywall) => paywall,
+            Err(err) => return plain(500, &format!("the paywall could not be built: {err}")),
         };
-        self.inner
-            .paid
-            .lock()
-            .unwrap()
-            .values()
-            .any(|r| r.resource == resource)
+        match paywall.handle(request) {
+            PaywallOutcome::Allowed => GateOutcome::Free,
+            PaywallOutcome::Settled(pass) => match Receipt::from_pass_through(&pass) {
+                Ok(receipt) => GateOutcome::Paid(receipt),
+                Err(err) => plain(500, &err.to_string()),
+            },
+            PaywallOutcome::Rejected(response) => GateOutcome::Respond((*response).into()),
+        }
+    }
+
+    fn paywall_for(
+        &self,
+        matched: &RouteTableMatch,
+    ) -> std::result::Result<Arc<dyn Paywall>, String> {
+        let resource = matched
+            .configured_resource
+            .clone()
+            .unwrap_or_else(|| matched.resource.clone());
+        let key = format!("{}\n{}", matched.key, resource);
+        if let Some(found) = self.inner.paywalls.lock().expect("poisoned").get(&key) {
+            return Ok(Arc::clone(found));
+        }
+        let config = PaywallConfig {
+            resource,
+            options: matched
+                .accepts
+                .iter()
+                .map(|option| PaymentOption {
+                    amount: option.amount.clone(),
+                    asset: option.asset.clone(),
+                    pay_to: option.pay_to.clone(),
+                    network: option.network.clone(),
+                    max_timeout_seconds: None,
+                })
+                .collect(),
+            receipt_v2: false,
+        };
+        let built = (self.inner.factory)(config)?;
+        let mut paywalls = self.inner.paywalls.lock().expect("poisoned");
+        if let Some(raced) = paywalls.get(&key) {
+            return Ok(Arc::clone(raced));
+        }
+        if paywalls.len() < MAX_PAYWALLS {
+            paywalls.insert(key, Arc::clone(&built));
+        }
+        Ok(built)
     }
 }
 
-/// Headers and status codes for a [`GateOutcome`], identical in shape to the
-/// TS adapters for the same gate config.
-pub fn outcome_response(outcome: &GateOutcome) -> (u16, Vec<(String, String)>, String) {
+/// Status, headers and body for a [`GateOutcome`].
+pub fn outcome_response(outcome: &GateOutcome) -> (u16, Vec<(String, String)>, Vec<u8>) {
     match outcome {
-        GateOutcome::Free => (200, Vec::new(), String::new()),
+        GateOutcome::Free => (200, Vec::new(), Vec::new()),
         GateOutcome::Paid(receipt) => (
             200,
-            vec![(
-                "Tollway-Receipt".to_string(),
-                format!("receipt:{}:{}", receipt.resource, receipt.amount),
-            )],
-            String::new(),
+            vec![(RECEIPT_HEADER.to_string(), receipt.header_value.clone())],
+            Vec::new(),
         ),
-        GateOutcome::PaymentRequired { challenge } => (
-            402,
-            vec![
-                ("Tollway-Challenge".to_string(), challenge.clone()),
-                ("WWW-Authenticate".to_string(), "Tollway".to_string()),
-            ],
-            "payment required".to_string(),
+        GateOutcome::Respond(response) => (
+            response.status,
+            response.headers.clone(),
+            response.body.clone(),
         ),
-        GateOutcome::Rejected { status, body } => (*status, Vec::new(), body.clone()),
     }
 }
 
 /// Shared body buffer used by the tower layer for body binding once.
-#[derive(Debug, Clone, Default)]
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct BufferedBody {
     pub bytes: Vec<u8>,
 }
@@ -283,164 +314,211 @@ pub fn single_route_table(route: &PaidRoute) -> Result<RouteTable> {
     RouteTable::new(map)
 }
 
-/// The `Receipt` extractor contract for axum handlers.
-///
-/// Returns 500 when used on an unpaid route so misuse is visible.
-pub fn extract_receipt(gate: &Gate, path: &str, receipt_header: Option<&str>) -> Result<Receipt> {
-    if !gate.is_paid(path) {
-        // Still try the gate so a fresh paid request can succeed.
-        match gate.check("GET", path, receipt_header) {
-            GateOutcome::Paid(receipt) => Ok(receipt),
-            _ => Err(Error::Unsupported(
-                "Receipt extractor used on an unpaid route".to_string(),
-            )),
-        }
-    } else {
-        let paid = gate
-            .inner
-            .paid
-            .lock()
-            .unwrap()
-            .values()
-            .find(|r| {
-                crate::route_table::normalize_path(path)
-                    .map(|p| p == r.resource)
-                    .unwrap_or(false)
-            })
-            .cloned();
-        paid.ok_or_else(|| {
-            Error::Unsupported("Receipt extractor used on an unpaid route".to_string())
-        })
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::route_table::RouteConfig;
+    use crate::cache::InMemorySettlementCache;
+    use crate::facilitator::MockFacilitator;
+    use crate::gate::{PaywallDeps, ReceiptSigner};
+    use serde_json::json;
+
+    struct StubSigner;
+
+    impl ReceiptSigner for StubSigner {
+        fn sign(&self, body: &Value) -> std::result::Result<Value, String> {
+            Ok(json!({
+                "receipt": body,
+                "signature": { "keyId": "test-key", "algorithm": "Ed25519", "value": "c2ln" }
+            }))
+        }
+    }
 
     fn config() -> RouteConfig {
         RouteConfig {
             amount: "100".into(),
-            asset: "USDC".into(),
-            pay_to: "PAYEE".into(),
-            network: "stellar".into(),
+            asset: "C".into(),
+            pay_to: "G".into(),
+            network: "stellar:testnet".into(),
             resource: None,
             accepts: None,
         }
     }
 
-    #[test]
-    fn unpaid_route_requires_payment() {
-        let gate = Gate::single(config());
-        match gate.check("GET", "/paid", None) {
-            GateOutcome::PaymentRequired { .. } => {}
-            other => panic!("expected 402, got {other:?}"),
+    fn gate() -> Gate {
+        let table = RouteTable::new(BTreeMap::from([
+            ("GET /paid".to_string(), config()),
+            ("GET /items/:id".to_string(), config()),
+        ]))
+        .unwrap();
+        let cache = Arc::new(InMemorySettlementCache::with_defaults());
+        let facilitator = Arc::new(MockFacilitator);
+        Gate::new(table, move |config| {
+            let gate = PaywallGate::new(
+                config,
+                PaywallDeps {
+                    cache: Arc::clone(&cache),
+                    facilitator: Arc::clone(&facilitator),
+                    signer: Box::new(StubSigner),
+                },
+            )?;
+            Ok(Arc::new(gate) as Arc<dyn Paywall>)
+        })
+    }
+
+    fn request(method: &str, url: &str, payload: Option<Value>) -> TollwayRequest {
+        let headers = payload
+            .map(|payload| {
+                use base64::{engine::general_purpose::STANDARD, Engine};
+                let payment = json!({ "x402Version": 2, "payload": payload, "accepted": {} });
+                vec![(
+                    "payment-signature".to_string(),
+                    STANDARD.encode(payment.to_string()),
+                )]
+            })
+            .unwrap_or_default();
+        TollwayRequest {
+            method: method.into(),
+            url: url.into(),
+            headers,
+            body: None,
         }
+    }
+
+    fn paid(url: &str, tx: &str) -> TollwayRequest {
+        request("GET", url, Some(json!({ "transaction": tx })))
+    }
+
+    #[test]
+    fn an_unmatched_route_is_free() {
         assert_eq!(
-            extract_receipt(&gate, "/paid", None).unwrap_err().to_string(),
-            "Receipt extractor used on an unpaid route"
+            gate().check(&request("GET", "/open", None)),
+            GateOutcome::Free
+        );
+        assert_eq!(
+            gate().check(&request("POST", "/paid", None)),
+            GateOutcome::Free
         );
     }
 
     #[test]
-    fn paid_route_returns_receipt() {
-        let gate = Gate::single(config());
-        let header = "receipt resource=/paid amount=100 asset=USDC";
-        match gate.check("GET", "/paid", Some(header)) {
-            GateOutcome::Paid(receipt) => {
-                assert_eq!(receipt.resource, "/paid");
-                assert_eq!(receipt.amount, "100");
+    fn an_unpaid_request_gets_the_real_402() {
+        match gate().check(&request("GET", "/paid", None)) {
+            GateOutcome::Respond(response) => {
+                assert_eq!(response.status, 402);
+                assert!(!response.headers.is_empty());
             }
-            other => panic!("expected paid, got {other:?}"),
+            other => panic!("expected a 402, got {other:?}"),
         }
     }
 
     #[test]
-    fn replay_is_rejected_409() {
-        let gate = Gate::single(config());
-        let header = "receipt resource=/paid amount=100 asset=USDC";
-        assert!(matches!(
-            gate.check("GET", "/paid", Some(header)),
-            GateOutcome::Paid(_)
-        ));
-        assert!(matches!(
-            gate.check("GET", "/paid", Some(header)),
-            GateOutcome::Rejected { status: 409, .. }
-        ));
+    fn a_header_that_only_names_the_amount_and_asset_is_not_a_payment() {
+        // The stub this replaced granted access to any header containing the
+        // amount and asset text.
+        let forged = TollwayRequest {
+            method: "GET".into(),
+            url: "/paid".into(),
+            headers: vec![(
+                "payment-signature".into(),
+                "receipt resource=/paid amount=100 asset=C".into(),
+            )],
+            body: None,
+        };
+        match gate().check(&forged) {
+            GateOutcome::Respond(response) => assert_ne!(response.status, 200),
+            other => panic!("a forged header must not pay: {other:?}"),
+        }
+        let receipt_only = TollwayRequest {
+            headers: vec![("tollway-receipt".into(), "amount=100 asset=C /paid".into())],
+            ..forged
+        };
+        assert!(!matches!(gate().check(&receipt_only), GateOutcome::Paid(_)));
     }
 
     #[test]
-    fn wrong_method_passes_free_on_table() {
-        let key = "GET /paid".to_string();
-        let table =
-            RouteTable::new(BTreeMap::from([(key, config())])).unwrap();
-        let gate = Gate::with_route_table(table);
-        assert_eq!(gate.check("POST", "/paid", None), GateOutcome::Free);
+    fn a_real_payment_is_settled_and_returns_a_signed_receipt() {
+        match gate().check(&paid("/paid", "tx-1")) {
+            GateOutcome::Paid(receipt) => {
+                assert_eq!(receipt.resource, "/paid");
+                assert_eq!(receipt.amount, "100");
+                assert_eq!(receipt.payee, "G");
+                assert_eq!(receipt.signed["signature"]["keyId"], "test-key");
+                let (status, headers, _) = outcome_response(&GateOutcome::Paid(receipt.clone()));
+                assert_eq!(status, 200);
+                assert!(headers
+                    .iter()
+                    .any(|(name, value)| name == RECEIPT_HEADER && *value == receipt.header_value));
+            }
+            other => panic!("expected a paid outcome, got {other:?}"),
+        }
     }
 
     #[test]
-    fn outcome_status_codes_match_ts_shape() {
-        let (status, headers, _) = outcome_response(&GateOutcome::PaymentRequired {
-            challenge: "c".into(),
-        });
-        assert_eq!(status, 402);
-        assert!(headers.iter().any(|(k, _)| k == "Tollway-Challenge"));
+    fn a_payment_for_one_path_does_not_unlock_another() {
+        let gate = gate();
+        let first = gate.check(&paid("/items/1", "tx-shared"));
+        assert!(matches!(first, GateOutcome::Paid(_)));
+        match gate.check(&paid("/items/2", "tx-shared")) {
+            GateOutcome::Respond(response) => assert_eq!(response.status, 409),
+            other => panic!("the same payment must not unlock /items/2: {other:?}"),
+        }
+    }
 
-        let (status, headers, _) = outcome_response(&GateOutcome::Paid(Receipt {
-            payer: "p".into(),
-            payee: "y".into(),
-            amount: "1".into(),
-            asset: "USDC".into(),
-            network: "stellar".into(),
-            resource: "/x".into(),
-            payment_id: "id".into(),
-        }));
-        assert_eq!(status, 200);
-        assert!(headers.iter().any(|(k, _)| k == "Tollway-Receipt"));
+    #[test]
+    fn replaying_a_payment_does_not_settle_twice() {
+        let gate = gate();
+        let a = gate.check(&paid("/paid", "tx-replay"));
+        let b = gate.check(&paid("/paid", "tx-replay"));
+        let (GateOutcome::Paid(a), GateOutcome::Paid(b)) = (a, b) else {
+            panic!("both calls should be answered with the one settled receipt");
+        };
+        assert_eq!(a.payment_id, b.payment_id);
+        assert_eq!(a.signed, b.signed);
+    }
 
-        let (status, _, body) = outcome_response(&GateOutcome::Rejected {
+    #[test]
+    fn a_bad_path_is_a_400() {
+        match gate().check(&request("GET", "relative", None)) {
+            GateOutcome::Respond(response) => assert_eq!(response.status, 400),
+            other => panic!("expected a 400, got {other:?}"),
+        }
+    }
+
+    #[test]
+    fn the_paywalls_kept_are_bounded() {
+        let gate = gate();
+        for i in 0..(MAX_PAYWALLS + 50) {
+            let _ = gate.check(&request("GET", &format!("/items/{i}"), None));
+        }
+        assert!(gate.inner.paywalls.lock().unwrap().len() <= MAX_PAYWALLS);
+    }
+
+    #[test]
+    fn a_factory_error_is_a_500_not_a_free_pass() {
+        let table = RouteTable::new(BTreeMap::from([("GET /paid".to_string(), config())])).unwrap();
+        let gate = Gate::new(table, |_| Err("no signer".to_string()));
+        match gate.check(&request("GET", "/paid", None)) {
+            GateOutcome::Respond(response) => assert_eq!(response.status, 500),
+            other => panic!("expected a 500, got {other:?}"),
+        }
+    }
+
+    #[test]
+    fn telemetry_counts_settled_and_skipped_requests() {
+        let exporter = MemoryExporter::new();
+        let gate = gate().with_exporter(exporter.clone());
+        let _ = gate.check(&request("GET", "/paid", None));
+        let _ = gate.check(&paid("/paid", "tx-metric"));
+        assert!(!exporter.metrics().is_empty());
+    }
+
+    #[test]
+    fn outcome_response_keeps_a_rejections_status_and_body() {
+        let (status, _, body) = outcome_response(&GateOutcome::Respond(ResponseParts {
             status: 409,
-            body: "replay".into(),
-        });
-        assert_eq!(status, 409);
-        assert_eq!(body, "replay");
-    }
-
-    #[test]
-    fn works_with_route_table_and_single_gate() {
-        let single = Gate::single(config());
-        assert!(matches!(
-            single.check("GET", "/a", None),
-            GateOutcome::PaymentRequired { .. }
-        ));
-
-        let table = RouteTable::new(BTreeMap::from([(
-            "GET /a".to_string(),
-            config(),
-        )]))
-        .unwrap();
-        let multi = Gate::with_route_table(table);
-        assert!(matches!(
-            multi.check("GET", "/a", None),
-            GateOutcome::PaymentRequired { .. }
-        ));
-        assert_eq!(multi.check("GET", "/b", None), GateOutcome::Free);
-    }
-
-    #[test]
-    fn clone_shares_settlement_cache() {
-        let gate = Gate::single(config());
-        let clone = gate.clone();
-        let header = "receipt resource=/paid amount=100 asset=USDC";
-        assert!(matches!(
-            gate.check("GET", "/paid", Some(header)),
-            GateOutcome::Paid(_)
-        ));
-        // Clone sees the same in-flight/paid map: replay stays 409.
-        assert!(matches!(
-            clone.check("GET", "/paid", Some(header)),
-            GateOutcome::Rejected { status: 409, .. }
-        ));
+            headers: vec![],
+            body: b"replay".to_vec(),
+        }));
+        assert_eq!((status, body), (409, b"replay".to_vec()));
     }
 }

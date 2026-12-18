@@ -99,7 +99,9 @@ pub struct Drift {
 /// - `Retryable`: the check could not run this time. Never ok, never drift.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum ReconciliationResult {
-    Ok { subject: ReconciliationSubject },
+    Ok {
+        subject: ReconciliationSubject,
+    },
     Drift {
         subject: ReconciliationSubject,
         drift: Vec<Drift>,
@@ -883,9 +885,9 @@ mod tests {
             &settlement("c1", "10", "0"),
             None,
         );
-        assert!(drift_kinds(&result).contains(&DriftKind::Channel(
-            ChannelDriftKind::ForeignCommitment
-        )));
+        assert!(
+            drift_kinds(&result).contains(&DriftKind::Channel(ChannelDriftKind::ForeignCommitment))
+        );
     }
 
     #[test]
@@ -909,9 +911,9 @@ mod tests {
             &settlement("c1", "15", "0"),
             None,
         );
-        assert!(drift_kinds(&result).contains(&DriftKind::Channel(
-            ChannelDriftKind::DuplicateSequence
-        )));
+        assert!(
+            drift_kinds(&result).contains(&DriftKind::Channel(ChannelDriftKind::DuplicateSequence))
+        );
     }
 
     #[test]
