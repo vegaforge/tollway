@@ -157,7 +157,7 @@ impl AuthSigner for Ed25519AuthSigner {
 ///
 /// `auth_preimage_xdr` is the XDR `HashIdPreimage` for the SEP-41 transfer
 /// authorization, built by the caller. The signature covers `sha256(preimage)`.
-pub fn build_exact_payload<S: AuthSigner>(
+pub fn build_exact_payload<S: AuthSigner + ?Sized>(
     signer: &S,
     required: &PaymentRequired,
     requirement: &PaymentRequirements,

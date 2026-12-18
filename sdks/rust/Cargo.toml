@@ -7,6 +7,8 @@ members = [
     "crates/tollway-sdk",
     "crates/tollway-test-support",
 ]
+# The fuzz crate is built by cargo-fuzz on nightly, on its own.
+exclude = ["fuzz"]
 
 [workspace.package]
 version = "0.1.0"

@@ -1,0 +1,23 @@
+{
+  "receipt": {
+    "amount": "10000000",
+    "asset": "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA",
+    "id": "rcpt-conformance-0001",
+    "issuedAt": "2026-12-18T00:00:00.000Z",
+    "model": "x402",
+    "network": "testnet",
+    "payee": "GPAYEESKFIBHLLNBWMG6YXZIJPUKETNUEPAUU5DGKUHX5F5V5NXHSXDM",
+    "payer": "GPAYER4FQMHOXSP5XGSAK5JRTVLWJUJHLAI6NTGCIWBYLBH2F4QRAFXN",
+    "resource": "https://api.example.com/quotes/latest",
+    "settlement": {
+      "kind": "transaction",
+      "txHash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    },
+    "version": 1
+  },
+  "signature": {
+    "algorithm": "Ed25519",
+    "keyId": "rfc8032-test1",
+    "value": "sDxK0SRU-rMti-p_iJ0KCzoWPxB3qo41fLQtcifMGGHnLAMeIREHiOLtAJZYQVf3krn6Q3H2nMMnLirSa1GKDg"
+  }
+}

@@ -1,0 +1,1 @@
+{ "policyVersion": 1, "perModel": { "mpp-channel": { "minChannelDeposit": "100" } } }
