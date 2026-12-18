@@ -21,6 +21,7 @@ import { SettlementModel } from '@vegaforge/tollway-core';
 import { SignedReceipt } from '@vegaforge/tollway-core';
 import { SmartAccountPolicyReader } from '@vegaforge/tollway-core';
 import { StellarNetwork } from '@vegaforge/tollway-core';
+import { Store } from 'mppx';
 import { TollwayError } from '@vegaforge/tollway-core';
 
 // @public
@@ -126,6 +127,12 @@ export type CachedPolicyEntry = {
 };
 
 // @public
+export type ChannelChoice = {
+    channelId: string;
+    opened: boolean;
+};
+
+// @public
 export type ChannelFallbackOptions = {
     x402: ClientSettler;
     cooldownMs?: number;
@@ -133,6 +140,37 @@ export type ChannelFallbackOptions = {
     maxTracked?: number;
     onOrphanedChannel?: (channel: OrphanedChannel) => void;
 };
+
+// @public
+export type ChannelManagerLike = {
+    listChannels(filter: {
+        status: "open";
+        counterparty: string;
+        asset: string;
+        network: StellarNetwork;
+    }): Promise<{
+        channels: ReadonlyArray<{
+            id: string;
+            deposit: string;
+            committed: string;
+        }>;
+    }>;
+    open(input: {
+        counterparty: string;
+        asset: string;
+        deposit: string;
+        network: StellarNetwork;
+    }): Promise<{
+        id: string;
+    }>;
+};
+
+// @public
+export interface ChannelProvider {
+    // (undocumented)
+    channelFor(offer: PaymentOffer): Promise<ChannelChoice>;
+    discard?(channelId: string): void;
+}
 
 // @public
 export type ClientEvent = {
@@ -302,10 +340,16 @@ export function createClient(options: TollwayClientOptions): TollwayClient;
 export function createKeypairSigner(secret: string | Keypair, network: StellarNetwork): AgentSigner;
 
 // @public
+export function createManagedChannelProvider(manager: ChannelManagerLike, options: ManagedChannelProviderOptions): ChannelProvider;
+
+// @public
 export function createMemoryPolicyCache(): PolicyCache;
 
 // @public
 export function createMemoryReceiptStore(): ReceiptHistory;
+
+// @public (undocumented)
+export function createMppChannelSettler(options: MppChannelSettlerOptions): ClientSettler;
 
 // @public
 export function createMppChargeSettler(options: MppChargeSettlerOptions): ClientSettler;
@@ -353,6 +397,11 @@ export type HttpExchange = {
     readonly challenge: Response;
 };
 
+// @public (undocumented)
+export type ManagedChannelProviderOptions = {
+    depositFor(offer: PaymentOffer): string;
+};
+
 // @public
 export const MAX_RECEIPT_PAGE_SIZE = 1000;
 
@@ -366,6 +415,19 @@ export type ModelSpendTotal = SpendTotal & {
 
 // @public
 export const MPP_NETWORK_ID: Record<StellarNetwork, "stellar:testnet" | "stellar:pubnet">;
+
+// Warning: (ae-forgotten-export) The symbol "SignerOption$1" needs to be exported by the entry point index.d.ts
+//
+// @public (undocumented)
+export type MppChannelSettlerOptions = SignerOption$1 & {
+    network: StellarNetwork;
+    channels: ChannelProvider;
+    fetch?: typeof globalThis.fetch;
+    method?: string;
+    receiptHeader?: string;
+    rpcUrl?: string;
+    store?: Store.Store;
+};
 
 // @public
 export type MppChargeMode = "pull" | "push";
@@ -682,6 +744,9 @@ export type SpendTotal = {
     amount: string;
     count: number;
 };
+
+// @public
+export const TOLLWAY_CHANNEL_HEADER = "TOLLWAY-CHANNEL";
 
 // @public
 export const TOLLWAY_RECEIPT_HEADER = "TOLLWAY-RECEIPT";
