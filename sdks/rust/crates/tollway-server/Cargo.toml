@@ -1,0 +1,16 @@
+[package]
+name = "tollway-server"
+description = "Framework-agnostic paywall gate and adapters for the Tollway Rust SDK"
+publish = false
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+
+[dependencies]
+tollway-core.workspace = true
+
+[lints]
+workspace = true

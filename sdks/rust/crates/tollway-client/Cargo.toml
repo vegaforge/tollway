@@ -1,0 +1,16 @@
+[package]
+name = "tollway-client"
+description = "Paying HTTP client and Stellar settlement helpers for the Tollway Rust SDK"
+publish = false
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+
+[dependencies]
+tollway-core.workspace = true
+
+[lints]
+workspace = true

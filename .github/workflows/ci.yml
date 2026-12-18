@@ -458,6 +458,21 @@ jobs:
         if: steps.paths.outputs.changed == 'true'
         run: rustup show
 
+      - name: Install cargo-deny and verify its checksum
+        if: steps.paths.outputs.changed == 'true'
+        env:
+          CARGO_DENY_VERSION: 0.20.2
+          CARGO_DENY_SHA256: 9f12ed4c49936e09b48bf862b595cde2fe64fcbd9d74dfacac6131ca824c8d5f
+        run: |
+          mkdir -p "$RUNNER_TEMP/cargo-deny-bin"
+          curl -fsSLo "$RUNNER_TEMP/cargo-deny.tgz" \
+            "https://github.com/EmbarkStudios/cargo-deny/releases/download/${CARGO_DENY_VERSION}/cargo-deny-${CARGO_DENY_VERSION}-x86_64-unknown-linux-musl.tar.gz"
+          echo "${CARGO_DENY_SHA256}  $RUNNER_TEMP/cargo-deny.tgz" | sha256sum --check --strict
+          tar -xzf "$RUNNER_TEMP/cargo-deny.tgz" -C "$RUNNER_TEMP"
+          cp "$RUNNER_TEMP/cargo-deny-${CARGO_DENY_VERSION}-x86_64-unknown-linux-musl/cargo-deny" "$RUNNER_TEMP/cargo-deny-bin/cargo-deny"
+          chmod +x "$RUNNER_TEMP/cargo-deny-bin/cargo-deny"
+          echo "$RUNNER_TEMP/cargo-deny-bin" >> "$GITHUB_PATH"
+
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         if: steps.paths.outputs.changed == 'true'
         with:

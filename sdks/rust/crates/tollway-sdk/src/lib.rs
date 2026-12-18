@@ -1,3 +1,5 @@
+#![forbid(unsafe_code)]
+
 //! Rust SDK for Tollway.
 //!
 //! Modules mirror the TypeScript packages:
