@@ -42,6 +42,7 @@ export {
   createInMemoryCloseRateGuard,
 } from "./channel-store.js";
 export {
+  assertWatchtowerRefundWindow,
   type ChannelDispute,
   type ChannelLoss,
   type ChannelWatchRegistry,
@@ -49,9 +50,13 @@ export {
   type ChannelWatchSettlement,
   type ChannelWatchtower,
   type CreateChannelWatchtowerOptions,
+  createChannelSettlerWatchSettlement,
+  createChannelStoreWatchRegistry,
   createChannelWatchtower,
   createStellarChannelWatchRpc,
   type WatchtowerChannel,
+  type WatchtowerCursorMap,
+  type WatchtowerCursorStore,
 } from "./channel-watchtower.js";
 export {
   type DiscoveryCatalogue,

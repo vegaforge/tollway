@@ -260,6 +260,12 @@ export type MppChannelOptions = {
    */
   minRefundWaitingPeriod?: number;
   /**
+   * When the watchtower runs, channels must leave enough ledger time to react.
+   * If set, registration rejects channels whose refundWaitingPeriod is below
+   * `ceil(intervalMs / 5000) + safetyMarginLedgers`.
+   */
+  watchtower?: { intervalMs: number; safetyMarginLedgers: number };
+  /**
    * Pays for closes the agent asks for with a `close` credential. Without it a
    * close credential is rejected with `close-not-supported`.
    */
@@ -317,6 +323,7 @@ export function createMppChannelHandler(options: MppChannelOptions): MppChannelH
   }
   const minRefundWaitingPeriod =
     options.minRefundWaitingPeriod ?? DEFAULT_MIN_REFUND_WAITING_PERIOD;
+  const watchtower = options.watchtower;
   const maxActive = options.maxActiveChannels ?? DEFAULT_MAX_ACTIVE_CHANNELS;
   const idleMs = options.channelIdleMs ?? DEFAULT_CHANNEL_IDLE_MS;
   const registrationLimit = options.registrationLimit ?? DEFAULT_REGISTRATION_LIMIT;
@@ -470,6 +477,16 @@ export function createMppChannelHandler(options: MppChannelOptions): MppChannelH
     }
     const refused = registrationProblem(onChain, offer, minRefundWaitingPeriod);
     if (refused) return { ok: false, code: "channel-refused", reason: refused };
+    if (watchtower) {
+      const minimum = Math.ceil(watchtower.intervalMs / 5000) + watchtower.safetyMarginLedgers;
+      if (onChain.refundWaitingPeriod < minimum) {
+        return {
+          ok: false,
+          code: "channel-refused",
+          reason: `channel-refund-period-too-short: refund waiting period ${onChain.refundWaitingPeriod} is below the required ${minimum} ledgers for the configured watchtower`,
+        };
+      }
+    }
     const record: ChannelRecord = {
       channelId,
       network: offer.network,
