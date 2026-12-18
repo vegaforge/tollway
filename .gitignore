@@ -47,6 +47,7 @@ temp/
 # Governance: worktrees for every branch, and ship-*.sh scripts prepared for
 # the maintainer at the repository root. scripts/*.sh is not affected.
 .worktrees/
+sdks/python/mutants/
 /*.sh
 
 # Python bytecode and caches from scripts/security and the SDKs

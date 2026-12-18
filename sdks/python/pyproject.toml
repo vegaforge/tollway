@@ -9,7 +9,7 @@ description = "Python SDK for Tollway: receipts, policy, paying client and serve
 readme = "README.md"
 license = { file = "LICENSE" }
 requires-python = ">=3.11"
-dependencies = ["jsonschema>=4.23,<5"]
+dependencies = ["cryptography>=46,<52", "jsonschema>=4.23,<5"]
 
 [project.optional-dependencies]
 # The facilitator client and the MPP charge settler send HTTP requests with httpx.
@@ -21,6 +21,10 @@ telemetry = ["opentelemetry-api>=1.28,<2"]
 flask = ["flask>=3.1,<4"]
 # tollway.django_middleware imports Django only when a 402 is returned.
 django = ["django>=5.1,<6"]
+# Agent framework integrations (#427): imported only via tollway.integrations.*
+langchain = ["httpx>=0.28,<1", "langchain-core>=1.0,<2"]
+llamaindex = ["httpx>=0.28,<1", "llama-index-core>=0.14,<1"]
+openai-agents = ["httpx>=0.28,<1", "openai-agents>=0.27,<1"]
 
 [dependency-groups]
 dev = [
@@ -29,7 +33,11 @@ dev = [
   "flask>=3.1,<4",
   "httpx>=0.28,<1",
   "hypothesis>=6.140,<7",
+  "langchain-core>=1.0,<2",
+  "llama-index-core>=0.14,<1",
+  "mutmut>=3.10,<4",
   "mypy>=1.18,<2",
+  "openai-agents>=0.27,<1",
   "opentelemetry-api>=1.28,<2",
   "pytest>=9,<10",
   "pytest-asyncio>=1,<2",
@@ -56,9 +64,39 @@ strict = true
 python_version = "3.11"
 mypy_path = "src"
 files = ["src", "tests"]
+follow_imports_for_stubs = true
+
+# Third-party deps installed on Python 3.14 (numpy 2.5+, deprecated 3+) use
+# PEP 695 `type` syntax (Python 3.12+); skip following into those stubs while
+# keeping python_version = "3.11" strict across all tollway sources and tests.
+[[tool.mypy.overrides]]
+module = ["numpy", "numpy.*", "deprecated", "deprecated.*"]
+follow_imports = "skip"
+ignore_missing_imports = true
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["src"]
 asyncio_mode = "auto"
 asyncio_default_fixture_loop_scope = "function"
+
+[tool.mutmut]
+source_paths = [
+  "src/tollway/canonical.py",
+  "src/tollway/encoding.py",
+  "src/tollway/headers.py",
+  "src/tollway/policy_loader.py",
+  "src/tollway/policy.py",
+]
+also_copy = [
+  "src/tollway",
+  "tests",
+]
+pytest_add_cli_args_test_selection = [
+  "tests/test_canonical.py",
+  "tests/test_core_types.py",
+  "tests/test_headers.py",
+  "tests/test_offer_hash.py",
+  "tests/test_policy_loader.py",
+  "tests/test_policy_engine.py",
+]

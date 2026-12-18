@@ -44,12 +44,28 @@ read those files from the repository rather than copy them.
 6. Support Python 3.11, the oldest version still receiving security fixes when
    this ADR was written, through Python 3.14, the newest stable release. CI
    checks both ends. `requires-python = ">=3.11"`.
-7. Dependencies are minimal and justified: `jsonschema` is the runtime
-   dependency because policy files are validated against a published JSON
-   Schema. `ruff`, `mypy`, `types-jsonschema` (the stub package mypy needs) and
-   `pytest` are dev-only. `hatchling` is a build backend only. Exact versions
-   are pinned in the committed `uv.lock`;
-   no dependency runs an install script.
+7. Dependencies are minimal and justified: `jsonschema` validates policy files
+   against the published JSON Schema, and `cryptography` provides audited
+   Ed25519 and ECDSA P-256 (ES256) receipt signing and verification. Optional
+   extras (`[http]`, `[telemetry]`, `[flask]`, `[django]`, `[langchain]`,
+   `[llamaindex]`, `[openai-agents]`) are never imported by `import tollway`.
+   `ruff`, `mypy`, `types-jsonschema`, `pytest`, `hypothesis`, and `mutmut`
+   are dev-only. `hatchling` is a build backend only. Exact versions are
+   pinned in the committed `uv.lock`; no dependency runs an install script.
+8. Versioning, changelog, and PyPI release policy (#429):
+   - `vegaforge-tollway` follows Semantic Versioning 2.0.0. During `0.x`,
+     breaking changes bump minor; once `1.0.0` ships, breaking changes require
+     a major bump and an ADR.
+   - `sdks/python/pyproject.toml` (`project.version`) and
+     `tollway.__version__` stay in lockstep, and every release carries a dated
+     section `## [X.Y.Z]` in `sdks/python/CHANGELOG.md` (Keep a Changelog).
+   - Releases are triggered by pushing a Git tag `sdks/python/vX.Y.Z` after
+     promotion to `main`. `.github/workflows/release-python.yml` verifies the
+     tag matches `pyproject.toml`, `__version__`, and `CHANGELOG.md`, runs the
+     Python SDK preflight, builds wheel and sdist distributions with `uv build`,
+     attaches GitHub build provenance attestations (`actions/attest-build-provenance`),
+     and publishes to PyPI via OIDC trusted publishing (`pypa/gh-action-pypi-publish`)
+     with no stored API token.
 
 ```mermaid
 flowchart TD
