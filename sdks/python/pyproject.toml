@@ -13,6 +13,7 @@ dependencies = ["jsonschema>=4.23,<5"]
 
 [dependency-groups]
 dev = [
+  "hypothesis>=6.140,<7",
   "mypy>=1.18,<2",
   "pytest>=9,<10",
   "pytest-asyncio>=1",
