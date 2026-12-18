@@ -9,6 +9,7 @@ from __future__ import annotations
 from .amounts import format_amount, is_amount, parse_amount
 from .assets import Asset, parse_asset
 from .canonical import canonical_bytes, canonical_json
+from .challenge import offer_from_challenge
 from .encoding import (
     base64_to_bytes,
     base64url_to_bytes,
@@ -51,11 +52,33 @@ from .networks import (
     network_passphrase,
     network_to_caip2,
 )
+from .offer_checks import (
+    OfferChecks,
+    OfferNetworkMismatchError,
+    OfferRejectedError,
+    run_offer_checks,
+    validate_offer_checks,
+)
+from .options import ChannelThreshold, RouteDecision, Traffic, select_model
+from .quote import Quote, parse_quote, read_quote
 from .types import SETTLEMENT_MODELS, PaymentOffer, SettlementModel
 
 __version__ = "0.1.0"
 
 __all__ = [
+    "ChannelThreshold",
+    "OfferChecks",
+    "OfferNetworkMismatchError",
+    "OfferRejectedError",
+    "Quote",
+    "RouteDecision",
+    "Traffic",
+    "offer_from_challenge",
+    "parse_quote",
+    "read_quote",
+    "run_offer_checks",
+    "select_model",
+    "validate_offer_checks",
     "Asset",
     "PaymentOffer",
     "SettlementModel",
