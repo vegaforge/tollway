@@ -1,0 +1,64 @@
+---
+title: SDKs
+description: The language SDKs for Tollway, their status, and how to install each
+---
+
+Tollway's reference implementation is TypeScript. The other SDKs port it and are held to the same conformance vectors in `spec/vectors/`, so a receipt, an offer hash or a header means the same thing in every language.
+
+<SdkTable />
+
+**Planned** means no code yet. **Preview** means it runs and is tested, but its API can still change and it is not on a package registry. **Stable** is reserved for an SDK whose API will not break without a major version.
+
+## One idea, every language
+
+Code samples across the docs switch language with the tabs below. Your choice is remembered on every page and after a reload. A language with no sample on a page has no tab there.
+
+<CodeTabs>
+<Sample lang="typescript">
+
+```ts
+import { hashOffer } from "@vegaforge/tollway-core";
+
+const offerHash = await hashOffer({
+  resource: "https://api.example.test/quotes/latest",
+  amount: "10000",
+  asset: "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
+  payTo: "GDQNY3PBOJOKYZSRMK2S7LHHGWZIUISD4QORETLMXEWXBI7KFZZMKTL3",
+  network: "testnet",
+  models: ["x402"],
+});
+```
+
+</Sample>
+<Sample lang="python">
+
+```python
+from tollway import hash_offer
+
+offer_hash = hash_offer(
+    {
+        "resource": "https://api.example.test/quotes/latest",
+        "amount": "10000",
+        "asset": "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
+        "payTo": "GDQNY3PBOJOKYZSRMK2S7LHHGWZIUISD4QORETLMXEWXBI7KFZZMKTL3",
+        "network": "testnet",
+        "models": ["x402"],
+    }
+)
+```
+
+</Sample>
+</CodeTabs>
+
+## Samples are compiled
+
+A sample that does not run is worse than no sample. Each SDK's own test suite extracts the fenced blocks of its quickstart page and compiles them, so a rename in the SDK breaks the build before it breaks a reader. The Python SDK does this today in `sdks/python/tests/test_docs_snippets.py`: it runs every block on the Python quickstart and checks every name it imports. When another SDK ships, its docs issue adds the same test for its language and its page changes from planned to preview.
+
+## Quickstarts
+
+- [TypeScript](/docs/sdks/typescript)
+- [Python](/docs/sdks/python)
+- [Rust](/docs/sdks/rust)
+- [Go](/docs/sdks/go)
+- [Java / Kotlin](/docs/sdks/jvm)
+- [C#](/docs/sdks/dotnet)

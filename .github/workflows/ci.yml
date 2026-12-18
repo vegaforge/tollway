@@ -314,9 +314,11 @@ jobs:
             echo "changed=true" >> "$GITHUB_OUTPUT"
             exit 0
           fi
-          # The dashboard and the workspace packages it builds from.
-          if git diff --quiet "$BASE" HEAD -- apps/dashboard packages/core packages/channels \
-              packages/observability packages/theme pnpm-lock.yaml .github/workflows/ci.yml; then
+          # The dashboard and the docs site, and the workspace packages they
+          # build from.
+          if git diff --quiet "$BASE" HEAD -- apps/dashboard apps/web packages/core \
+              packages/channels packages/observability packages/server packages/theme \
+              pnpm-lock.yaml .github/workflows/ci.yml; then
             echo "changed=false" >> "$GITHUB_OUTPUT"
           else
             echo "changed=true" >> "$GITHUB_OUTPUT"
@@ -339,7 +341,7 @@ jobs:
         if: steps.paths.outputs.changed == 'true'
         with:
           path: ~/.cache/ms-playwright
-          key: ${{ runner.os }}-playwright-${{ hashFiles('apps/dashboard/package.json', 'pnpm-lock.yaml') }}
+          key: ${{ runner.os }}-playwright-${{ hashFiles('apps/dashboard/package.json', 'apps/web/package.json', 'pnpm-lock.yaml') }}
           restore-keys: |
             ${{ runner.os }}-playwright-
 
@@ -355,6 +357,16 @@ jobs:
       - name: Test dashboard in the browser
         if: steps.paths.outputs.changed == 'true'
         run: pnpm --filter @vegaforge/tollway-dashboard test:e2e
+
+      # The docs site's API reference is generated from every package's source,
+      # so the whole packages tree is built before the site is.
+      - name: Build the packages the docs site reads
+        if: steps.paths.outputs.changed == 'true'
+        run: pnpm exec turbo run build --filter='./packages/*'
+
+      - name: Test the docs site in the browser
+        if: steps.paths.outputs.changed == 'true'
+        run: pnpm --filter @vegaforge/tollway-web test:e2e
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure() && steps.paths.outputs.changed == 'true'
@@ -389,7 +401,7 @@ jobs:
             echo "changed=true" >> "$GITHUB_OUTPUT"
             exit 0
           fi
-          if git diff --quiet "$BASE" HEAD -- sdks/python spec; then
+          if git diff --quiet "$BASE" HEAD -- sdks/python spec apps/web/src/content/docs; then
             echo "changed=false" >> "$GITHUB_OUTPUT"
           else
             echo "changed=true" >> "$GITHUB_OUTPUT"
