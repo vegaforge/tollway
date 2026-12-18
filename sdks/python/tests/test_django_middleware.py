@@ -51,16 +51,20 @@ class _FakeRequest:
         self.tollway_receipt: dict[str, Any] | None = None
 
 
+class _InnerResponse(dict[str, str]):
+    """A response whose headers can be set by item, as Django's can."""
+
+
 def test_paid_request_reaches_get_response() -> None:
     header = base64.b64encode(json.dumps({"nonce": "nonce1"}).encode()).decode()
     request = _FakeRequest({"PAYMENT-SIGNATURE": header})
-    middleware = TollwayMiddleware(
-        lambda req: "inner-response", create_paywall(_config())
-    )
+    inner = _InnerResponse()
+    middleware = TollwayMiddleware(lambda req: inner, create_paywall(_config()))
 
     result = middleware(request)
 
-    assert result == "inner-response"
+    assert result is inner
+    assert "TOLLWAY-RECEIPT" in result
     assert request.tollway_receipt is not None
     assert request.tollway_receipt["receipt"]["payer"] == "GPAYER"
 

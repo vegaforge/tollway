@@ -34,3 +34,10 @@ All four reuse the existing framework-agnostic `Paywall`/`GateRequest`
 contract from `tollway.gate` rather than re-deriving the 402/verify/settle
 flow. `./scripts/preflight.sh` (format, lint, mypy --strict, pytest, build)
 passes with these changes.
+
+## Changed by the maintainer before merging
+
+- All four adapters (ASGI, WSGI, Flask and Django) now put the signed receipt in a `TOLLWAY-RECEIPT` response header on a paid request. Without it the payer could not read or verify its proof of payment.
+- The ASGI middleware decodes request header bytes as Latin-1, so a byte that is not UTF-8 no longer raises before the gate sees the request.
+- Django builds middleware with only `get_response`, so `TollwayMiddleware(get_response, paywall)` could not be listed in `MIDDLEWARE`. `tollway_middleware(paywall)` returns a factory Django can call.
+- The adapters settle before the route runs, as the gate does today, so a route that then fails has already been paid for. The gate's work-then-settle mode is tracked in a follow-up issue.

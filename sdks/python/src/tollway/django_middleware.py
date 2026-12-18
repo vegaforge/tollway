@@ -13,6 +13,7 @@ from collections.abc import Callable
 from typing import Any
 
 from .gate import GateRequest, PassThrough, Paywall
+from .headers import TOLLWAY_RECEIPT_HEADER, encode_header
 from .wsgi import _run_sync
 
 
@@ -37,10 +38,28 @@ class TollwayMiddleware:
 
         if isinstance(result, PassThrough):
             request.tollway_receipt = result.receipt
-            return self._get_response(request)
+            response = self._get_response(request)
+            response[TOLLWAY_RECEIPT_HEADER] = encode_header(result.receipt)
+            return response
 
         from django.http import HttpResponse
 
         return HttpResponse(
             result.body, status=result.status, headers=dict(result.headers)
         )
+
+
+def tollway_middleware(
+    paywall: Paywall,
+) -> Callable[[Callable[[Any], Any]], TollwayMiddleware]:
+    """A middleware factory Django can list in `MIDDLEWARE`.
+
+    Django builds middleware with only `get_response`, so the paywall is bound
+    here. In a module of yours: `middleware = tollway_middleware(paywall)`,
+    then put `"yourmodule.middleware"` in `MIDDLEWARE`.
+    """
+
+    def factory(get_response: Callable[[Any], Any]) -> TollwayMiddleware:
+        return TollwayMiddleware(get_response, paywall)
+
+    return factory

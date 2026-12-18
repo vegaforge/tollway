@@ -14,6 +14,7 @@ from collections.abc import Callable
 from typing import Any
 
 from .gate import GateRequest, PassThrough, Paywall
+from .headers import TOLLWAY_RECEIPT_HEADER, encode_header
 
 
 def _run_sync(paywall: Paywall, request: GateRequest) -> Any:
@@ -53,7 +54,18 @@ class PaywallWSGIMiddleware:
         if isinstance(result, PassThrough):
             environ["wsgi.input"] = _ReplayStream(body)
             environ["tollway.receipt"] = result.receipt
-            return self._app(environ, start_response)
+            receipt_value = encode_header(result.receipt)
+
+            def start_with_receipt(
+                status: str, response_headers: list[tuple[str, str]], *rest: Any
+            ) -> Any:
+                return start_response(
+                    status,
+                    [*response_headers, (TOLLWAY_RECEIPT_HEADER, receipt_value)],
+                    *rest,
+                )
+
+            return self._app(environ, start_with_receipt)
 
         start_response(
             f"{result.status} Payment Required", list(result.headers.items())
@@ -80,7 +92,7 @@ def paid_flask(paywall: Paywall) -> Callable[[Callable[..., Any]], Callable[...,
     def decorator(view: Callable[..., Any]) -> Callable[..., Any]:
         @wraps(view)
         def wrapped(*args: Any, **kwargs: Any) -> Any:
-            from flask import Response, g
+            from flask import Response, g, make_response
             from flask import request as flask_request
 
             gate_request = GateRequest(
@@ -92,7 +104,9 @@ def paid_flask(paywall: Paywall) -> Callable[[Callable[..., Any]], Callable[...,
             result = _run_sync(paywall, gate_request)
             if isinstance(result, PassThrough):
                 g.tollway_receipt = result.receipt
-                return view(*args, **kwargs)
+                response = make_response(view(*args, **kwargs))
+                response.headers[TOLLWAY_RECEIPT_HEADER] = encode_header(result.receipt)
+                return response
             return Response(result.body, status=result.status, headers=result.headers)
 
         return wrapped

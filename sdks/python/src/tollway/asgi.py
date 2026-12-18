@@ -12,6 +12,7 @@ from __future__ import annotations
 from typing import Any
 
 from .gate import GateRequest, PassThrough, Paywall
+from .headers import TOLLWAY_RECEIPT_HEADER, encode_header
 
 
 class PaywallASGIMiddleware:
@@ -33,7 +34,12 @@ class PaywallASGIMiddleware:
             if not message.get("more_body"):
                 break
 
-        headers = {k.decode(): v.decode() for k, v in scope.get("headers", [])}
+        # HTTP header bytes are Latin-1, and a byte that is not UTF-8 must not
+        # raise before the gate has looked at the request.
+        headers = {
+            k.decode("latin-1"): v.decode("latin-1")
+            for k, v in scope.get("headers", [])
+        }
         request = GateRequest(
             method=scope["method"],
             url=scope.get("path", ""),
@@ -51,7 +57,20 @@ class PaywallASGIMiddleware:
             async def replay_receive() -> dict[str, Any]:
                 return {"type": "http.request", "body": body, "more_body": False}
 
-            await self._app(scope, replay_receive, send)
+            receipt_header = (
+                TOLLWAY_RECEIPT_HEADER.lower().encode(),
+                encode_header(result.receipt).encode(),
+            )
+
+            async def send_with_receipt(message: dict[str, Any]) -> None:
+                if message["type"] == "http.response.start":
+                    message = {
+                        **message,
+                        "headers": [*message.get("headers", []), receipt_header],
+                    }
+                await send(message)
+
+            await self._app(scope, replay_receive, send_with_receipt)
             return
 
         await send(
