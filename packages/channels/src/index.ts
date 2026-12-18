@@ -7,9 +7,10 @@
  * docs/design.md, "The channel lifecycle manager".
  *
  * This release ships `open`, `commit`, `listChannels`, `shouldClose`, `close`,
- * `resume`, `resumeAll` and `recover`, plus `createStellarMppChannelAdapter`,
- * the adapter backed by @stellar/mpp. The funder-side contract calls behind
- * `startClose` and `refund` are the adapter's follow-up (#101).
+ * `resume`, `resumeAll`, `recover` and `createCloseScheduler`, plus
+ * `createStellarMppChannelAdapter`, the adapter backed by @stellar/mpp. The
+ * funder-side contract calls behind `startClose` and `refund` are the adapter's
+ * follow-up (#101).
  */
 
 export type {
@@ -64,6 +65,13 @@ export {
   type PoolFailure,
   type PoolSelection,
 } from "./pool.js";
+export {
+  type CloseAllResult,
+  type CloseScheduler,
+  type CloseSchedulerOptions,
+  type CloseSchedulerTimers,
+  createCloseScheduler,
+} from "./scheduler.js";
 export {
   RATE_PRECISION,
   type SizeDepositDecision,

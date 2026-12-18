@@ -63,7 +63,7 @@ function repositoryRoot(): string {
   return dir;
 }
 
-const VECTOR_PATH = join(repositoryRoot(), "docs/receipt-vectors/canonical-and-ed25519.json");
+const VECTOR_PATH = join(repositoryRoot(), "spec/vectors/canonical-and-ed25519.json");
 
 function readVectorText(): string {
   return readFileSync(VECTOR_PATH, "utf8");
@@ -77,7 +77,7 @@ function hex(bytes: Uint8Array): string {
   return [...bytes].map((b) => b.toString(16).padStart(2, "0")).join("");
 }
 
-describe("docs/receipt-vectors/canonical-and-ed25519.json", () => {
+describe("spec/vectors/canonical-and-ed25519.json", () => {
   const file = loadVectors();
 
   it("has schema version 2", () => {
