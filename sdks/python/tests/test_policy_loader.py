@@ -8,6 +8,8 @@ import pytest
 
 from tollway.policy_loader import PolicyLoadError, load_policy, migrate, parse_policy
 
+from . import vectors
+
 # A stand-in schema for loader behaviour, not the real policy fields
 SCHEMA: dict[str, Any] = {
     "type": "object",
@@ -73,9 +75,7 @@ def test_error_kinds(tmp_path: Path, text: str | None, kind: str) -> None:
 
 
 PUBLISHED_SCHEMA = json.loads(
-    (Path(__file__).parents[3] / "packages/core/schema/policy.schema.json").read_text(
-        "utf-8"
-    )
+    (vectors.REPO_ROOT / "packages/core/schema/policy.schema.json").read_text("utf-8")
 )
 
 

@@ -11,7 +11,16 @@ import json
 from pathlib import Path
 from typing import Any
 
-REPO_ROOT = Path(__file__).resolve().parents[3]
+
+def _find_repo_root() -> Path:
+    here = Path(__file__).resolve()
+    for parent in here.parents:
+        if (parent / "sdks" / "python").is_dir() and (parent / "spec").is_dir():
+            return parent
+    return here.parents[3]
+
+
+REPO_ROOT = _find_repo_root()
 VECTORS_DIR = REPO_ROOT / "spec" / "vectors"
 LEGACY_VECTOR_DIR = REPO_ROOT / "docs" / "receipt-vectors"
 

@@ -19,7 +19,7 @@ done
 uv run ruff format --check
 uv run ruff check
 uv run mypy --strict
-uv run pytest
+HYPOTHESIS_PROFILE="${HYPOTHESIS_PROFILE:-ci}" uv run pytest --hypothesis-seed=20261218
 
 if [ "$SKIP_BUILD" = "true" ]; then
   echo "[python] Build skipped (--fast)."
