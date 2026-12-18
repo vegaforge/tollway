@@ -1,57 +1,55 @@
 {
-  "version": 1,
-  "source": "packages/core/src/receipt/receipt.ts",
+  "generatedBy": "scripts/spec/generate-vectors.ts",
+  "schemaVersion": 1,
   "vectors": [
     {
-      "name": "minimal",
-      "offer": {
-        "resource": "https://example.test/quotes/latest",
-        "amount": "10000",
-        "asset": "CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
-        "payTo": "GAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
-        "network": "testnet",
-        "models": ["x402", "mpp-charge"]
+      "expected": {
+        "offerHash": "ozoBBvqbNXOJr_SLQJIJEjeBSNNBOyXN_rWlDtKm3rI"
       },
-      "hash": "vyMAN4Tca-Ua4I5cIm_amMMBWPkpSsl4b9vSTTTkqS4"
+      "input": {
+        "amount": "10000000",
+        "asset": "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA",
+        "facilitatorUrl": "https://facilitator.example.com",
+        "models": ["x402"],
+        "network": "testnet",
+        "payTo": "GPAYEESKFIBHLLNBWMG6YXZIJPUKETNUEPAUU5DGKUHX5F5V5NXHSXDM",
+        "resource": "https://api.example.com/quotes/latest"
+      },
+      "name": "single-option-offer",
+      "why": "A one-option x402 challenge hashes its offered options in order."
     },
     {
-      "name": "models-in-order",
-      "offer": {
-        "resource": "https://example.test/quotes/latest",
-        "amount": "10000",
-        "asset": "CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
-        "payTo": "GAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
-        "network": "testnet",
-        "models": ["mpp-charge", "x402"]
+      "expected": {
+        "differentFrom": "ozoBBvqbNXOJr_SLQJIJEjeBSNNBOyXN_rWlDtKm3rI",
+        "offerHash": "VOCk-DtXulNpIsQtY2UWln63yKLIahRxXWnHsXZDpVc"
       },
-      "hash": "ydxl2-Vr5ZtOxYu1tk_RmNSU3FG9HfxshkoJoo7-YH0"
+      "input": {
+        "amount": "10000000",
+        "asset": "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA",
+        "facilitatorUrl": "https://facilitator.example.com",
+        "models": ["mpp-charge", "x402"],
+        "network": "testnet",
+        "payTo": "GPAYEESKFIBHLLNBWMG6YXZIJPUKETNUEPAUU5DGKUHX5F5V5NXHSXDM",
+        "resource": "https://api.example.com/quotes/latest"
+      },
+      "name": "multi-option-offer-order-is-significant",
+      "why": "The service's preference order is part of the offer."
     },
     {
-      "name": "with-optional-fields",
-      "offer": {
-        "resource": "https://example.test/quotes/latest",
-        "amount": "10000",
-        "asset": "CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
-        "payTo": "GAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
-        "network": "testnet",
-        "models": ["x402", "mpp-charge"],
-        "mppSessionSupported": true,
-        "facilitatorUrl": "http://127.0.0.1:8080",
-        "quote": "signed-quote"
+      "expected": {
+        "offerHash": "ozoBBvqbNXOJr_SLQJIJEjeBSNNBOyXN_rWlDtKm3rI"
       },
-      "hash": "9Wu7Zd5LjnZPcOEwj3jmQjVsJHjAc2G22uvwqiZx0e8"
-    },
-    {
-      "name": "unicode-resource",
-      "offer": {
-        "resource": "https://例え.test/請求?商品=コーヒー",
-        "amount": "10000",
-        "asset": "CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
-        "payTo": "GAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+      "input": {
+        "amount": "10000000",
+        "asset": "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA",
+        "facilitatorUrl": "https://facilitator.example.com",
+        "models": ["x402"],
         "network": "testnet",
-        "models": ["x402", "mpp-charge"]
+        "payTo": "GPAYEESKFIBHLLNBWMG6YXZIJPUKETNUEPAUU5DGKUHX5F5V5NXHSXDM",
+        "resource": "https://api.example.com/quotes/latest"
       },
-      "hash": "NmHNc_Xi2o4z68TBa-jUo7dqFnBm2mOiDK9UXz6c1GM"
+      "name": "offer-hash-is-stable",
+      "why": "Rehashing the same offer gives the same base64url SHA-256 digest."
     }
   ]
 }

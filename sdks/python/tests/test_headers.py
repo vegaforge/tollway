@@ -12,6 +12,7 @@ from tollway import (
     encode_header,
     encode_x402_header,
     read_header,
+    read_mpp_credential,
 )
 from tollway.errors import TollwayError
 
@@ -20,14 +21,34 @@ from . import vectors
 HEADERS = vectors.load_vector("headers.json")
 
 
+def _decoders(name: str) -> tuple[Any, Any]:
+    if name.startswith("tollway-"):
+        return encode_header, decode_header
+    return encode_x402_header, decode_x402_header
+
+
 @pytest.mark.parametrize(
     "vector", HEADERS["vectors"], ids=[vector["name"] for vector in HEADERS["vectors"]]
 )
 def test_header_codecs_match_shared_vectors(vector: dict[str, Any]) -> None:
-    assert encode_x402_header(vector["value"]) == vector["standardBase64"]
-    assert decode_x402_header(vector["standardBase64"]) == vector["value"]
-    assert encode_header(vector["value"]) == vector["base64Url"]
-    assert decode_header(vector["base64Url"]) == vector["value"]
+    name, given, expected = vector["name"], vector["input"], vector["expected"]
+    if name.startswith("mpp-authorization"):
+        assert read_mpp_credential(given["headers"]) == expected["value"]
+    elif name == "header-lookup-is-case-insensitive":
+        assert read_header(given["headers"], given["name"]) == expected["value"]
+    else:
+        encode, decode = _decoders(name)
+        if expected.get("throws"):
+            with pytest.raises(TollwayError):
+                decode(given["value"])
+        elif "header" in expected:
+            # The vector stores `value` with sorted keys while the header keeps
+            # the sender's key order, so the encoder is checked by round trip.
+            assert decode(encode(given["value"])) == given["value"]
+            assert decode(expected["header"]) == expected["decoded"]
+        else:
+            # A decoder-only case: the value is already an encoded header.
+            assert decode(given["value"]) == expected["decoded"]
 
 
 def test_tollway_headers_decode_with_padding() -> None:

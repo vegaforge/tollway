@@ -17,6 +17,7 @@ type Policy = {
     weekly?: string;  // spend ceiling per calendar week
     monthly?: string; // spend ceiling per calendar month
     rolling?: { windowSeconds: number; cap: string }; // ceiling over any sliding window
+    warningThresholdsBps?: number[]; // whole basis points of each budget limit, e.g. [5000, 8000, 9500]
     timezone?: string; // IANA zone for daily, weekly and monthly; default "UTC"
     weekStartsOn?: "monday" | "sunday"; // first day of a week; default "monday"
     total?: string;   // lifetime ceiling for this policy
@@ -25,6 +26,7 @@ type Policy = {
     cap?: string;                                       // lifetime
     dailyCap?: string;                                  // UTC-day
     window?: { windowSeconds: number; cap: string };    // sliding window
+    warningThresholdsBps?: number[];                   // overrides budgets.warningThresholdsBps
   }>;
   perResource?: Record<string, {
     cap?: string;
@@ -137,6 +139,31 @@ budgets: {
 ```
 
 **`budgets.total`** is the lifetime ceiling for this policy. Useful for a fixed credit allocation.
+
+### Budget warnings (#364)
+
+`budgets.warningThresholdsBps` sets whole basis points of each budget limit that fire a warning: `[5000, 8000, 9500]` means 50%, 80% and 95%. Values must be unique whole numbers from 1 to 10000. Amounts remain integer strings; basis points are the only fraction in the schema, and they are compared with `bigint` arithmetic (`used * 10000n >= limit * BigInt(bps)`). A `perService` entry can set its own `warningThresholdsBps` for its caps; without one it uses the budget list. Sliding-window caps and lifetime totals warn once for the lifetime of the engine, because they have no calendar period to re-arm on.
+
+The engine exposes `budgetUsage(asset, payee)`, one snapshot per ceiling with `limit`, `used` (committed spend plus any live reservation), `remaining`, `periodId` and that ceiling's `warningThresholdsBps`. The client emits a `budget:warning` event when a payment moves usage to or past a threshold:
+
+```ts
+{
+  type: "budget:warning",
+  resource: "/api/quotes",
+  rule: "budget-daily",
+  asset: "USDC:GA5Z",
+  payee: "GSERVICE",
+  used: "50000000",
+  limit: "100000000",
+  thresholdBps: 5000,
+  remaining: "50000000",
+  periodId: "day:2026-12-17@UTC",
+}
+```
+
+A threshold fires once per ceiling per period, even when several payments cross it together; the client claims the crossing before emitting, so parallel payments do not duplicate it. A new `periodId` re-arms the thresholds. Warning failures never fail a payment: the warning is read after spend is final and is reported separately.
+
+`connectClientToObservability(client, sink, { agentId })` from `@vegaforge/tollway-client` forwards each warning as a `budget.warning` webhook event with `agentId`, `rule`, `usedAmount`, `limitAmount`, `asset`, `thresholdBps`, `remainingAmount`, `resource`, `periodId` and `payee`. The sink is any object with an `emit` method, so an `ObservabilityHub` works without the client depending on the observability package. A failed delivery goes to `onError` (or `console.warn`) and does not reject `pay()`.
 
 **`perService`** lets the agent cap exposure to a single counterparty independently of the global budget. The key is the payee address (or service id). Each entry carries up to three ceilings: `cap` is a lifetime cap (never resets), `dailyCap` resets at UTC midnight (it does not follow `budgets.timezone`), and `window = { windowSeconds, cap }` is a sliding rolling-window cap (for example 5 USDC per hour). All three count only recorded, settled spend and are tracked per `(payee, asset)`.
 

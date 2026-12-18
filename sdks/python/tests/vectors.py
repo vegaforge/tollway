@@ -1,7 +1,7 @@
 """Locate the repository root and load shared conformance vectors.
 
 The vectors live at spec/vectors/ in the repository, never inside this SDK.
-The canonical/Ed25519 vector keeps its old location under docs/receipt-vectors/.
+The canonical/Ed25519 vector now lives beside the others in spec/vectors/.
 Later issues load them from here so every language tests the same bytes.
 """
 

@@ -1,47 +1,256 @@
 {
-  "version": 1,
-  "source": "packages/server/src/headers.ts",
-  "note": "x402 headers use standard base64; Tollway headers use base64url JSON.",
+  "generatedBy": "scripts/spec/generate-vectors.ts",
+  "schemaVersion": 1,
   "vectors": [
     {
-      "name": "x402-v2-payload",
-      "value": {
-        "x402Version": 2,
-        "accepted": {
-          "scheme": "exact",
-          "network": "stellar:testnet",
-          "asset": "CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
-          "amount": "10000",
-          "payTo": "GAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+      "expected": {
+        "decoded": {
+          "accepts": [
+            {
+              "amount": "10000000",
+              "asset": "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA",
+              "extra": {
+                "areFeesSponsored": true
+              },
+              "maxTimeoutSeconds": 60,
+              "network": "stellar:testnet",
+              "payTo": "GPAYEESKFIBHLLNBWMG6YXZIJPUKETNUEPAUU5DGKUHX5F5V5NXHSXDM",
+              "scheme": "exact"
+            }
+          ],
+          "extensions": {
+            "payment-identifier": {
+              "id": "pi-fixed-0001"
+            }
+          },
+          "resource": {
+            "url": "https://api.example.com/quotes/latest"
+          },
+          "x402Version": 2
         },
-        "payload": {
-          "transaction": "mock-signed-auth-entry"
+        "header": "eyJ4NDAyVmVyc2lvbiI6MiwicmVzb3VyY2UiOnsidXJsIjoiaHR0cHM6Ly9hcGkuZXhhbXBsZS5jb20vcXVvdGVzL2xhdGVzdCJ9LCJhY2NlcHRzIjpbeyJzY2hlbWUiOiJleGFjdCIsIm5ldHdvcmsiOiJzdGVsbGFyOnRlc3RuZXQiLCJhc3NldCI6IkNCSUVMVEs2WUJaSlU1VVAyV1dRRVVDWUtMUFU2QVVOWjJCUTRXV0ZFSUUzVVNDSUhNWFFEQU1BIiwiYW1vdW50IjoiMTAwMDAwMDAiLCJwYXlUbyI6IkdQQVlFRVNLRklCSExMTkJXTUc2WVhaSUpQVUtFVE5VRVBBVVU1REdLVUhYNUY1VjVOWEhTWERNIiwibWF4VGltZW91dFNlY29uZHMiOjYwLCJleHRyYSI6eyJhcmVGZWVzU3BvbnNvcmVkIjp0cnVlfX1dLCJleHRlbnNpb25zIjp7InBheW1lbnQtaWRlbnRpZmllciI6eyJpZCI6InBpLWZpeGVkLTAwMDEifX19"
+      },
+      "input": {
+        "header": "PAYMENT-REQUIRED",
+        "value": {
+          "accepts": [
+            {
+              "amount": "10000000",
+              "asset": "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA",
+              "extra": {
+                "areFeesSponsored": true
+              },
+              "maxTimeoutSeconds": 60,
+              "network": "stellar:testnet",
+              "payTo": "GPAYEESKFIBHLLNBWMG6YXZIJPUKETNUEPAUU5DGKUHX5F5V5NXHSXDM",
+              "scheme": "exact"
+            }
+          ],
+          "extensions": {
+            "payment-identifier": {
+              "id": "pi-fixed-0001"
+            }
+          },
+          "resource": {
+            "url": "https://api.example.com/quotes/latest"
+          },
+          "x402Version": 2
         }
       },
-      "standardBase64": "eyJ4NDAyVmVyc2lvbiI6MiwiYWNjZXB0ZWQiOnsic2NoZW1lIjoiZXhhY3QiLCJuZXR3b3JrIjoic3RlbGxhcjp0ZXN0bmV0IiwiYXNzZXQiOiJDQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBIiwiYW1vdW50IjoiMTAwMDAiLCJwYXlUbyI6IkdBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUEifSwicGF5bG9hZCI6eyJ0cmFuc2FjdGlvbiI6Im1vY2stc2lnbmVkLWF1dGgtZW50cnkifX0=",
-      "base64Url": "eyJ4NDAyVmVyc2lvbiI6MiwiYWNjZXB0ZWQiOnsic2NoZW1lIjoiZXhhY3QiLCJuZXR3b3JrIjoic3RlbGxhcjp0ZXN0bmV0IiwiYXNzZXQiOiJDQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBIiwiYW1vdW50IjoiMTAwMDAiLCJwYXlUbyI6IkdBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUEifSwicGF5bG9hZCI6eyJ0cmFuc2FjdGlvbiI6Im1vY2stc2lnbmVkLWF1dGgtZW50cnkifX0"
+      "name": "x402-payment-required-standard-base64",
+      "why": "x402 V2 headers use standard base64 of JSON."
     },
     {
-      "name": "receipt-body",
-      "value": {
-        "resource": "https://example.test/quotes/latest",
-        "offerHash": "dGVzdA",
-        "method": "GET",
-        "issuedAt": "2026-12-17T00:00:00Z"
+      "expected": {
+        "decoded": {
+          "accepted": {
+            "amount": "10000000",
+            "asset": "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA",
+            "extra": {
+              "areFeesSponsored": true
+            },
+            "maxTimeoutSeconds": 60,
+            "network": "stellar:testnet",
+            "payTo": "GPAYEESKFIBHLLNBWMG6YXZIJPUKETNUEPAUU5DGKUHX5F5V5NXHSXDM",
+            "scheme": "exact"
+          },
+          "payload": {
+            "transaction": "AAAAAgAAAAB4NDAyLXRyYW5zYWN0aW9u"
+          },
+          "x402Version": 2
+        },
+        "header": "eyJ4NDAyVmVyc2lvbiI6MiwiYWNjZXB0ZWQiOnsic2NoZW1lIjoiZXhhY3QiLCJuZXR3b3JrIjoic3RlbGxhcjp0ZXN0bmV0IiwiYXNzZXQiOiJDQklFTFRLNllCWkpVNVVQMldXUUVVQ1lLTFBVNkFVTloyQlE0V1dGRUlFM1VTQ0lITVhRREFNQSIsImFtb3VudCI6IjEwMDAwMDAwIiwicGF5VG8iOiJHUEFZRUVTS0ZJQkhMTE5CV01HNllYWklKUFVLRVROVUVQQVVVNURHS1VIWDVGNVY1TlhIU1hETSIsIm1heFRpbWVvdXRTZWNvbmRzIjo2MCwiZXh0cmEiOnsiYXJlRmVlc1Nwb25zb3JlZCI6dHJ1ZX19LCJwYXlsb2FkIjp7InRyYW5zYWN0aW9uIjoiQUFBQUFnQUFBQUI0TkRBeUxYUnlZVzV6WVdOMGFXOXUifX0="
       },
-      "standardBase64": "eyJyZXNvdXJjZSI6Imh0dHBzOi8vZXhhbXBsZS50ZXN0L3F1b3Rlcy9sYXRlc3QiLCJvZmZlckhhc2giOiJkR1Z6ZEEiLCJtZXRob2QiOiJHRVQiLCJpc3N1ZWRBdCI6IjIwMjYtMTItMTdUMDA6MDA6MDBaIn0=",
-      "base64Url": "eyJyZXNvdXJjZSI6Imh0dHBzOi8vZXhhbXBsZS50ZXN0L3F1b3Rlcy9sYXRlc3QiLCJvZmZlckhhc2giOiJkR1Z6ZEEiLCJtZXRob2QiOiJHRVQiLCJpc3N1ZWRBdCI6IjIwMjYtMTItMTdUMDA6MDA6MDBaIn0"
-    },
-    {
-      "name": "unicode",
-      "value": {
-        "note": "コーヒー ☕",
-        "nested": {
-          "amount": "10000"
+      "input": {
+        "header": "PAYMENT-SIGNATURE",
+        "value": {
+          "accepted": {
+            "amount": "10000000",
+            "asset": "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA",
+            "extra": {
+              "areFeesSponsored": true
+            },
+            "maxTimeoutSeconds": 60,
+            "network": "stellar:testnet",
+            "payTo": "GPAYEESKFIBHLLNBWMG6YXZIJPUKETNUEPAUU5DGKUHX5F5V5NXHSXDM",
+            "scheme": "exact"
+          },
+          "payload": {
+            "transaction": "AAAAAgAAAAB4NDAyLXRyYW5zYWN0aW9u"
+          },
+          "x402Version": 2
         }
       },
-      "standardBase64": "eyJub3RlIjoi44Kz44O844OS44O8IOKYlSIsIm5lc3RlZCI6eyJhbW91bnQiOiIxMDAwMCJ9fQ==",
-      "base64Url": "eyJub3RlIjoi44Kz44O844OS44O8IOKYlSIsIm5lc3RlZCI6eyJhbW91bnQiOiIxMDAwMCJ9fQ"
+      "name": "x402-payment-signature-standard-base64",
+      "why": "A stock x402 client sends the signed payload in standard base64."
+    },
+    {
+      "expected": {
+        "decoded": {
+          "network": "stellar:testnet",
+          "success": true,
+          "transaction": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+        },
+        "header": "eyJzdWNjZXNzIjp0cnVlLCJ0cmFuc2FjdGlvbiI6ImRkZGRkZGRkZGRkZGRkZGRkZGRkZGRkZGRkZGRkZGRkZGRkZGRkZGRkZGRkZGRkZGRkZGRkZGRkZGRkZGRkZGQiLCJuZXR3b3JrIjoic3RlbGxhcjp0ZXN0bmV0In0="
+      },
+      "input": {
+        "header": "PAYMENT-RESPONSE",
+        "value": {
+          "network": "stellar:testnet",
+          "success": true,
+          "transaction": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+        }
+      },
+      "name": "x402-payment-response-standard-base64",
+      "why": "The settled response belongs to x402 and uses its codec."
+    },
+    {
+      "expected": {
+        "throws": true
+      },
+      "input": {
+        "header": "PAYMENT-SIGNATURE",
+        "value": "eyJ4NDAyVmVyc2lvbiI6MiwiYWNjZXB0ZWQiOnsic2NoZW1lIjoiZXhhY3QiLCJuZXR3b3JrIjoic3RlbGxhcjp0ZXN0bmV0IiwiYXNzZXQiOiJDQklFTFRLNllCWkpVNVVQMldXUUVVQ1lLTFBVNkFVTloyQlE0V1dGRUlFM1VTQ0lITVhRREFNQSIsImFtb3VudCI6IjEwMDAwMDAwIiwicGF5VG8iOiJHUEFZRUVTS0ZJQkhMTE5CV01HNllYWklKUFVLRVROVUVQQVVVNURHS1VIWDVGNVY1TlhIU1hETSIsIm1heFRpbWVvdXRTZWNvbmRzIjo2MCwiZXh0cmEiOnsiYXJlRmVlc1Nwb25zb3JlZCI6dHJ1ZX19LCJwYXlsb2FkIjp7InRyYW5zYWN0aW9uIjoiQUFBQUFnQUFBQUI0TkRBeUxYUnlZVzV6WVdOMGFXOXUifSwiZXh0ZW5zaW9ucyI6eyJwcm9iZSI6Iu-_ve-_ve-_vSJ9fQ"
+      },
+      "name": "x402-payment-signature-rejects-base64url",
+      "why": "The x402 codec rejects the URL-safe alphabet."
+    },
+    {
+      "expected": {
+        "throws": true
+      },
+      "input": {
+        "header": "PAYMENT-REQUIRED",
+        "value": "%%%not-base64%%%"
+      },
+      "name": "x402-payment-required-rejects-invalid-base64",
+      "why": "A value outside standard base64 is refused before JSON parsing."
+    },
+    {
+      "expected": {
+        "throws": true
+      },
+      "input": {
+        "header": "PAYMENT-RESPONSE",
+        "value": "%%%not-base64%%%"
+      },
+      "name": "x402-payment-response-rejects-invalid-base64",
+      "why": "A response header outside standard base64 is refused before JSON parsing."
+    },
+    {
+      "expected": {
+        "decoded": {
+          "amount": "10000",
+          "id": "r-1",
+          "note": "ü"
+        },
+        "header": "eyJpZCI6InItMSIsImFtb3VudCI6IjEwMDAwIiwibm90ZSI6IsO8In0"
+      },
+      "input": {
+        "header": "TOLLWAY-RECEIPT",
+        "value": {
+          "amount": "10000",
+          "id": "r-1",
+          "note": "ü"
+        }
+      },
+      "name": "tollway-receipt-base64url",
+      "why": "Tollway-owned headers are JSON in base64url."
+    },
+    {
+      "expected": {
+        "decoded": {
+          "amount": "10000",
+          "id": "r-1",
+          "note": "ü"
+        }
+      },
+      "input": {
+        "header": "TOLLWAY-RECEIPT",
+        "value": "eyJpZCI6InItMSIsImFtb3VudCI6IjEwMDAwIiwibm90ZSI6IsO8In0="
+      },
+      "name": "tollway-receipt-decoder-accepts-standard-base64",
+      "why": "Receipt readers accept both alphabets for compatibility."
+    },
+    {
+      "expected": {
+        "throws": true
+      },
+      "input": {
+        "header": "TOLLWAY-RECEIPT",
+        "value": "%%%not-base64%%%"
+      },
+      "name": "tollway-header-rejects-invalid-base64",
+      "why": "A Tollway header outside base64url is refused before JSON parsing."
+    },
+    {
+      "expected": {
+        "value": "first"
+      },
+      "input": {
+        "headers": {
+          "payment-required": ["first", "second"]
+        },
+        "name": "PAYMENT-REQUIRED"
+      },
+      "name": "header-lookup-is-case-insensitive",
+      "why": "Lookup ignores case and repeated headers use the first value."
+    },
+    {
+      "expected": {
+        "value": "Payment cmVjZWlwdA"
+      },
+      "input": {
+        "headers": {
+          "Authorization": "Bearer abc, Payment cmVjZWlwdA, Digest def"
+        }
+      },
+      "name": "mpp-authorization-skips-other-schemes",
+      "why": "Only the Payment scheme token carries an MPP credential."
+    },
+    {
+      "expected": {
+        "value": "payment cmVjZWlwdA"
+      },
+      "input": {
+        "headers": {
+          "authorization": "payment cmVjZWlwdA"
+        }
+      },
+      "name": "mpp-authorization-case-insensitive-scheme",
+      "why": "The Authorization name and Payment scheme are matched case-insensitively."
+    },
+    {
+      "expected": {
+        "value": null
+      },
+      "input": {
+        "headers": {
+          "Authorization": "Bearer abc"
+        }
+      },
+      "name": "mpp-authorization-absent",
+      "why": "A non-Payment scheme is not an MPP credential."
     }
   ]
 }

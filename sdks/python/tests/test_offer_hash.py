@@ -9,32 +9,35 @@ from tollway.errors import TollwayError
 
 from . import vectors
 
-OFFERS = vectors.load_vector("offers.json")
+OFFERS = vectors.load_vector("offers.json")["vectors"]
+BASE = OFFERS[0]
 
 
-@pytest.mark.parametrize(
-    "vector", OFFERS["vectors"], ids=[vector["name"] for vector in OFFERS["vectors"]]
-)
+@pytest.mark.parametrize("vector", OFFERS, ids=[vector["name"] for vector in OFFERS])
 def test_hash_offer_matches_shared_vectors(vector: dict[str, Any]) -> None:
-    assert hash_offer(vector["offer"]) == vector["hash"]
+    assert hash_offer(vector["input"]) == vector["expected"]["offerHash"]
+
+
+def test_model_order_changes_the_hash() -> None:
+    reordered = OFFERS[1]
+    assert hash_offer(reordered["input"]) == reordered["expected"]["offerHash"]
+    assert reordered["expected"]["differentFrom"] == BASE["expected"]["offerHash"]
+    assert hash_offer(reordered["input"]) != hash_offer(BASE["input"])
 
 
 def test_hash_offer_ignores_key_order_and_unknown_fields() -> None:
-    offer = OFFERS["vectors"][0]["offer"]
-    shuffled = dict(reversed(list(offer.items())))
+    shuffled = dict(reversed(list(BASE["input"].items())))
     shuffled["unknown"] = "ignored"
-    assert hash_offer(shuffled) == OFFERS["vectors"][0]["hash"]
+    assert hash_offer(shuffled) == BASE["expected"]["offerHash"]
 
 
 def test_hash_offer_includes_optional_fields() -> None:
-    minimal = OFFERS["vectors"][0]
-    optional = OFFERS["vectors"][2]
-    assert hash_offer(optional["offer"]) == optional["hash"]
-    assert hash_offer(optional["offer"]) != minimal["hash"]
+    without = {k: v for k, v in BASE["input"].items() if k != "facilitatorUrl"}
+    assert hash_offer(without) != BASE["expected"]["offerHash"]
 
 
 def test_hash_offer_rejects_a_missing_field() -> None:
-    offer = dict(OFFERS["vectors"][0]["offer"])
+    offer = dict(BASE["input"])
     del offer["amount"]
     with pytest.raises(TollwayError) as error:
         hash_offer(offer)

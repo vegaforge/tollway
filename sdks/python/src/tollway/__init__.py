@@ -9,6 +9,7 @@ from __future__ import annotations
 from .canonical import canonical_bytes, canonical_json
 from .errors import TollwayError, TollwayErrorCode
 from .headers import (
+    MPP_AUTHORIZATION_HEADER,
     PAYMENT_REQUIRED_HEADER,
     PAYMENT_RESPONSE_HEADER,
     PAYMENT_SIGNATURE_HEADER,
@@ -27,11 +28,13 @@ from .headers import (
     encode_x402_header,
     hash_offer,
     read_header,
+    read_mpp_credential,
 )
 
 __version__ = "0.1.0"
 
 __all__ = [
+    "MPP_AUTHORIZATION_HEADER",
     "PAYMENT_REQUIRED_HEADER",
     "PAYMENT_RESPONSE_HEADER",
     "PAYMENT_SIGNATURE_HEADER",
@@ -55,4 +58,5 @@ __all__ = [
     "encode_x402_header",
     "hash_offer",
     "read_header",
+    "read_mpp_credential",
 ]

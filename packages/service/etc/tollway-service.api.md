@@ -805,11 +805,13 @@ export const policyVersionResponseSchema: z.ZodObject<{
                 windowSeconds: z.ZodNumber;
                 cap: z.ZodString;
             }, z.core.$strict>>;
+            warningThresholdsBps: z.ZodOptional<z.ZodArray<z.ZodNumber>>;
             timezone: z.ZodOptional<z.ZodString>;
             weekStartsOn: z.ZodOptional<z.ZodEnum<_vegaforge_tollway_core.EnumShape<readonly ["monday", "sunday"]>>>;
             total: z.ZodOptional<z.ZodString>;
         }, z.core.$strict>>;
         perService: z.ZodOptional<z.ZodRecord<z.ZodString, z.ZodObject<{
+            warningThresholdsBps: z.ZodOptional<z.ZodArray<z.ZodNumber>>;
             cap: z.ZodOptional<z.ZodString>;
             dailyCap: z.ZodOptional<z.ZodString>;
             window: z.ZodOptional<z.ZodObject<{

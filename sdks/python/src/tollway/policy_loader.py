@@ -27,7 +27,7 @@ class PolicyLoadError(Exception):
 
 
 def migrate(document: Any) -> Any:
-    """Unversioned and version 0 become version 1. Anything else is left for validation."""
+    """Unversioned and version 0 become version 1; the rest is left to validation."""
     if not isinstance(document, dict):
         return document
     if "policyVersion" not in document:

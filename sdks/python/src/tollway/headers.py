@@ -11,6 +11,7 @@ import base64
 import binascii
 import hashlib
 import json
+import re
 from collections.abc import Mapping, Sequence
 from typing import Any
 
@@ -23,6 +24,7 @@ PAYMENT_RESPONSE_HEADER = "PAYMENT-RESPONSE"
 TOLLWAY_RECEIPT_HEADER = "TOLLWAY-RECEIPT"
 TOLLWAY_QUOTE_HEADER = "TOLLWAY-QUOTE"
 TOLLWAY_CHANNEL_HEADER = "TOLLWAY-CHANNEL"
+MPP_AUTHORIZATION_HEADER = "Authorization"
 
 _OFFER_FIELDS = ("resource", "amount", "asset", "payTo", "network", "models")
 _OPTIONAL_OFFER_FIELDS = ("mppSessionSupported", "facilitatorUrl", "quote")
@@ -94,6 +96,23 @@ def read_header(
             if isinstance(value, Sequence) and value:
                 return str(value[0])
             return None
+    return None
+
+
+_MPP_SCHEME = re.compile(r"^Payment\s+\S", re.IGNORECASE)
+
+
+def read_mpp_credential(
+    headers: Mapping[str, str | Sequence[str] | None],
+) -> str | None:
+    """Return the `Payment ...` scheme from Authorization, ignoring other schemes."""
+    authorization = read_header(headers, MPP_AUTHORIZATION_HEADER)
+    if not authorization:
+        return None
+    for scheme in authorization.split(","):
+        candidate = scheme.strip()
+        if _MPP_SCHEME.match(candidate):
+            return candidate
     return None
 
 
