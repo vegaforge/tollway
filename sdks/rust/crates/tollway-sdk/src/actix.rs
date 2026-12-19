@@ -426,12 +426,14 @@ mod tests {
 
     fn body(id: &str) -> Value {
         json!({
+            "version": 1,
             "id": id,
             "issuedAt": "2026-12-18T00:00:00.000Z",
             "payee": PAYEE,
             "asset": ASSET,
             "model": "x402",
             "resource": "/premium",
+            "settlement": {"kind": "transaction", "txHash": "tx-001"},
             "network": "testnet",
             "payer": "GPAYER",
             "amount": "100",
