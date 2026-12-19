@@ -10,6 +10,8 @@
 //!   `docs/mpp-channels.md`).
 //! - [`challenge`]: 402 challenge decoding, offer checks and model choice
 //!   (`packages/client/src/challenge.ts`, `offer-checks.ts`, `router.ts`, #438).
+//! - [`policy_load`]: policy file load, migration and strict validation
+//!   (`packages/core/src/policy-schema.ts`, `policy-loader.ts`, #435). Partial: see the module docs.
 //! - [`receipt_store`]: persistent SQLite receipt history
 //!   (`packages/client/src/sqlite-store.ts`).
 //! - [`cache`]: settlement cache and owned in-flight locks
@@ -46,6 +48,7 @@ pub mod keyset;
 pub mod mpp_channel;
 pub mod mpp_charge;
 pub mod policy;
+pub mod policy_load;
 pub mod receipt;
 pub mod receipt_store;
 pub mod reconcile;
