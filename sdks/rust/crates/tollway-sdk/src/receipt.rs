@@ -5,7 +5,7 @@
 
 use base64::{engine::general_purpose::URL_SAFE_NO_PAD as B64, Engine};
 use ed25519_dalek::{Signature, Signer as _, VerifyingKey};
-use p256::ecdsa::signature::{Signer as _, Verifier as _};
+use p256::ecdsa::signature::Verifier as _;
 use p256::ecdsa::{Signature as P256Signature, SigningKey as P256SigningKey};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Map, Value};
@@ -368,7 +368,8 @@ fn parse_timestamp(text: &str) -> std::result::Result<jiff::Timestamp, ()> {
 }
 
 fn is_high_s(signature: &P256Signature) -> bool {
-    signature.normalize_s().is_some()
+    use p256::elliptic_curve::scalar::IsHigh;
+    bool::from(signature.s().is_high())
 }
 
 /// Verifies a signature over already-canonical message bytes with the key set.
@@ -673,14 +674,14 @@ impl EcdsaP256Signer {
     /// Signs with IEEE P1363 `r || s` and normalises `s` into the low half.
     pub fn sign_bytes(&self, message: &[u8]) -> Result<[u8; 64]> {
         let signature: P256Signature = self.key.sign(message);
-        let signature = signature.normalize_s().unwrap_or(signature);
+        let signature = signature.normalize_s();
         let mut out = [0u8; 64];
         out.copy_from_slice(signature.to_bytes().as_slice());
         Ok(out)
     }
 
     pub fn public_jwk(&self) -> Value {
-        let point = self.verifying_key().to_encoded_point(false);
+        let point = self.verifying_key().to_sec1_point(false);
         let x = point.x().map(|value| B64.encode(value)).unwrap_or_default();
         let y = point.y().map(|value| B64.encode(value)).unwrap_or_default();
         json!({

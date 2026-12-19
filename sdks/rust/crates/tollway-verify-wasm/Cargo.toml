@@ -17,11 +17,11 @@ base64.workspace = true
 jiff.workspace = true
 serde.workspace = true
 serde_json.workspace = true
-tollway-sdk = { path = "../tollway-sdk", default-features = false }
+tollway-sdk = { version = "0.1.0", path = "../tollway-sdk", default-features = false }
 wasm-bindgen = "0.2"
 
 [dev-dependencies]
-tollway-sdk = { path = "../tollway-sdk", default-features = false }
+tollway-sdk = { version = "0.1.0", path = "../tollway-sdk", default-features = false }
 
 [package.metadata.wasm-pack.profile.release]
 wasm-opt = ["-Oz"]
