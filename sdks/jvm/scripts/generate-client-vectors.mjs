@@ -3,10 +3,10 @@
  * Generates the JVM client's cross-language vectors from the TypeScript client.
  *
  *   pnpm --filter @vegaforge/tollway-core --filter @vegaforge/tollway-client build
- *   node sdks/jvm/scripts/generate-client-vectors.mjs
+ *   node sdks/jvm/scripts/generate-client-vectors.mjs > sdks/jvm/tollway-client/src/test/resources/client-vectors.json
  *   pnpm exec biome format --write sdks/jvm/tollway-client/src/test/resources/client-vectors.json
  *
- * Writes sdks/jvm/tollway-client/src/test/resources/client-vectors.json. Every
+ * Prints the vectors to stdout and writes no file itself. Every
  * expected value comes from the TypeScript packages' public API, driven with a
  * stubbed fetch and a frozen clock, so the file records what TypeScript does:
  *
@@ -21,8 +21,6 @@
  */
 
 import { createHash } from "node:crypto";
-import { mkdirSync } from "node:fs";
-import { writeFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -655,18 +653,7 @@ const document = {
   },
 };
 
-const out = join(
-  repo,
-  "sdks",
-  "jvm",
-  "tollway-client",
-  "src",
-  "test",
-  "resources",
-  "client-vectors.json",
-);
-mkdirSync(dirname(out), { recursive: true });
-await writeFile(out, `${JSON.stringify(document, null, 2)}\n`);
-console.log(
-  `wrote ${challengeVectors.length} challenge, ${routerVectors.length} router and 1 x402 vector to ${out}`,
+process.stdout.write(`${JSON.stringify(document, null, 2)}\n`);
+console.error(
+  `printed ${challengeVectors.length} challenge, ${routerVectors.length} router and 1 x402 vector`,
 );

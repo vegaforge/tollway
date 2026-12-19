@@ -87,10 +87,15 @@ Opt-in tests:
   against Stellar testnet; with `TOLLWAY_TESTNET_URL` and
   `TOLLWAY_TESTNET_PAYER_SEED` it also pays that URL.
 
-`scripts/generate-client-vectors.mjs` regenerates
+`scripts/generate-client-vectors.mjs` prints
 `tollway-client/src/test/resources/client-vectors.json` from the TypeScript
-client (`pnpm --filter @vegaforge/tollway-core --filter @vegaforge/tollway-client build` first,
-then `pnpm exec biome format --write` on the file so the format gate passes).
+client. From the repository root:
+
+```bash
+pnpm --filter @vegaforge/tollway-core --filter @vegaforge/tollway-client build
+node sdks/jvm/scripts/generate-client-vectors.mjs > sdks/jvm/tollway-client/src/test/resources/client-vectors.json
+pnpm exec biome format --write sdks/jvm/tollway-client/src/test/resources/client-vectors.json
+```
 
 Licensed under the Apache License 2.0; see [LICENSE](LICENSE) and the full text
 at the repository root.
