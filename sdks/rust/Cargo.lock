@@ -1874,6 +1874,8 @@ dependencies = [
 name = "tollway-core"
 version = "0.1.0"
 dependencies = [
+ "base64 0.22.1",
+ "serde",
  "serde_json",
  "thiserror 1.0.69",
  "tollway-test-support",
