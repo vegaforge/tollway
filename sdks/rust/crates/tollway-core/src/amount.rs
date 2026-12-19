@@ -17,9 +17,17 @@ pub fn parse_amount(value: &str) -> Result<u128, TollwayError> {
             format!("{value:?} is not a non-negative integer string"),
         ));
     }
-    value
+    let parsed = value
         .parse::<u128>()
-        .map_err(|_| TollwayError::new(INVALID_AMOUNT, format!("{value:?} overflows u128")))
+        .map_err(|_| TollwayError::new(INVALID_AMOUNT, format!("{value:?} overflows u128")))?;
+    let canonical = parsed.to_string();
+    if canonical != value {
+        return Err(TollwayError::new(
+            INVALID_AMOUNT,
+            format!("{value:?} is not a canonical integer string"),
+        ));
+    }
+    Ok(parsed)
 }
 
 /// Formats an amount so that `parse_amount(&format_amount(n)) == Ok(n)`.
