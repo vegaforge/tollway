@@ -310,7 +310,12 @@ fn check_unknown_keys(root: &Value, issues: &mut Vec<PolicyIssue>) {
     if let Some(budgets) = root.get("budgets") {
         push_unknown_keys(budgets, &p(&["budgets"]), BUDGET_KEYS, issues);
         if let Some(rolling) = budgets.get("rolling") {
-            push_unknown_keys(rolling, &p(&["budgets", "rolling"]), WINDOW_CAP_KEYS, issues);
+            push_unknown_keys(
+                rolling,
+                &p(&["budgets", "rolling"]),
+                WINDOW_CAP_KEYS,
+                issues,
+            );
         }
     }
     if let Some(entries) = root.get("perService").and_then(Value::as_object) {
@@ -318,7 +323,12 @@ fn check_unknown_keys(root: &Value, issues: &mut Vec<PolicyIssue>) {
             let base = vec!["perService".to_string(), name.clone()];
             push_unknown_keys(entry, &base, PER_SERVICE_KEYS, issues);
             if let Some(window) = entry.get("window") {
-                push_unknown_keys(window, &[base.clone(), vec!["window".into()]].concat(), WINDOW_CAP_KEYS, issues);
+                push_unknown_keys(
+                    window,
+                    &[base.clone(), vec!["window".into()]].concat(),
+                    WINDOW_CAP_KEYS,
+                    issues,
+                );
             }
         }
     }
@@ -327,7 +337,12 @@ fn check_unknown_keys(root: &Value, issues: &mut Vec<PolicyIssue>) {
             let base = vec!["perResource".to_string(), name.clone()];
             push_unknown_keys(entry, &base, PER_RESOURCE_KEYS, issues);
             if let Some(window) = entry.get("window") {
-                push_unknown_keys(window, &[base.clone(), vec!["window".into()]].concat(), WINDOW_CAP_KEYS, issues);
+                push_unknown_keys(
+                    window,
+                    &[base.clone(), vec!["window".into()]].concat(),
+                    WINDOW_CAP_KEYS,
+                    issues,
+                );
             }
         }
     }
@@ -341,7 +356,11 @@ fn check_unknown_keys(root: &Value, issues: &mut Vec<PolicyIssue>) {
         push_unknown_keys(rate, &p(&["rateLimit"]), RATE_LIMIT_KEYS, issues);
         if let Some(windows) = rate.get("windows").and_then(Value::as_array) {
             for (index, window) in windows.iter().enumerate() {
-                let at = vec!["rateLimit".to_string(), "windows".to_string(), index.to_string()];
+                let at = vec![
+                    "rateLimit".to_string(),
+                    "windows".to_string(),
+                    index.to_string(),
+                ];
                 push_unknown_keys(window, &at, RATE_WINDOW_KEYS, issues);
             }
         }
@@ -349,10 +368,19 @@ fn check_unknown_keys(root: &Value, issues: &mut Vec<PolicyIssue>) {
     if let Some(anomaly) = root.get("anomaly") {
         push_unknown_keys(anomaly, &p(&["anomaly"]), ANOMALY_KEYS, issues);
         if let Some(adaptive) = anomaly.get("adaptive") {
-            push_unknown_keys(adaptive, &p(&["anomaly", "adaptive"]), ADAPTIVE_KEYS, issues);
+            push_unknown_keys(
+                adaptive,
+                &p(&["anomaly", "adaptive"]),
+                ADAPTIVE_KEYS,
+                issues,
+            );
             for field in ["smoothing", "sensitivity"] {
                 if let Some(rational) = adaptive.get(field) {
-                    let at = vec!["anomaly".to_string(), "adaptive".to_string(), field.to_string()];
+                    let at = vec![
+                        "anomaly".to_string(),
+                        "adaptive".to_string(),
+                        field.to_string(),
+                    ];
                     push_unknown_keys(rational, &at, RATIONAL_KEYS, issues);
                 }
             }
@@ -398,7 +426,10 @@ fn check_thresholds(values: &[i64], path: &[&str], issues: &mut Vec<PolicyIssue>
         issues.push(issue(path, "must not be empty"));
     }
     if values.iter().any(|v| !(1..=10_000).contains(v)) {
-        issues.push(issue(path, "each threshold must be a whole basis point count from 1 to 10000"));
+        issues.push(issue(
+            path,
+            "each threshold must be a whole basis point count from 1 to 10000",
+        ));
     }
     let mut seen = values.to_vec();
     seen.sort_unstable();
@@ -480,7 +511,10 @@ fn check_policy(policy: &Policy, issues: &mut Vec<PolicyIssue>) {
             }
             if let Some(mode) = &entry.match_mode {
                 if mode != "exact" && mode != "prefix" {
-                    issues.push(issue(&[base[0], base[1], "match"], "expected \"exact\" or \"prefix\""));
+                    issues.push(issue(
+                        &[base[0], base[1], "match"],
+                        "expected \"exact\" or \"prefix\"",
+                    ));
                 }
             }
         }
@@ -495,7 +529,11 @@ fn check_policy(policy: &Policy, issues: &mut Vec<PolicyIssue>) {
                 continue;
             }
             if let Some(deposit) = &rule.min_channel_deposit {
-                check_amount(deposit, &["perModel", name.as_str(), "minChannelDeposit"], issues);
+                check_amount(
+                    deposit,
+                    &["perModel", name.as_str(), "minChannelDeposit"],
+                    issues,
+                );
             }
         }
     }
@@ -508,18 +546,29 @@ fn check_policy(policy: &Policy, issues: &mut Vec<PolicyIssue>) {
         }
         if let Some(value) = rate.requests_per_minute {
             if value < 0 {
-                issues.push(issue(&["rateLimit", "requestsPerMinute"], "must not be negative"));
+                issues.push(issue(
+                    &["rateLimit", "requestsPerMinute"],
+                    "must not be negative",
+                ));
             }
         }
         if let Some(windows) = &rate.windows {
             if windows.is_empty() {
-                issues.push(issue(&["rateLimit", "windows"], "must contain at least one window"));
+                issues.push(issue(
+                    &["rateLimit", "windows"],
+                    "must contain at least one window",
+                ));
             }
             for (index, window) in windows.iter().enumerate() {
                 let index = index.to_string();
                 if window.window_seconds < 1 {
                     issues.push(PolicyIssue {
-                        path: vec!["rateLimit".into(), "windows".into(), index.clone(), "windowSeconds".into()],
+                        path: vec![
+                            "rateLimit".into(),
+                            "windows".into(),
+                            index.clone(),
+                            "windowSeconds".into(),
+                        ],
                         message: "must be at least 1".into(),
                     });
                 }
@@ -533,17 +582,26 @@ fn check_policy(policy: &Policy, issues: &mut Vec<PolicyIssue>) {
         }
         if let Some(count) = &rate.count {
             if count != "settlements" && count != "attempts" {
-                issues.push(issue(&["rateLimit", "count"], "expected \"settlements\" or \"attempts\""));
+                issues.push(issue(
+                    &["rateLimit", "count"],
+                    "expected \"settlements\" or \"attempts\"",
+                ));
             }
         }
         if let Some(scope) = &rate.scope {
             if scope != "global" && scope != "per-counterparty" {
-                issues.push(issue(&["rateLimit", "scope"], "expected \"global\" or \"per-counterparty\""));
+                issues.push(issue(
+                    &["rateLimit", "scope"],
+                    "expected \"global\" or \"per-counterparty\"",
+                ));
             }
         }
         if let Some(limit) = rate.per_counterparty_key_limit {
             if limit < 1 {
-                issues.push(issue(&["rateLimit", "perCounterpartyKeyLimit"], "must be at least 1"));
+                issues.push(issue(
+                    &["rateLimit", "perCounterpartyKeyLimit"],
+                    "must be at least 1",
+                ));
             }
         }
     }
@@ -555,18 +613,28 @@ fn check_policy(policy: &Policy, issues: &mut Vec<PolicyIssue>) {
             if adaptive.kind != "ewma" {
                 issues.push(issue(&["anomaly", "adaptive", "kind"], "expected \"ewma\""));
             }
-            for (field, rational) in [("smoothing", &adaptive.smoothing), ("sensitivity", &adaptive.sensitivity)] {
+            for (field, rational) in [
+                ("smoothing", &adaptive.smoothing),
+                ("sensitivity", &adaptive.sensitivity),
+            ] {
                 let base = ["anomaly", "adaptive", field];
                 let numerator_path: Vec<&str> = base.iter().copied().chain(["numerator"]).collect();
-                let denominator_path: Vec<&str> = base.iter().copied().chain(["denominator"]).collect();
+                let denominator_path: Vec<&str> =
+                    base.iter().copied().chain(["denominator"]).collect();
                 if !is_positive_integer_string(&rational.numerator) {
                     issues.push(issue(&numerator_path, "expected a positive integer string"));
                 }
                 if !is_positive_integer_string(&rational.denominator) {
-                    issues.push(issue(&denominator_path, "expected a positive integer string"));
+                    issues.push(issue(
+                        &denominator_path,
+                        "expected a positive integer string",
+                    ));
                 }
                 if field == "smoothing" {
-                    if let (Ok(n), Ok(d)) = (rational.numerator.parse::<u128>(), rational.denominator.parse::<u128>()) {
+                    if let (Ok(n), Ok(d)) = (
+                        rational.numerator.parse::<u128>(),
+                        rational.denominator.parse::<u128>(),
+                    ) {
                         if n > d {
                             issues.push(issue(&base, "smoothing must be no greater than one"));
                         }
@@ -574,15 +642,25 @@ fn check_policy(policy: &Policy, issues: &mut Vec<PolicyIssue>) {
                 }
             }
             if adaptive.warmup_periods < 1 {
-                issues.push(issue(&["anomaly", "adaptive", "warmupPeriods"], "must be at least 1"));
+                issues.push(issue(
+                    &["anomaly", "adaptive", "warmupPeriods"],
+                    "must be at least 1",
+                ));
             }
             if let Some(scope) = &adaptive.scope {
                 if scope != "asset" && scope != "asset-payee" {
-                    issues.push(issue(&["anomaly", "adaptive", "scope"], "expected \"asset\" or \"asset-payee\""));
+                    issues.push(issue(
+                        &["anomaly", "adaptive", "scope"],
+                        "expected \"asset\" or \"asset-payee\"",
+                    ));
                 }
             }
             if let Some(growth) = &adaptive.max_baseline_growth_per_minute {
-                check_amount(growth, &["anomaly", "adaptive", "maxBaselineGrowthPerMinute"], issues);
+                check_amount(
+                    growth,
+                    &["anomaly", "adaptive", "maxBaselineGrowthPerMinute"],
+                    issues,
+                );
             }
         }
     }
@@ -646,7 +724,8 @@ mod tests {
 
     #[test]
     fn version_one_loads() {
-        let policy = parse_policy(&json!({"policyVersion": 1, "budgets": {"daily": "100"}})).unwrap();
+        let policy =
+            parse_policy(&json!({"policyVersion": 1, "budgets": {"daily": "100"}})).unwrap();
         assert_eq!(policy.budgets.unwrap().daily.as_deref(), Some("100"));
     }
 
@@ -671,14 +750,17 @@ mod tests {
 
     #[test]
     fn unknown_budget_key_is_refused_at_its_path() {
-        let issues = parse_policy(&json!({"policyVersion": 1, "budgets": {"dialy": "100"}})).unwrap_err();
+        let issues =
+            parse_policy(&json!({"policyVersion": 1, "budgets": {"dialy": "100"}})).unwrap_err();
         assert_eq!(path_of(&issues), vec!["budgets.dialy"]);
         assert_eq!(issues[0].message, "unrecognized key");
     }
 
     #[test]
     fn unknown_key_inside_a_per_model_entry_is_refused() {
-        let issues = parse_policy(&json!({"policyVersion": 1, "perModel": {"x402": {"cap": "100"}}})).unwrap_err();
+        let issues =
+            parse_policy(&json!({"policyVersion": 1, "perModel": {"x402": {"cap": "100"}}}))
+                .unwrap_err();
         assert_eq!(path_of(&issues), vec!["perModel.x402.cap"]);
     }
 

@@ -178,7 +178,11 @@ fn validate_x402(decoded: &Value) -> std::result::Result<(), String> {
         for field in ["scheme", "network", "asset", "payTo"] {
             match requirement.get(field).and_then(Value::as_str) {
                 Some(text) if !text.is_empty() => {}
-                _ => return Err(format!("accepts[{index}].{field} must be a non-empty string")),
+                _ => {
+                    return Err(format!(
+                        "accepts[{index}].{field} must be a non-empty string"
+                    ))
+                }
             }
         }
         match requirement.get("amount").and_then(Value::as_str) {
@@ -214,13 +218,18 @@ fn x402_terms(
     resource: &str,
     network: StellarNetwork,
 ) -> ChallengeResult<Option<Terms>> {
-    let Some(value) = header_values(headers, PAYMENT_REQUIRED_HEADER).first().copied() else {
+    let Some(value) = header_values(headers, PAYMENT_REQUIRED_HEADER)
+        .first()
+        .copied()
+    else {
         return Ok(None);
     };
     let decoded = decode_payment_required(value).map_err(|reason| {
         ChallengeError::new(
             "payment-failed",
-            format!("the {PAYMENT_REQUIRED_HEADER} header from {resource} is not valid x402: {reason}"),
+            format!(
+                "the {PAYMENT_REQUIRED_HEADER} header from {resource} is not valid x402: {reason}"
+            ),
         )
     })?;
     validate_x402(&decoded).map_err(|reason| {
@@ -296,7 +305,9 @@ fn parse_params(
         if end == j || bytes.get(skip_spaces(bytes, end)) != Some(&b'=') {
             return Some(j);
         }
-        let name = std::str::from_utf8(&bytes[j..end]).ok()?.to_ascii_lowercase();
+        let name = std::str::from_utf8(&bytes[j..end])
+            .ok()?
+            .to_ascii_lowercase();
         let mut p = skip_spaces(bytes, skip_spaces(bytes, end) + 1);
         let value = if bytes.get(p).copied() == Some(b'"') {
             p += 1;
@@ -378,7 +389,9 @@ struct ChargeRequest {
 
 /// A Stellar `charge` request, when it names this network.
 fn charge_request(request: &Value, network: StellarNetwork) -> Option<ChargeRequest> {
-    let amount = request["amount"].as_str().filter(|a| is_integer_string(a))?;
+    let amount = request["amount"]
+        .as_str()
+        .filter(|a| is_integer_string(a))?;
     let currency = request["currency"].as_str().filter(|c| !c.is_empty())?;
     let recipient = request["recipient"].as_str().filter(|r| !r.is_empty())?;
     // The charge settler needs the network named, so a challenge without it is not payable here.
@@ -394,7 +407,9 @@ fn charge_request(request: &Value, network: StellarNetwork) -> Option<ChargeRequ
 
 /// The amount of a Stellar `channel` request, when it names a network for this client.
 fn channel_amount(request: &Value, network: StellarNetwork) -> Option<String> {
-    let amount = request["amount"].as_str().filter(|a| is_integer_string(a))?;
+    let amount = request["amount"]
+        .as_str()
+        .filter(|a| is_integer_string(a))?;
     request["channel"].as_str().filter(|c| !c.is_empty())?;
     let named = request["methodDetails"]["network"].as_str()?;
     network
@@ -534,7 +549,11 @@ pub fn mpp_authorization(headers: &[(&str, &str)]) -> Option<String> {
         .into_iter()
         .flat_map(|value| value.split(','))
         .map(str::trim)
-        .find(|segment| segment.get(..8).is_some_and(|scheme| scheme.eq_ignore_ascii_case("payment ")))
+        .find(|segment| {
+            segment
+                .get(..8)
+                .is_some_and(|scheme| scheme.eq_ignore_ascii_case("payment "))
+        })
         .map(str::to_string)
 }
 
@@ -604,13 +623,22 @@ fn check_structural(
     allow_zero: bool,
 ) -> ChallengeResult<()> {
     if offer.pay_to.trim().is_empty() {
-        return Err(ChallengeError::rejected("structural", "offer.payTo is empty"));
+        return Err(ChallengeError::rejected(
+            "structural",
+            "offer.payTo is empty",
+        ));
     }
     if offer.asset.trim().is_empty() {
-        return Err(ChallengeError::rejected("structural", "offer.asset is empty"));
+        return Err(ChallengeError::rejected(
+            "structural",
+            "offer.asset is empty",
+        ));
     }
     if offer.models.is_empty() {
-        return Err(ChallengeError::rejected("structural", "offer.models is empty"));
+        return Err(ChallengeError::rejected(
+            "structural",
+            "offer.models is empty",
+        ));
     }
     if !is_integer_string(&offer.amount) {
         return Err(ChallengeError::rejected(
@@ -674,7 +702,10 @@ pub fn run_offer_checks(
         if !allowed.contains(&offer.asset) {
             return Err(ChallengeError::rejected(
                 "allowedAssets",
-                format!("asset \"{}\" is not in the allowed-assets list", offer.asset),
+                format!(
+                    "asset \"{}\" is not in the allowed-assets list",
+                    offer.asset
+                ),
             ));
         }
     }
@@ -709,7 +740,10 @@ pub fn run_offer_checks(
         if !allowed.contains(&offer.pay_to) {
             return Err(ChallengeError::rejected(
                 "allowedPayees",
-                format!("payee \"{}\" is not in the allowed-payees list", offer.pay_to),
+                format!(
+                    "payee \"{}\" is not in the allowed-payees list",
+                    offer.pay_to
+                ),
             ));
         }
     }
@@ -854,8 +888,13 @@ mod tests {
     #[test]
     fn x402_only_offer() {
         let header = x402_header("10000000", "stellar:testnet");
-        let got = offer_from_response(402, &[("PAYMENT-REQUIRED", header.as_str())], RESOURCE, StellarNetwork::Testnet)
-            .unwrap();
+        let got = offer_from_response(
+            402,
+            &[("PAYMENT-REQUIRED", header.as_str())],
+            RESOURCE,
+            StellarNetwork::Testnet,
+        )
+        .unwrap();
         assert_eq!(got.models, vec![SettlementModel::X402]);
         assert_eq!(got.amount, "10000000");
     }
@@ -874,8 +913,13 @@ mod tests {
     fn non_v2_x402_is_payment_failed_naming_the_header() {
         let value = json!({"x402Version": 1, "accepts": []});
         let header = STANDARD.encode(serde_json::to_vec(&value).unwrap());
-        let err = offer_from_response(402, &[("PAYMENT-REQUIRED", header.as_str())], RESOURCE, StellarNetwork::Testnet)
-            .unwrap_err();
+        let err = offer_from_response(
+            402,
+            &[("PAYMENT-REQUIRED", header.as_str())],
+            RESOURCE,
+            StellarNetwork::Testnet,
+        )
+        .unwrap_err();
         assert_eq!(err.code, "payment-failed");
         assert!(err.message.contains("PAYMENT-REQUIRED"));
     }
@@ -894,14 +938,22 @@ mod tests {
     #[test]
     fn mpp_charge_alone_and_disagreement_with_x402() {
         let mpp = mpp_header("charge", &charge("10000000"));
-        let got = offer_from_response(402, &[("WWW-Authenticate", mpp.as_str())], RESOURCE, StellarNetwork::Testnet)
-            .unwrap();
+        let got = offer_from_response(
+            402,
+            &[("WWW-Authenticate", mpp.as_str())],
+            RESOURCE,
+            StellarNetwork::Testnet,
+        )
+        .unwrap();
         assert_eq!(got.models, vec![SettlementModel::MppCharge]);
 
         let x402 = x402_header("20000000", "stellar:testnet");
         let err = offer_from_response(
             402,
-            &[("PAYMENT-REQUIRED", x402.as_str()), ("WWW-Authenticate", mpp.as_str())],
+            &[
+                ("PAYMENT-REQUIRED", x402.as_str()),
+                ("WWW-Authenticate", mpp.as_str()),
+            ],
             RESOURCE,
             StellarNetwork::Testnet,
         )
@@ -915,19 +967,30 @@ mod tests {
             "channel",
             &json!({"amount": "10000000", "channel": "CCHANNEL", "methodDetails": {"network": "testnet"}}),
         );
-        let err = offer_from_response(402, &[("WWW-Authenticate", channel.as_str())], RESOURCE, StellarNetwork::Testnet)
-            .unwrap_err();
+        let err = offer_from_response(
+            402,
+            &[("WWW-Authenticate", channel.as_str())],
+            RESOURCE,
+            StellarNetwork::Testnet,
+        )
+        .unwrap_err();
         assert_eq!(err.code, "payment-failed");
 
         let x402 = x402_header("10000000", "stellar:testnet");
         let got = offer_from_response(
             402,
-            &[("PAYMENT-REQUIRED", x402.as_str()), ("WWW-Authenticate", channel.as_str())],
+            &[
+                ("PAYMENT-REQUIRED", x402.as_str()),
+                ("WWW-Authenticate", channel.as_str()),
+            ],
             RESOURCE,
             StellarNetwork::Testnet,
         )
         .unwrap();
-        assert_eq!(got.models, vec![SettlementModel::X402, SettlementModel::MppChannel]);
+        assert_eq!(
+            got.models,
+            vec![SettlementModel::X402, SettlementModel::MppChannel]
+        );
     }
 
     #[test]
@@ -937,16 +1000,26 @@ mod tests {
         let header = format!(
             "Bearer realm=\"api\", Payment id=\"a\", method=\"stellar\", intent=\"charge\", request=\"{encoded}\""
         );
-        let got = offer_from_response(402, &[("WWW-Authenticate", header.as_str())], RESOURCE, StellarNetwork::Testnet)
-            .unwrap();
+        let got = offer_from_response(
+            402,
+            &[("WWW-Authenticate", header.as_str())],
+            RESOURCE,
+            StellarNetwork::Testnet,
+        )
+        .unwrap();
         assert_eq!(got.models, vec![SettlementModel::MppCharge]);
     }
 
     #[test]
     fn no_challenge_for_the_network_is_refused() {
         let header = x402_header("10000000", "stellar:pubnet");
-        let err = offer_from_response(402, &[("PAYMENT-REQUIRED", header.as_str())], RESOURCE, StellarNetwork::Testnet)
-            .unwrap_err();
+        let err = offer_from_response(
+            402,
+            &[("PAYMENT-REQUIRED", header.as_str())],
+            RESOURCE,
+            StellarNetwork::Testnet,
+        )
+        .unwrap_err();
         assert_eq!(err.code, "payment-failed");
     }
 
@@ -979,15 +1052,28 @@ mod tests {
         let mut o = offer(vec![SettlementModel::X402]);
         o.amount = "0".into();
         assert!(run_offer_checks(&o, RESOURCE, StellarNetwork::Testnet, None).is_err());
-        let checks = OfferChecks { allow_zero_amount: true, ..Default::default() };
+        let checks = OfferChecks {
+            allow_zero_amount: true,
+            ..Default::default()
+        };
         assert!(run_offer_checks(&o, RESOURCE, StellarNetwork::Testnet, Some(&checks)).is_ok());
     }
 
     #[test]
     fn model_choice_follows_router_order_and_quarantine() {
-        let all = [SettlementModel::X402, SettlementModel::MppCharge, SettlementModel::MppChannel];
-        let o = offer(vec![SettlementModel::MppChannel, SettlementModel::MppCharge]);
-        assert_eq!(select_model(&o, &all, false).unwrap(), SettlementModel::MppCharge);
+        let all = [
+            SettlementModel::X402,
+            SettlementModel::MppCharge,
+            SettlementModel::MppChannel,
+        ];
+        let o = offer(vec![
+            SettlementModel::MppChannel,
+            SettlementModel::MppCharge,
+        ]);
+        assert_eq!(
+            select_model(&o, &all, false).unwrap(),
+            SettlementModel::MppCharge
+        );
         let channel_only = offer(vec![SettlementModel::MppChannel]);
         let err = select_model(&channel_only, &all, true).unwrap_err();
         assert_eq!(err.code, "no-viable-model");
@@ -995,7 +1081,11 @@ mod tests {
 
     #[test]
     fn select_option_takes_the_first_viable_option_in_service_order() {
-        let all = [SettlementModel::X402, SettlementModel::MppCharge, SettlementModel::MppChannel];
+        let all = [
+            SettlementModel::X402,
+            SettlementModel::MppCharge,
+            SettlementModel::MppChannel,
+        ];
         let mut first = offer(vec![SettlementModel::X402]);
         first.pay_to = "GOTHERPAYEE".into();
         let second = offer(vec![SettlementModel::X402]);
@@ -1004,9 +1094,15 @@ mod tests {
             ..Default::default()
         };
         let options = [first, second];
-        let (picked, model) =
-            select_option(&options, RESOURCE, StellarNetwork::Testnet, Some(&checks), &all, false)
-                .unwrap();
+        let (picked, model) = select_option(
+            &options,
+            RESOURCE,
+            StellarNetwork::Testnet,
+            Some(&checks),
+            &all,
+            false,
+        )
+        .unwrap();
         assert_eq!(picked.pay_to, PAYEE);
         assert_eq!(model, SettlementModel::X402);
     }
@@ -1023,7 +1119,10 @@ mod tests {
 
     #[test]
     fn mpp_authorization_skips_other_schemes() {
-        let got = mpp_authorization(&[("Authorization", "Bearer abc, Payment cmVjZWlwdA, Digest def")]);
+        let got = mpp_authorization(&[(
+            "Authorization",
+            "Bearer abc, Payment cmVjZWlwdA, Digest def",
+        )]);
         assert_eq!(got.as_deref(), Some("Payment cmVjZWlwdA"));
         let none = mpp_authorization(&[("Authorization", "Bearer abc")]);
         assert_eq!(none, None);
@@ -1031,8 +1130,14 @@ mod tests {
 
     #[test]
     fn header_lookup_is_case_insensitive_and_first_value_wins() {
-        let headers = [("payment-required", "first"), ("Payment-Required", "second")];
-        assert_eq!(header_values(&headers, "PAYMENT-REQUIRED").first().copied(), Some("first"));
+        let headers = [
+            ("payment-required", "first"),
+            ("Payment-Required", "second"),
+        ];
+        assert_eq!(
+            header_values(&headers, "PAYMENT-REQUIRED").first().copied(),
+            Some("first")
+        );
     }
 
     /// Runs the `headers.json` vectors this module covers. Other vectors need codecs not ported yet.
