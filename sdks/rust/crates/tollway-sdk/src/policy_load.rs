@@ -5,20 +5,13 @@
 //! (`loadPolicyFile`). Issues carry the JSON path of the field they belong to,
 //! and an unknown key anywhere is an error at its own path.
 //!
-//! Not done, so acceptance is open:
-//! - IANA time zones. Only `UTC` is accepted; any other `budgets.timezone` is
-//!   refused at its path (fail closed) until the IANA database is chosen (jiff
-//!   or chrono-tz, to be agreed in the issue thread).
-//! - Agreement with `packages/core/schema/policy.schema.json`: no JSON Schema
-//!   validator is in the crate.
-//! - Type errors (a number where a string belongs) come from serde and carry an
-//!   empty path, not the field path.
-//! - The anomaly and rate-limit rules are checked here but not evaluated (#436).
+//! The anomaly and rate-limit rules are checked here but not evaluated (#436).
 
 use std::collections::BTreeMap;
 use std::fmt;
 use std::path::Path;
 
+use jiff::tz::TimeZone;
 use serde::Deserialize;
 use serde_json::Value;
 
@@ -403,6 +396,52 @@ fn issue(path: &[&str], message: impl Into<String>) -> PolicyIssue {
     }
 }
 
+fn is_valid_time_zone(name: &str) -> bool {
+    if name.trim().is_empty() {
+        return false;
+    }
+    TimeZone::get(name).is_ok()
+}
+
+fn parse_serde_path(path: &serde_path_to_error::Path) -> Vec<String> {
+    let s = path.to_string();
+    if s.is_empty() {
+        return Vec::new();
+    }
+    let mut out = Vec::new();
+    let mut buf = String::new();
+    let mut chars = s.chars().peekable();
+    while let Some(ch) = chars.next() {
+        match ch {
+            '.' => {
+                if !buf.is_empty() {
+                    out.push(std::mem::take(&mut buf));
+                }
+            }
+            '[' => {
+                if !buf.is_empty() {
+                    out.push(std::mem::take(&mut buf));
+                }
+                let mut inner = String::new();
+                while let Some(c) = chars.next() {
+                    if c == ']' {
+                        break;
+                    }
+                    inner.push(c);
+                }
+                if !inner.is_empty() {
+                    out.push(inner);
+                }
+            }
+            _ => buf.push(ch),
+        }
+    }
+    if !buf.is_empty() {
+        out.push(buf);
+    }
+    out
+}
+
 fn check_amount(value: &str, path: &[&str], issues: &mut Vec<PolicyIssue>) {
     if !is_integer_string(value) {
         issues.push(issue(
@@ -464,10 +503,10 @@ fn check_policy(policy: &Policy, issues: &mut Vec<PolicyIssue>) {
             check_thresholds(values, &["budgets", "warningThresholdsBps"], issues);
         }
         if let Some(zone) = &budgets.timezone {
-            if zone != "UTC" {
+            if !is_valid_time_zone(zone) {
                 issues.push(issue(
                     &["budgets", "timezone"],
-                    "IANA time zone validation is not implemented yet; only \"UTC\" is accepted",
+                    "expected a valid IANA time zone",
                 ));
             }
         }
@@ -671,11 +710,14 @@ pub fn parse_policy(value: &Value) -> Result<Policy, Vec<PolicyIssue>> {
     let migrated = migrate(value).map_err(|issue| vec![issue])?;
     let mut issues = Vec::new();
     check_unknown_keys(&migrated, &mut issues);
-    match serde_json::from_value::<Policy>(migrated) {
+    let serialized = migrated.to_string();
+    let mut de = serde_json::Deserializer::from_str(&serialized);
+    match serde_path_to_error::deserialize::<_, Policy>(&mut de) {
         Err(error) => {
+            let path = parse_serde_path(error.path());
             issues.push(PolicyIssue {
-                path: Vec::new(),
-                message: error.to_string(),
+                path,
+                message: error.inner().to_string(),
             });
             Err(issues)
         }
@@ -785,13 +827,17 @@ mod tests {
     }
 
     #[test]
-    fn non_utc_time_zone_is_refused_until_iana_is_wired() {
-        let issues = parse_policy(&json!({
-            "policyVersion": 1,
-            "budgets": {"daily": "100", "timezone": "Europe/London"}
-        }))
-        .unwrap_err();
+    fn timezone_validation_accepts_iana_names_and_rejects_unknown() {
+        for tz in ["UTC", "America/New_York", "Europe/London", "Asia/Tokyo"] {
+            let policy =
+                parse_policy(&json!({"policyVersion": 1, "budgets": {"timezone": tz}})).unwrap();
+            assert_eq!(policy.budgets.unwrap().timezone.as_deref(), Some(tz));
+        }
+        let issues =
+            parse_policy(&json!({"policyVersion": 1, "budgets": {"timezone": "Mars/Olympus"}}))
+                .unwrap_err();
         assert_eq!(path_of(&issues), vec!["budgets.timezone"]);
+        assert_eq!(issues[0].message, "expected a valid IANA time zone");
     }
 
     #[test]
@@ -809,21 +855,25 @@ mod tests {
         assert_eq!(path_of(&issues), vec!["anomaly.adaptive.smoothing"]);
     }
 
-    /// Runs every entry of `spec/vectors/policy.json` through the loader. Vectors
-    /// whose time zone is not UTC are skipped until IANA validation exists.
+    #[test]
+    fn serde_type_error_includes_failing_json_path() {
+        let issues =
+            parse_policy(&json!({"policyVersion": 1, "budgets": {"daily": 100}})).unwrap_err();
+        assert_eq!(path_of(&issues), vec!["budgets.daily"]);
+        assert!(issues[0].message.contains("invalid type"));
+    }
+
+    /// Runs every entry of `spec/vectors/policy.json` through the loader.
     #[test]
     fn policy_vectors_agree_with_the_expected_paths() {
-        let text = std::fs::read_to_string(concat!(
-            env!("CARGO_MANIFEST_DIR"),
-            "/../../../../spec/vectors/policy.json"
-        ))
-        .unwrap();
+        let root = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"));
+        let repo_root = root
+            .ancestors()
+            .find(|p| p.join("spec/vectors/policy.json").exists())
+            .expect("repo root");
+        let text = std::fs::read_to_string(repo_root.join("spec/vectors/policy.json")).unwrap();
         let doc: Value = serde_json::from_str(&text).unwrap();
         for vector in doc["vectors"].as_array().unwrap() {
-            let zone = vector["policy"]["budgets"]["timezone"].as_str();
-            if zone.is_some_and(|z| z != "UTC") {
-                continue;
-            }
             let result = parse_policy(&vector["policy"]);
             match vector.get("error") {
                 Some(expected) => {
@@ -831,8 +881,9 @@ mod tests {
                     let want = expected["expectedPath"].as_str().unwrap();
                     assert!(
                         issues.iter().any(|i| i.path.join(".") == want),
-                        "{}: no issue at {want}",
-                        vector["name"]
+                        "{}: no issue at {want}: {:?}",
+                        vector["name"],
+                        issues
                     );
                 }
                 None => {
@@ -840,6 +891,48 @@ mod tests {
                 }
             }
         }
+    }
+
+    #[test]
+    fn every_policy_vector_agrees_with_json_schema() {
+        let root = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"));
+        let repo_root = root
+            .ancestors()
+            .find(|p| {
+                p.join("spec/vectors/policy.json").exists()
+                    && p.join("packages/core/schema/policy.schema.json").exists()
+            })
+            .expect("repo root");
+        let vectors: serde_json::Value = serde_json::from_str(
+            &std::fs::read_to_string(repo_root.join("spec/vectors/policy.json"))
+                .expect("read policy vectors"),
+        )
+        .expect("parse policy vectors");
+        let schema: serde_json::Value = serde_json::from_str(
+            &std::fs::read_to_string(repo_root.join("packages/core/schema/policy.schema.json"))
+                .expect("read policy schema"),
+        )
+        .expect("parse policy schema");
+        let compiled = jsonschema::JSONSchema::options()
+            .with_draft(jsonschema::Draft::Draft202012)
+            .compile(&schema)
+            .expect("compile schema");
+
+        let mut checked = 0usize;
+        for vector in vectors["vectors"].as_array().expect("vectors array") {
+            let name = vector["name"].as_str().unwrap_or("<unnamed>");
+            let policy = vector
+                .get("policy")
+                .unwrap_or_else(|| panic!("{name}: missing policy"));
+            let loader_ok = parse_policy(policy).is_ok();
+            let schema_ok = compiled.is_valid(policy);
+            assert_eq!(
+                loader_ok, schema_ok,
+                "loader/schema disagreement for {name}: loader_ok={loader_ok} schema_ok={schema_ok}"
+            );
+            checked += 1;
+        }
+        assert!(checked > 0, "no policy vectors checked");
     }
 
     #[test]
