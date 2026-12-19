@@ -14,7 +14,8 @@ homepage.workspace = true
 base64.workspace = true
 ed25519-dalek.workspace = true
 jiff.workspace = true
-rusqlite.workspace = true
+p256.workspace = true
+rusqlite = { workspace = true, optional = true }
 serde.workspace = true
 serde_json.workspace = true
 serde_path_to_error.workspace = true
@@ -47,7 +48,8 @@ tracing = { version = "0.1", optional = true }
 
 [features]
 default = ["cli"]
-cli = ["dep:clap"]
+cli = ["dep:clap", "receipt-store"]
+receipt-store = ["dep:rusqlite"]
 cli-http = ["cli", "dep:reqwest", "reqwest/blocking"]
 client = ["dep:bytes", "dep:reqwest", "dep:reqwest-middleware", "dep:async-trait", "dep:anyhow", "dep:http"]
 actix = ["dep:actix-web", "dep:futures-util", "dep:bytes"]

@@ -1,0 +1,1082 @@
+{
+  "formatVersion": 1,
+  "source": "vegaforge/tollway issue #460",
+  "vectors": [
+    {
+      "name": "valid-empty",
+      "why": "An empty unleaded log has the genesis head hash.",
+      "keys": {
+        "rfc8032-test2": "PUAXw-hDiVqStwqnTRt-vJyYLM8uxJaMwM1V8Sr0Zgw"
+      },
+      "logId": "test-log",
+      "entries": [],
+      "expected": {
+        "valid": true,
+        "headHash": "0000000000000000000000000000000000000000000000000000000000000000"
+      }
+    },
+    {
+      "name": "valid-empty-anchored",
+      "why": "A signed checkpoint over an empty log verifies against genesis.",
+      "keys": {
+        "rfc8032-test2": "PUAXw-hDiVqStwqnTRt-vJyYLM8uxJaMwM1V8Sr0Zgw"
+      },
+      "logId": "test-log",
+      "entries": [],
+      "checkpoint": {
+        "checkpoint": {
+          "type": "tollway-receipt-log-checkpoint",
+          "version": 1,
+          "logId": "test-log",
+          "size": 0,
+          "headHash": "0000000000000000000000000000000000000000000000000000000000000000",
+          "issuedAt": "2026-12-18T12:05:00.000Z"
+        },
+        "signature": {
+          "keyId": "rfc8032-test2",
+          "algorithm": "Ed25519",
+          "value": "56OuayigzMvuPWHlYlzxg_5wQJ5LKxyHgTdneyoP9VKsCLGET2R5OoOhKTtseKkKhwDFGUplKGMJVkSOq7XmDQ"
+        }
+      },
+      "expected": {
+        "valid": true,
+        "headHash": "0000000000000000000000000000000000000000000000000000000000000000"
+      }
+    },
+    {
+      "name": "valid-single-unanchored",
+      "why": "One valid chained entry verifies without a checkpoint.",
+      "keys": {
+        "rfc8032-test2": "PUAXw-hDiVqStwqnTRt-vJyYLM8uxJaMwM1V8Sr0Zgw"
+      },
+      "logId": "test-log",
+      "entries": [
+        {
+          "seq": 0,
+          "prevHash": "0000000000000000000000000000000000000000000000000000000000000000",
+          "receipt": {
+            "receipt": {
+              "version": 2,
+              "id": "rcpt-log-0",
+              "payer": "GPAYER4FQMHOXSP5XGSAK5JRTVLWJUJHLAI6NTGCIWBYLBH2F4QRAFXN",
+              "payee": "GPAYEESKFIBHLLNBWMG6YXZIJPUKETNUEPAUU5DGKUHX5F5V5NXHSXDM",
+              "amount": "10000000",
+              "asset": "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA",
+              "resource": "https://api.example.com/quotes/latest",
+              "model": "x402",
+              "settlement": {
+                "kind": "transaction",
+                "txHash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+              },
+              "network": "testnet",
+              "issuedAt": "2026-12-18T00:00:00.000Z",
+              "offerHash": "ozoBBvqbNXOJr_SLQJIJEjeBSNNBOyXN_rWlDtKm3rI",
+              "method": "GET",
+              "expiresAt": "2026-12-19T00:00:00.000Z"
+            },
+            "signature": {
+              "keyId": "rfc8032-test2",
+              "algorithm": "Ed25519",
+              "value": "EJC0t-go9_LGYjpZVVQMBJudKsb0qNPkPnKa82E_YCEVz7gkN4uvOJTcqbvptKpacoXQazKFGnbHnfu93nH0Cg"
+            }
+          },
+          "appendedAt": "2026-12-18T12:00:00.000Z",
+          "entryHash": "1c387343d1c7805e22d3af12af6dba3afa6b000014f80b3098eda8afb6284269"
+        }
+      ],
+      "expected": {
+        "valid": true,
+        "size": 1,
+        "headHash": "1c387343d1c7805e22d3af12af6dba3afa6b000014f80b3098eda8afb6284269"
+      }
+    },
+    {
+      "name": "valid-single-anchored",
+      "why": "A checkpoint matching a one-entry log verifies.",
+      "keys": {
+        "rfc8032-test2": "PUAXw-hDiVqStwqnTRt-vJyYLM8uxJaMwM1V8Sr0Zgw"
+      },
+      "logId": "test-log",
+      "entries": [
+        {
+          "seq": 0,
+          "prevHash": "0000000000000000000000000000000000000000000000000000000000000000",
+          "receipt": {
+            "receipt": {
+              "version": 2,
+              "id": "rcpt-log-0",
+              "payer": "GPAYER4FQMHOXSP5XGSAK5JRTVLWJUJHLAI6NTGCIWBYLBH2F4QRAFXN",
+              "payee": "GPAYEESKFIBHLLNBWMG6YXZIJPUKETNUEPAUU5DGKUHX5F5V5NXHSXDM",
+              "amount": "10000000",
+              "asset": "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA",
+              "resource": "https://api.example.com/quotes/latest",
+              "model": "x402",
+              "settlement": {
+                "kind": "transaction",
+                "txHash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+              },
+              "network": "testnet",
+              "issuedAt": "2026-12-18T00:00:00.000Z",
+              "offerHash": "ozoBBvqbNXOJr_SLQJIJEjeBSNNBOyXN_rWlDtKm3rI",
+              "method": "GET",
+              "expiresAt": "2026-12-19T00:00:00.000Z"
+            },
+            "signature": {
+              "keyId": "rfc8032-test2",
+              "algorithm": "Ed25519",
+              "value": "EJC0t-go9_LGYjpZVVQMBJudKsb0qNPkPnKa82E_YCEVz7gkN4uvOJTcqbvptKpacoXQazKFGnbHnfu93nH0Cg"
+            }
+          },
+          "appendedAt": "2026-12-18T12:00:00.000Z",
+          "entryHash": "1c387343d1c7805e22d3af12af6dba3afa6b000014f80b3098eda8afb6284269"
+        }
+      ],
+      "checkpoint": {
+        "checkpoint": {
+          "type": "tollway-receipt-log-checkpoint",
+          "version": 1,
+          "logId": "test-log",
+          "size": 1,
+          "headHash": "1c387343d1c7805e22d3af12af6dba3afa6b000014f80b3098eda8afb6284269",
+          "issuedAt": "2026-12-18T12:05:00.000Z"
+        },
+        "signature": {
+          "keyId": "rfc8032-test2",
+          "algorithm": "Ed25519",
+          "value": "UvXiLGq-1QjQf3J-eG7Rbe18H0igmyPi3CnXIrupeEqQ9dnflcrIIbGN8ge37g0aOUEFWs7K9q_Hp1sXTpWXCg"
+        }
+      },
+      "expected": {
+        "valid": true,
+        "size": 1,
+        "headHash": "1c387343d1c7805e22d3af12af6dba3afa6b000014f80b3098eda8afb6284269"
+      }
+    },
+    {
+      "name": "valid-many-unanchored",
+      "why": "A hash chain of several valid entries verifies without a checkpoint.",
+      "keys": {
+        "rfc8032-test2": "PUAXw-hDiVqStwqnTRt-vJyYLM8uxJaMwM1V8Sr0Zgw"
+      },
+      "logId": "test-log",
+      "entries": [
+        {
+          "seq": 0,
+          "prevHash": "0000000000000000000000000000000000000000000000000000000000000000",
+          "receipt": {
+            "receipt": {
+              "version": 2,
+              "id": "rcpt-log-0",
+              "payer": "GPAYER4FQMHOXSP5XGSAK5JRTVLWJUJHLAI6NTGCIWBYLBH2F4QRAFXN",
+              "payee": "GPAYEESKFIBHLLNBWMG6YXZIJPUKETNUEPAUU5DGKUHX5F5V5NXHSXDM",
+              "amount": "10000000",
+              "asset": "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA",
+              "resource": "https://api.example.com/quotes/latest",
+              "model": "x402",
+              "settlement": {
+                "kind": "transaction",
+                "txHash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+              },
+              "network": "testnet",
+              "issuedAt": "2026-12-18T00:00:00.000Z",
+              "offerHash": "ozoBBvqbNXOJr_SLQJIJEjeBSNNBOyXN_rWlDtKm3rI",
+              "method": "GET",
+              "expiresAt": "2026-12-19T00:00:00.000Z"
+            },
+            "signature": {
+              "keyId": "rfc8032-test2",
+              "algorithm": "Ed25519",
+              "value": "EJC0t-go9_LGYjpZVVQMBJudKsb0qNPkPnKa82E_YCEVz7gkN4uvOJTcqbvptKpacoXQazKFGnbHnfu93nH0Cg"
+            }
+          },
+          "appendedAt": "2026-12-18T12:00:00.000Z",
+          "entryHash": "1c387343d1c7805e22d3af12af6dba3afa6b000014f80b3098eda8afb6284269"
+        },
+        {
+          "seq": 1,
+          "prevHash": "1c387343d1c7805e22d3af12af6dba3afa6b000014f80b3098eda8afb6284269",
+          "receipt": {
+            "receipt": {
+              "version": 2,
+              "id": "rcpt-log-1",
+              "payer": "GPAYER4FQMHOXSP5XGSAK5JRTVLWJUJHLAI6NTGCIWBYLBH2F4QRAFXN",
+              "payee": "GPAYEESKFIBHLLNBWMG6YXZIJPUKETNUEPAUU5DGKUHX5F5V5NXHSXDM",
+              "amount": "10000000",
+              "asset": "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA",
+              "resource": "https://api.example.com/quotes/latest",
+              "model": "x402",
+              "settlement": {
+                "kind": "transaction",
+                "txHash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+              },
+              "network": "testnet",
+              "issuedAt": "2026-12-18T00:01:00.000Z",
+              "offerHash": "ozoBBvqbNXOJr_SLQJIJEjeBSNNBOyXN_rWlDtKm3rI",
+              "method": "GET",
+              "expiresAt": "2026-12-19T00:01:00.000Z"
+            },
+            "signature": {
+              "keyId": "rfc8032-test2",
+              "algorithm": "Ed25519",
+              "value": "HhlW4vzbw1enLwyCSWnO3Xn1CW4OFWqD5K_UDEzOariyTWggr1gN4re_Y8luh5yblc93NOViDjjSjvh40Z5YDw"
+            }
+          },
+          "appendedAt": "2026-12-18T12:00:01.000Z",
+          "entryHash": "334d4d011daa92cda4d447d7f4913520855e2155bbbb5f1575ac8e774c28e5c1"
+        }
+      ],
+      "expected": {
+        "valid": true,
+        "size": 2,
+        "headHash": "334d4d011daa92cda4d447d7f4913520855e2155bbbb5f1575ac8e774c28e5c1"
+      }
+    },
+    {
+      "name": "valid-many-anchored",
+      "why": "A signed checkpoint over the full chain verifies.",
+      "keys": {
+        "rfc8032-test2": "PUAXw-hDiVqStwqnTRt-vJyYLM8uxJaMwM1V8Sr0Zgw"
+      },
+      "logId": "test-log",
+      "entries": [
+        {
+          "seq": 0,
+          "prevHash": "0000000000000000000000000000000000000000000000000000000000000000",
+          "receipt": {
+            "receipt": {
+              "version": 2,
+              "id": "rcpt-log-0",
+              "payer": "GPAYER4FQMHOXSP5XGSAK5JRTVLWJUJHLAI6NTGCIWBYLBH2F4QRAFXN",
+              "payee": "GPAYEESKFIBHLLNBWMG6YXZIJPUKETNUEPAUU5DGKUHX5F5V5NXHSXDM",
+              "amount": "10000000",
+              "asset": "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA",
+              "resource": "https://api.example.com/quotes/latest",
+              "model": "x402",
+              "settlement": {
+                "kind": "transaction",
+                "txHash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+              },
+              "network": "testnet",
+              "issuedAt": "2026-12-18T00:00:00.000Z",
+              "offerHash": "ozoBBvqbNXOJr_SLQJIJEjeBSNNBOyXN_rWlDtKm3rI",
+              "method": "GET",
+              "expiresAt": "2026-12-19T00:00:00.000Z"
+            },
+            "signature": {
+              "keyId": "rfc8032-test2",
+              "algorithm": "Ed25519",
+              "value": "EJC0t-go9_LGYjpZVVQMBJudKsb0qNPkPnKa82E_YCEVz7gkN4uvOJTcqbvptKpacoXQazKFGnbHnfu93nH0Cg"
+            }
+          },
+          "appendedAt": "2026-12-18T12:00:00.000Z",
+          "entryHash": "1c387343d1c7805e22d3af12af6dba3afa6b000014f80b3098eda8afb6284269"
+        },
+        {
+          "seq": 1,
+          "prevHash": "1c387343d1c7805e22d3af12af6dba3afa6b000014f80b3098eda8afb6284269",
+          "receipt": {
+            "receipt": {
+              "version": 2,
+              "id": "rcpt-log-1",
+              "payer": "GPAYER4FQMHOXSP5XGSAK5JRTVLWJUJHLAI6NTGCIWBYLBH2F4QRAFXN",
+              "payee": "GPAYEESKFIBHLLNBWMG6YXZIJPUKETNUEPAUU5DGKUHX5F5V5NXHSXDM",
+              "amount": "10000000",
+              "asset": "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA",
+              "resource": "https://api.example.com/quotes/latest",
+              "model": "x402",
+              "settlement": {
+                "kind": "transaction",
+                "txHash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+              },
+              "network": "testnet",
+              "issuedAt": "2026-12-18T00:01:00.000Z",
+              "offerHash": "ozoBBvqbNXOJr_SLQJIJEjeBSNNBOyXN_rWlDtKm3rI",
+              "method": "GET",
+              "expiresAt": "2026-12-19T00:01:00.000Z"
+            },
+            "signature": {
+              "keyId": "rfc8032-test2",
+              "algorithm": "Ed25519",
+              "value": "HhlW4vzbw1enLwyCSWnO3Xn1CW4OFWqD5K_UDEzOariyTWggr1gN4re_Y8luh5yblc93NOViDjjSjvh40Z5YDw"
+            }
+          },
+          "appendedAt": "2026-12-18T12:00:01.000Z",
+          "entryHash": "334d4d011daa92cda4d447d7f4913520855e2155bbbb5f1575ac8e774c28e5c1"
+        }
+      ],
+      "checkpoint": {
+        "checkpoint": {
+          "type": "tollway-receipt-log-checkpoint",
+          "version": 1,
+          "logId": "test-log",
+          "size": 2,
+          "headHash": "334d4d011daa92cda4d447d7f4913520855e2155bbbb5f1575ac8e774c28e5c1",
+          "issuedAt": "2026-12-18T12:05:00.000Z"
+        },
+        "signature": {
+          "keyId": "rfc8032-test2",
+          "algorithm": "Ed25519",
+          "value": "9a3jwxGLqea9Ch2SKsJ1KAZ_chK1q_Lg6IiWX9TfiuMgRuu1DnFXCxaUP_3rc-lCkpHQc667sqZ8yEcMl_c1AQ"
+        }
+      },
+      "expected": {
+        "valid": true,
+        "size": 2,
+        "headHash": "334d4d011daa92cda4d447d7f4913520855e2155bbbb5f1575ac8e774c28e5c1"
+      }
+    },
+    {
+      "name": "valid-tail-truncated-without-checkpoint",
+      "why": "Without a checkpoint an older prefix is valid; tail truncation cannot be detected.",
+      "keys": {
+        "rfc8032-test2": "PUAXw-hDiVqStwqnTRt-vJyYLM8uxJaMwM1V8Sr0Zgw"
+      },
+      "logId": "test-log",
+      "entries": [
+        {
+          "seq": 0,
+          "prevHash": "0000000000000000000000000000000000000000000000000000000000000000",
+          "receipt": {
+            "receipt": {
+              "version": 2,
+              "id": "rcpt-log-0",
+              "payer": "GPAYER4FQMHOXSP5XGSAK5JRTVLWJUJHLAI6NTGCIWBYLBH2F4QRAFXN",
+              "payee": "GPAYEESKFIBHLLNBWMG6YXZIJPUKETNUEPAUU5DGKUHX5F5V5NXHSXDM",
+              "amount": "10000000",
+              "asset": "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA",
+              "resource": "https://api.example.com/quotes/latest",
+              "model": "x402",
+              "settlement": {
+                "kind": "transaction",
+                "txHash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+              },
+              "network": "testnet",
+              "issuedAt": "2026-12-18T00:00:00.000Z",
+              "offerHash": "ozoBBvqbNXOJr_SLQJIJEjeBSNNBOyXN_rWlDtKm3rI",
+              "method": "GET",
+              "expiresAt": "2026-12-19T00:00:00.000Z"
+            },
+            "signature": {
+              "keyId": "rfc8032-test2",
+              "algorithm": "Ed25519",
+              "value": "EJC0t-go9_LGYjpZVVQMBJudKsb0qNPkPnKa82E_YCEVz7gkN4uvOJTcqbvptKpacoXQazKFGnbHnfu93nH0Cg"
+            }
+          },
+          "appendedAt": "2026-12-18T12:00:00.000Z",
+          "entryHash": "1c387343d1c7805e22d3af12af6dba3afa6b000014f80b3098eda8afb6284269"
+        }
+      ],
+      "expected": {
+        "valid": true,
+        "size": 1,
+        "headHash": "1c387343d1c7805e22d3af12af6dba3afa6b000014f80b3098eda8afb6284269"
+      }
+    },
+    {
+      "name": "valid-longer-than-checkpoint",
+      "why": "A log that continues past a valid checkpoint still verifies because the anchored prefix matches.",
+      "keys": {
+        "rfc8032-test2": "PUAXw-hDiVqStwqnTRt-vJyYLM8uxJaMwM1V8Sr0Zgw"
+      },
+      "logId": "test-log",
+      "entries": [
+        {
+          "seq": 0,
+          "prevHash": "0000000000000000000000000000000000000000000000000000000000000000",
+          "receipt": {
+            "receipt": {
+              "version": 2,
+              "id": "rcpt-log-0",
+              "payer": "GPAYER4FQMHOXSP5XGSAK5JRTVLWJUJHLAI6NTGCIWBYLBH2F4QRAFXN",
+              "payee": "GPAYEESKFIBHLLNBWMG6YXZIJPUKETNUEPAUU5DGKUHX5F5V5NXHSXDM",
+              "amount": "10000000",
+              "asset": "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA",
+              "resource": "https://api.example.com/quotes/latest",
+              "model": "x402",
+              "settlement": {
+                "kind": "transaction",
+                "txHash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+              },
+              "network": "testnet",
+              "issuedAt": "2026-12-18T00:00:00.000Z",
+              "offerHash": "ozoBBvqbNXOJr_SLQJIJEjeBSNNBOyXN_rWlDtKm3rI",
+              "method": "GET",
+              "expiresAt": "2026-12-19T00:00:00.000Z"
+            },
+            "signature": {
+              "keyId": "rfc8032-test2",
+              "algorithm": "Ed25519",
+              "value": "EJC0t-go9_LGYjpZVVQMBJudKsb0qNPkPnKa82E_YCEVz7gkN4uvOJTcqbvptKpacoXQazKFGnbHnfu93nH0Cg"
+            }
+          },
+          "appendedAt": "2026-12-18T12:00:00.000Z",
+          "entryHash": "1c387343d1c7805e22d3af12af6dba3afa6b000014f80b3098eda8afb6284269"
+        },
+        {
+          "seq": 1,
+          "prevHash": "1c387343d1c7805e22d3af12af6dba3afa6b000014f80b3098eda8afb6284269",
+          "receipt": {
+            "receipt": {
+              "version": 2,
+              "id": "rcpt-log-1",
+              "payer": "GPAYER4FQMHOXSP5XGSAK5JRTVLWJUJHLAI6NTGCIWBYLBH2F4QRAFXN",
+              "payee": "GPAYEESKFIBHLLNBWMG6YXZIJPUKETNUEPAUU5DGKUHX5F5V5NXHSXDM",
+              "amount": "10000000",
+              "asset": "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA",
+              "resource": "https://api.example.com/quotes/latest",
+              "model": "x402",
+              "settlement": {
+                "kind": "transaction",
+                "txHash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+              },
+              "network": "testnet",
+              "issuedAt": "2026-12-18T00:01:00.000Z",
+              "offerHash": "ozoBBvqbNXOJr_SLQJIJEjeBSNNBOyXN_rWlDtKm3rI",
+              "method": "GET",
+              "expiresAt": "2026-12-19T00:01:00.000Z"
+            },
+            "signature": {
+              "keyId": "rfc8032-test2",
+              "algorithm": "Ed25519",
+              "value": "HhlW4vzbw1enLwyCSWnO3Xn1CW4OFWqD5K_UDEzOariyTWggr1gN4re_Y8luh5yblc93NOViDjjSjvh40Z5YDw"
+            }
+          },
+          "appendedAt": "2026-12-18T12:00:01.000Z",
+          "entryHash": "334d4d011daa92cda4d447d7f4913520855e2155bbbb5f1575ac8e774c28e5c1"
+        }
+      ],
+      "checkpoint": {
+        "checkpoint": {
+          "type": "tollway-receipt-log-checkpoint",
+          "version": 1,
+          "logId": "test-log",
+          "size": 1,
+          "headHash": "1c387343d1c7805e22d3af12af6dba3afa6b000014f80b3098eda8afb6284269",
+          "issuedAt": "2026-12-18T12:05:00.000Z"
+        },
+        "signature": {
+          "keyId": "rfc8032-test2",
+          "algorithm": "Ed25519",
+          "value": "UvXiLGq-1QjQf3J-eG7Rbe18H0igmyPi3CnXIrupeEqQ9dnflcrIIbGN8ge37g0aOUEFWs7K9q_Hp1sXTpWXCg"
+        }
+      },
+      "expected": {
+        "valid": true,
+        "size": 2,
+        "headHash": "334d4d011daa92cda4d447d7f4913520855e2155bbbb5f1575ac8e774c28e5c1"
+      }
+    },
+    {
+      "name": "invalid-malformed-entry",
+      "why": "An entry missing required fields is rejected as malformed.",
+      "keys": {
+        "rfc8032-test2": "PUAXw-hDiVqStwqnTRt-vJyYLM8uxJaMwM1V8Sr0Zgw"
+      },
+      "logId": "test-log",
+      "entries": [
+        {
+          "seq": 0
+        }
+      ],
+      "expected": {
+        "valid": false,
+        "kind": "malformed-entry",
+        "seq": 0
+      }
+    },
+    {
+      "name": "invalid-gap-or-reorder",
+      "why": "A sequence gap or out-of-order entry at position 1 is rejected.",
+      "keys": {
+        "rfc8032-test2": "PUAXw-hDiVqStwqnTRt-vJyYLM8uxJaMwM1V8Sr0Zgw"
+      },
+      "logId": "test-log",
+      "entries": [
+        {
+          "seq": 0,
+          "prevHash": "0000000000000000000000000000000000000000000000000000000000000000",
+          "receipt": {
+            "receipt": {
+              "version": 2,
+              "id": "rcpt-log-0",
+              "payer": "GPAYER4FQMHOXSP5XGSAK5JRTVLWJUJHLAI6NTGCIWBYLBH2F4QRAFXN",
+              "payee": "GPAYEESKFIBHLLNBWMG6YXZIJPUKETNUEPAUU5DGKUHX5F5V5NXHSXDM",
+              "amount": "10000000",
+              "asset": "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA",
+              "resource": "https://api.example.com/quotes/latest",
+              "model": "x402",
+              "settlement": {
+                "kind": "transaction",
+                "txHash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+              },
+              "network": "testnet",
+              "issuedAt": "2026-12-18T00:00:00.000Z",
+              "offerHash": "ozoBBvqbNXOJr_SLQJIJEjeBSNNBOyXN_rWlDtKm3rI",
+              "method": "GET",
+              "expiresAt": "2026-12-19T00:00:00.000Z"
+            },
+            "signature": {
+              "keyId": "rfc8032-test2",
+              "algorithm": "Ed25519",
+              "value": "EJC0t-go9_LGYjpZVVQMBJudKsb0qNPkPnKa82E_YCEVz7gkN4uvOJTcqbvptKpacoXQazKFGnbHnfu93nH0Cg"
+            }
+          },
+          "appendedAt": "2026-12-18T12:00:00.000Z",
+          "entryHash": "1c387343d1c7805e22d3af12af6dba3afa6b000014f80b3098eda8afb6284269"
+        },
+        {
+          "seq": 2,
+          "prevHash": "1c387343d1c7805e22d3af12af6dba3afa6b000014f80b3098eda8afb6284269",
+          "receipt": {
+            "receipt": {
+              "version": 2,
+              "id": "rcpt-log-1",
+              "payer": "GPAYER4FQMHOXSP5XGSAK5JRTVLWJUJHLAI6NTGCIWBYLBH2F4QRAFXN",
+              "payee": "GPAYEESKFIBHLLNBWMG6YXZIJPUKETNUEPAUU5DGKUHX5F5V5NXHSXDM",
+              "amount": "10000000",
+              "asset": "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA",
+              "resource": "https://api.example.com/quotes/latest",
+              "model": "x402",
+              "settlement": {
+                "kind": "transaction",
+                "txHash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+              },
+              "network": "testnet",
+              "issuedAt": "2026-12-18T00:01:00.000Z",
+              "offerHash": "ozoBBvqbNXOJr_SLQJIJEjeBSNNBOyXN_rWlDtKm3rI",
+              "method": "GET",
+              "expiresAt": "2026-12-19T00:01:00.000Z"
+            },
+            "signature": {
+              "keyId": "rfc8032-test2",
+              "algorithm": "Ed25519",
+              "value": "HhlW4vzbw1enLwyCSWnO3Xn1CW4OFWqD5K_UDEzOariyTWggr1gN4re_Y8luh5yblc93NOViDjjSjvh40Z5YDw"
+            }
+          },
+          "appendedAt": "2026-12-18T12:00:01.000Z",
+          "entryHash": "334d4d011daa92cda4d447d7f4913520855e2155bbbb5f1575ac8e774c28e5c1"
+        }
+      ],
+      "expected": {
+        "valid": false,
+        "kind": "gap-or-reorder",
+        "seq": 1
+      }
+    },
+    {
+      "name": "invalid-broken-link",
+      "why": "An entry whose prevHash does not match the previous entryHash is rejected.",
+      "keys": {
+        "rfc8032-test2": "PUAXw-hDiVqStwqnTRt-vJyYLM8uxJaMwM1V8Sr0Zgw"
+      },
+      "logId": "test-log",
+      "entries": [
+        {
+          "seq": 0,
+          "prevHash": "0000000000000000000000000000000000000000000000000000000000000000",
+          "receipt": {
+            "receipt": {
+              "version": 2,
+              "id": "rcpt-log-0",
+              "payer": "GPAYER4FQMHOXSP5XGSAK5JRTVLWJUJHLAI6NTGCIWBYLBH2F4QRAFXN",
+              "payee": "GPAYEESKFIBHLLNBWMG6YXZIJPUKETNUEPAUU5DGKUHX5F5V5NXHSXDM",
+              "amount": "10000000",
+              "asset": "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA",
+              "resource": "https://api.example.com/quotes/latest",
+              "model": "x402",
+              "settlement": {
+                "kind": "transaction",
+                "txHash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+              },
+              "network": "testnet",
+              "issuedAt": "2026-12-18T00:00:00.000Z",
+              "offerHash": "ozoBBvqbNXOJr_SLQJIJEjeBSNNBOyXN_rWlDtKm3rI",
+              "method": "GET",
+              "expiresAt": "2026-12-19T00:00:00.000Z"
+            },
+            "signature": {
+              "keyId": "rfc8032-test2",
+              "algorithm": "Ed25519",
+              "value": "EJC0t-go9_LGYjpZVVQMBJudKsb0qNPkPnKa82E_YCEVz7gkN4uvOJTcqbvptKpacoXQazKFGnbHnfu93nH0Cg"
+            }
+          },
+          "appendedAt": "2026-12-18T12:00:00.000Z",
+          "entryHash": "1c387343d1c7805e22d3af12af6dba3afa6b000014f80b3098eda8afb6284269"
+        },
+        {
+          "seq": 1,
+          "prevHash": "0000000000000000000000000000000000000000000000000000000000000000",
+          "receipt": {
+            "receipt": {
+              "version": 2,
+              "id": "rcpt-log-1",
+              "payer": "GPAYER4FQMHOXSP5XGSAK5JRTVLWJUJHLAI6NTGCIWBYLBH2F4QRAFXN",
+              "payee": "GPAYEESKFIBHLLNBWMG6YXZIJPUKETNUEPAUU5DGKUHX5F5V5NXHSXDM",
+              "amount": "10000000",
+              "asset": "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA",
+              "resource": "https://api.example.com/quotes/latest",
+              "model": "x402",
+              "settlement": {
+                "kind": "transaction",
+                "txHash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+              },
+              "network": "testnet",
+              "issuedAt": "2026-12-18T00:01:00.000Z",
+              "offerHash": "ozoBBvqbNXOJr_SLQJIJEjeBSNNBOyXN_rWlDtKm3rI",
+              "method": "GET",
+              "expiresAt": "2026-12-19T00:01:00.000Z"
+            },
+            "signature": {
+              "keyId": "rfc8032-test2",
+              "algorithm": "Ed25519",
+              "value": "HhlW4vzbw1enLwyCSWnO3Xn1CW4OFWqD5K_UDEzOariyTWggr1gN4re_Y8luh5yblc93NOViDjjSjvh40Z5YDw"
+            }
+          },
+          "appendedAt": "2026-12-18T12:00:01.000Z",
+          "entryHash": "c2eadf74824ae75d2a25e005d691546df909015f5c496fdf58cca0896ed5031e"
+        }
+      ],
+      "expected": {
+        "valid": false,
+        "kind": "broken-link",
+        "seq": 1
+      }
+    },
+    {
+      "name": "invalid-modified-entry",
+      "why": "Changing entry content without recomputing entryHash is rejected.",
+      "keys": {
+        "rfc8032-test2": "PUAXw-hDiVqStwqnTRt-vJyYLM8uxJaMwM1V8Sr0Zgw"
+      },
+      "logId": "test-log",
+      "entries": [
+        {
+          "seq": 0,
+          "prevHash": "0000000000000000000000000000000000000000000000000000000000000000",
+          "receipt": {
+            "receipt": {
+              "version": 2,
+              "id": "rcpt-log-0",
+              "payer": "GPAYER4FQMHOXSP5XGSAK5JRTVLWJUJHLAI6NTGCIWBYLBH2F4QRAFXN",
+              "payee": "GPAYEESKFIBHLLNBWMG6YXZIJPUKETNUEPAUU5DGKUHX5F5V5NXHSXDM",
+              "amount": "10000000",
+              "asset": "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA",
+              "resource": "https://api.example.com/quotes/latest",
+              "model": "x402",
+              "settlement": {
+                "kind": "transaction",
+                "txHash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+              },
+              "network": "testnet",
+              "issuedAt": "2026-12-18T00:00:00.000Z",
+              "offerHash": "ozoBBvqbNXOJr_SLQJIJEjeBSNNBOyXN_rWlDtKm3rI",
+              "method": "GET",
+              "expiresAt": "2026-12-19T00:00:00.000Z"
+            },
+            "signature": {
+              "keyId": "rfc8032-test2",
+              "algorithm": "Ed25519",
+              "value": "EJC0t-go9_LGYjpZVVQMBJudKsb0qNPkPnKa82E_YCEVz7gkN4uvOJTcqbvptKpacoXQazKFGnbHnfu93nH0Cg"
+            }
+          },
+          "appendedAt": "2026-12-18T12:59:59.000Z",
+          "entryHash": "1c387343d1c7805e22d3af12af6dba3afa6b000014f80b3098eda8afb6284269"
+        }
+      ],
+      "expected": {
+        "valid": false,
+        "kind": "modified-entry",
+        "seq": 0
+      }
+    },
+    {
+      "name": "invalid-receipt-signature",
+      "why": "A correctly chained entry whose receipt signature no longer verifies is rejected.",
+      "keys": {
+        "rfc8032-test2": "PUAXw-hDiVqStwqnTRt-vJyYLM8uxJaMwM1V8Sr0Zgw"
+      },
+      "logId": "test-log",
+      "entries": [
+        {
+          "seq": 0,
+          "prevHash": "0000000000000000000000000000000000000000000000000000000000000000",
+          "receipt": {
+            "receipt": {
+              "version": 2,
+              "id": "rcpt-log-0",
+              "payer": "GPAYER4FQMHOXSP5XGSAK5JRTVLWJUJHLAI6NTGCIWBYLBH2F4QRAFXN",
+              "payee": "GPAYEESKFIBHLLNBWMG6YXZIJPUKETNUEPAUU5DGKUHX5F5V5NXHSXDM",
+              "amount": "999",
+              "asset": "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA",
+              "resource": "https://api.example.com/quotes/latest",
+              "model": "x402",
+              "settlement": {
+                "kind": "transaction",
+                "txHash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+              },
+              "network": "testnet",
+              "issuedAt": "2026-12-18T00:00:00.000Z",
+              "offerHash": "ozoBBvqbNXOJr_SLQJIJEjeBSNNBOyXN_rWlDtKm3rI",
+              "method": "GET",
+              "expiresAt": "2026-12-19T00:00:00.000Z"
+            },
+            "signature": {
+              "keyId": "rfc8032-test2",
+              "algorithm": "Ed25519",
+              "value": "EJC0t-go9_LGYjpZVVQMBJudKsb0qNPkPnKa82E_YCEVz7gkN4uvOJTcqbvptKpacoXQazKFGnbHnfu93nH0Cg"
+            }
+          },
+          "appendedAt": "2026-12-18T12:00:00.000Z",
+          "entryHash": "9848bf6cef13030a660f5f909023176937cc4714dbe47787b6a1fff7c4b3627a"
+        }
+      ],
+      "expected": {
+        "valid": false,
+        "kind": "receipt-signature",
+        "seq": 0
+      }
+    },
+    {
+      "name": "invalid-truncated",
+      "why": "A log shorter than a valid checkpoint is rejected as truncated.",
+      "keys": {
+        "rfc8032-test2": "PUAXw-hDiVqStwqnTRt-vJyYLM8uxJaMwM1V8Sr0Zgw"
+      },
+      "logId": "test-log",
+      "entries": [
+        {
+          "seq": 0,
+          "prevHash": "0000000000000000000000000000000000000000000000000000000000000000",
+          "receipt": {
+            "receipt": {
+              "version": 2,
+              "id": "rcpt-log-0",
+              "payer": "GPAYER4FQMHOXSP5XGSAK5JRTVLWJUJHLAI6NTGCIWBYLBH2F4QRAFXN",
+              "payee": "GPAYEESKFIBHLLNBWMG6YXZIJPUKETNUEPAUU5DGKUHX5F5V5NXHSXDM",
+              "amount": "10000000",
+              "asset": "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA",
+              "resource": "https://api.example.com/quotes/latest",
+              "model": "x402",
+              "settlement": {
+                "kind": "transaction",
+                "txHash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+              },
+              "network": "testnet",
+              "issuedAt": "2026-12-18T00:00:00.000Z",
+              "offerHash": "ozoBBvqbNXOJr_SLQJIJEjeBSNNBOyXN_rWlDtKm3rI",
+              "method": "GET",
+              "expiresAt": "2026-12-19T00:00:00.000Z"
+            },
+            "signature": {
+              "keyId": "rfc8032-test2",
+              "algorithm": "Ed25519",
+              "value": "EJC0t-go9_LGYjpZVVQMBJudKsb0qNPkPnKa82E_YCEVz7gkN4uvOJTcqbvptKpacoXQazKFGnbHnfu93nH0Cg"
+            }
+          },
+          "appendedAt": "2026-12-18T12:00:00.000Z",
+          "entryHash": "1c387343d1c7805e22d3af12af6dba3afa6b000014f80b3098eda8afb6284269"
+        }
+      ],
+      "checkpoint": {
+        "checkpoint": {
+          "type": "tollway-receipt-log-checkpoint",
+          "version": 1,
+          "logId": "test-log",
+          "size": 2,
+          "headHash": "334d4d011daa92cda4d447d7f4913520855e2155bbbb5f1575ac8e774c28e5c1",
+          "issuedAt": "2026-12-18T12:05:00.000Z"
+        },
+        "signature": {
+          "keyId": "rfc8032-test2",
+          "algorithm": "Ed25519",
+          "value": "9a3jwxGLqea9Ch2SKsJ1KAZ_chK1q_Lg6IiWX9TfiuMgRuu1DnFXCxaUP_3rc-lCkpHQc667sqZ8yEcMl_c1AQ"
+        }
+      },
+      "expected": {
+        "valid": false,
+        "kind": "truncated",
+        "seq": 1
+      }
+    },
+    {
+      "name": "invalid-checkpoint-mismatch",
+      "why": "A validly signed checkpoint whose headHash does not match the log is rejected.",
+      "keys": {
+        "rfc8032-test2": "PUAXw-hDiVqStwqnTRt-vJyYLM8uxJaMwM1V8Sr0Zgw"
+      },
+      "logId": "test-log",
+      "entries": [
+        {
+          "seq": 0,
+          "prevHash": "0000000000000000000000000000000000000000000000000000000000000000",
+          "receipt": {
+            "receipt": {
+              "version": 2,
+              "id": "rcpt-log-0",
+              "payer": "GPAYER4FQMHOXSP5XGSAK5JRTVLWJUJHLAI6NTGCIWBYLBH2F4QRAFXN",
+              "payee": "GPAYEESKFIBHLLNBWMG6YXZIJPUKETNUEPAUU5DGKUHX5F5V5NXHSXDM",
+              "amount": "10000000",
+              "asset": "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA",
+              "resource": "https://api.example.com/quotes/latest",
+              "model": "x402",
+              "settlement": {
+                "kind": "transaction",
+                "txHash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+              },
+              "network": "testnet",
+              "issuedAt": "2026-12-18T00:00:00.000Z",
+              "offerHash": "ozoBBvqbNXOJr_SLQJIJEjeBSNNBOyXN_rWlDtKm3rI",
+              "method": "GET",
+              "expiresAt": "2026-12-19T00:00:00.000Z"
+            },
+            "signature": {
+              "keyId": "rfc8032-test2",
+              "algorithm": "Ed25519",
+              "value": "EJC0t-go9_LGYjpZVVQMBJudKsb0qNPkPnKa82E_YCEVz7gkN4uvOJTcqbvptKpacoXQazKFGnbHnfu93nH0Cg"
+            }
+          },
+          "appendedAt": "2026-12-18T12:00:00.000Z",
+          "entryHash": "1c387343d1c7805e22d3af12af6dba3afa6b000014f80b3098eda8afb6284269"
+        },
+        {
+          "seq": 1,
+          "prevHash": "1c387343d1c7805e22d3af12af6dba3afa6b000014f80b3098eda8afb6284269",
+          "receipt": {
+            "receipt": {
+              "version": 2,
+              "id": "rcpt-log-1",
+              "payer": "GPAYER4FQMHOXSP5XGSAK5JRTVLWJUJHLAI6NTGCIWBYLBH2F4QRAFXN",
+              "payee": "GPAYEESKFIBHLLNBWMG6YXZIJPUKETNUEPAUU5DGKUHX5F5V5NXHSXDM",
+              "amount": "10000000",
+              "asset": "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA",
+              "resource": "https://api.example.com/quotes/latest",
+              "model": "x402",
+              "settlement": {
+                "kind": "transaction",
+                "txHash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+              },
+              "network": "testnet",
+              "issuedAt": "2026-12-18T00:01:00.000Z",
+              "offerHash": "ozoBBvqbNXOJr_SLQJIJEjeBSNNBOyXN_rWlDtKm3rI",
+              "method": "GET",
+              "expiresAt": "2026-12-19T00:01:00.000Z"
+            },
+            "signature": {
+              "keyId": "rfc8032-test2",
+              "algorithm": "Ed25519",
+              "value": "HhlW4vzbw1enLwyCSWnO3Xn1CW4OFWqD5K_UDEzOariyTWggr1gN4re_Y8luh5yblc93NOViDjjSjvh40Z5YDw"
+            }
+          },
+          "appendedAt": "2026-12-18T12:00:01.000Z",
+          "entryHash": "334d4d011daa92cda4d447d7f4913520855e2155bbbb5f1575ac8e774c28e5c1"
+        }
+      ],
+      "checkpoint": {
+        "checkpoint": {
+          "type": "tollway-receipt-log-checkpoint",
+          "version": 1,
+          "logId": "test-log",
+          "size": 2,
+          "headHash": "0000000000000000000000000000000000000000000000000000000000000000",
+          "issuedAt": "2026-12-18T12:05:00.000Z"
+        },
+        "signature": {
+          "keyId": "rfc8032-test2",
+          "algorithm": "Ed25519",
+          "value": "uSyyD7rWgWIhRbtXf-ncoiNo8Nl6Kd7AvG7gquTu1ZfwrRPUyq_at7xQaKyBpVtxYwupHuIUFf_QYeYvG8hKCg"
+        }
+      },
+      "expected": {
+        "valid": false,
+        "kind": "checkpoint-mismatch",
+        "seq": 1
+      }
+    },
+    {
+      "name": "invalid-checkpoint-forged",
+      "why": "A checkpoint with a bad signature is rejected before entries are checked.",
+      "keys": {
+        "rfc8032-test2": "PUAXw-hDiVqStwqnTRt-vJyYLM8uxJaMwM1V8Sr0Zgw"
+      },
+      "logId": "test-log",
+      "entries": [
+        {
+          "seq": 0,
+          "prevHash": "0000000000000000000000000000000000000000000000000000000000000000",
+          "receipt": {
+            "receipt": {
+              "version": 2,
+              "id": "rcpt-log-0",
+              "payer": "GPAYER4FQMHOXSP5XGSAK5JRTVLWJUJHLAI6NTGCIWBYLBH2F4QRAFXN",
+              "payee": "GPAYEESKFIBHLLNBWMG6YXZIJPUKETNUEPAUU5DGKUHX5F5V5NXHSXDM",
+              "amount": "10000000",
+              "asset": "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA",
+              "resource": "https://api.example.com/quotes/latest",
+              "model": "x402",
+              "settlement": {
+                "kind": "transaction",
+                "txHash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+              },
+              "network": "testnet",
+              "issuedAt": "2026-12-18T00:00:00.000Z",
+              "offerHash": "ozoBBvqbNXOJr_SLQJIJEjeBSNNBOyXN_rWlDtKm3rI",
+              "method": "GET",
+              "expiresAt": "2026-12-19T00:00:00.000Z"
+            },
+            "signature": {
+              "keyId": "rfc8032-test2",
+              "algorithm": "Ed25519",
+              "value": "EJC0t-go9_LGYjpZVVQMBJudKsb0qNPkPnKa82E_YCEVz7gkN4uvOJTcqbvptKpacoXQazKFGnbHnfu93nH0Cg"
+            }
+          },
+          "appendedAt": "2026-12-18T12:00:00.000Z",
+          "entryHash": "1c387343d1c7805e22d3af12af6dba3afa6b000014f80b3098eda8afb6284269"
+        },
+        {
+          "seq": 1,
+          "prevHash": "1c387343d1c7805e22d3af12af6dba3afa6b000014f80b3098eda8afb6284269",
+          "receipt": {
+            "receipt": {
+              "version": 2,
+              "id": "rcpt-log-1",
+              "payer": "GPAYER4FQMHOXSP5XGSAK5JRTVLWJUJHLAI6NTGCIWBYLBH2F4QRAFXN",
+              "payee": "GPAYEESKFIBHLLNBWMG6YXZIJPUKETNUEPAUU5DGKUHX5F5V5NXHSXDM",
+              "amount": "10000000",
+              "asset": "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA",
+              "resource": "https://api.example.com/quotes/latest",
+              "model": "x402",
+              "settlement": {
+                "kind": "transaction",
+                "txHash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+              },
+              "network": "testnet",
+              "issuedAt": "2026-12-18T00:01:00.000Z",
+              "offerHash": "ozoBBvqbNXOJr_SLQJIJEjeBSNNBOyXN_rWlDtKm3rI",
+              "method": "GET",
+              "expiresAt": "2026-12-19T00:01:00.000Z"
+            },
+            "signature": {
+              "keyId": "rfc8032-test2",
+              "algorithm": "Ed25519",
+              "value": "HhlW4vzbw1enLwyCSWnO3Xn1CW4OFWqD5K_UDEzOariyTWggr1gN4re_Y8luh5yblc93NOViDjjSjvh40Z5YDw"
+            }
+          },
+          "appendedAt": "2026-12-18T12:00:01.000Z",
+          "entryHash": "334d4d011daa92cda4d447d7f4913520855e2155bbbb5f1575ac8e774c28e5c1"
+        }
+      ],
+      "checkpoint": {
+        "checkpoint": {
+          "type": "tollway-receipt-log-checkpoint",
+          "version": 1,
+          "logId": "test-log",
+          "size": 2,
+          "headHash": "334d4d011daa92cda4d447d7f4913520855e2155bbbb5f1575ac8e774c28e5c1",
+          "issuedAt": "2026-12-18T12:05:00.000Z"
+        },
+        "signature": {
+          "keyId": "rfc8032-test2",
+          "algorithm": "Ed25519",
+          "value": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+        }
+      },
+      "expected": {
+        "valid": false,
+        "kind": "invalid-checkpoint"
+      }
+    },
+    {
+      "name": "invalid-checkpoint-wrong-log",
+      "why": "A valid checkpoint for a different logId is rejected when logId is specified.",
+      "keys": {
+        "rfc8032-test2": "PUAXw-hDiVqStwqnTRt-vJyYLM8uxJaMwM1V8Sr0Zgw"
+      },
+      "logId": "test-log",
+      "entries": [
+        {
+          "seq": 0,
+          "prevHash": "0000000000000000000000000000000000000000000000000000000000000000",
+          "receipt": {
+            "receipt": {
+              "version": 2,
+              "id": "rcpt-log-0",
+              "payer": "GPAYER4FQMHOXSP5XGSAK5JRTVLWJUJHLAI6NTGCIWBYLBH2F4QRAFXN",
+              "payee": "GPAYEESKFIBHLLNBWMG6YXZIJPUKETNUEPAUU5DGKUHX5F5V5NXHSXDM",
+              "amount": "10000000",
+              "asset": "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA",
+              "resource": "https://api.example.com/quotes/latest",
+              "model": "x402",
+              "settlement": {
+                "kind": "transaction",
+                "txHash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+              },
+              "network": "testnet",
+              "issuedAt": "2026-12-18T00:00:00.000Z",
+              "offerHash": "ozoBBvqbNXOJr_SLQJIJEjeBSNNBOyXN_rWlDtKm3rI",
+              "method": "GET",
+              "expiresAt": "2026-12-19T00:00:00.000Z"
+            },
+            "signature": {
+              "keyId": "rfc8032-test2",
+              "algorithm": "Ed25519",
+              "value": "EJC0t-go9_LGYjpZVVQMBJudKsb0qNPkPnKa82E_YCEVz7gkN4uvOJTcqbvptKpacoXQazKFGnbHnfu93nH0Cg"
+            }
+          },
+          "appendedAt": "2026-12-18T12:00:00.000Z",
+          "entryHash": "1c387343d1c7805e22d3af12af6dba3afa6b000014f80b3098eda8afb6284269"
+        },
+        {
+          "seq": 1,
+          "prevHash": "1c387343d1c7805e22d3af12af6dba3afa6b000014f80b3098eda8afb6284269",
+          "receipt": {
+            "receipt": {
+              "version": 2,
+              "id": "rcpt-log-1",
+              "payer": "GPAYER4FQMHOXSP5XGSAK5JRTVLWJUJHLAI6NTGCIWBYLBH2F4QRAFXN",
+              "payee": "GPAYEESKFIBHLLNBWMG6YXZIJPUKETNUEPAUU5DGKUHX5F5V5NXHSXDM",
+              "amount": "10000000",
+              "asset": "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA",
+              "resource": "https://api.example.com/quotes/latest",
+              "model": "x402",
+              "settlement": {
+                "kind": "transaction",
+                "txHash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+              },
+              "network": "testnet",
+              "issuedAt": "2026-12-18T00:01:00.000Z",
+              "offerHash": "ozoBBvqbNXOJr_SLQJIJEjeBSNNBOyXN_rWlDtKm3rI",
+              "method": "GET",
+              "expiresAt": "2026-12-19T00:01:00.000Z"
+            },
+            "signature": {
+              "keyId": "rfc8032-test2",
+              "algorithm": "Ed25519",
+              "value": "HhlW4vzbw1enLwyCSWnO3Xn1CW4OFWqD5K_UDEzOariyTWggr1gN4re_Y8luh5yblc93NOViDjjSjvh40Z5YDw"
+            }
+          },
+          "appendedAt": "2026-12-18T12:00:01.000Z",
+          "entryHash": "334d4d011daa92cda4d447d7f4913520855e2155bbbb5f1575ac8e774c28e5c1"
+        }
+      ],
+      "checkpoint": {
+        "checkpoint": {
+          "type": "tollway-receipt-log-checkpoint",
+          "version": 1,
+          "logId": "other-log",
+          "size": 2,
+          "headHash": "334d4d011daa92cda4d447d7f4913520855e2155bbbb5f1575ac8e774c28e5c1",
+          "issuedAt": "2026-12-18T12:05:00.000Z"
+        },
+        "signature": {
+          "keyId": "rfc8032-test2",
+          "algorithm": "Ed25519",
+          "value": "1RoXOwwzLcoBGSVyhFYsM9O0OyBcCQgD7j_-3Y2aOOmdt3ShMyg7k0RKGEJiqgyTx36JMYwftZLmE7p6HEAsDw"
+        }
+      },
+      "expected": {
+        "valid": false,
+        "kind": "invalid-checkpoint"
+      }
+    }
+  ]
+}
