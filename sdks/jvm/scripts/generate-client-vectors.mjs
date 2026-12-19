@@ -21,7 +21,8 @@
  */
 
 import { createHash } from "node:crypto";
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync } from "node:fs";
+import { writeFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -669,7 +670,7 @@ const out = join(
   "client-vectors.json",
 );
 mkdirSync(dirname(out), { recursive: true });
-writeFileSync(out, `${JSON.stringify(document, null, 2)}\n`);
+await writeFile(out, `${JSON.stringify(document, null, 2)}\n`);
 console.log(
   `wrote ${challengeVectors.length} challenge, ${routerVectors.length} router and 1 x402 vector to ${out}`,
 );
