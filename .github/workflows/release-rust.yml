@@ -1,0 +1,57 @@
+name: Release Rust SDK
+
+on:
+  push:
+    tags:
+      - 'sdks/rust/v*'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-rust
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    name: Publish Rust crates (crates.io trusted publishing)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Select the pinned toolchain
+        run: rustup show
+
+      - name: Install cargo-semver-checks
+        env:
+          CARGO_SEMVER_CHECKS_VERSION: 0.40.0
+        run: cargo install cargo-semver-checks --locked --version "$CARGO_SEMVER_CHECKS_VERSION"
+
+      - name: Semver checks
+        working-directory: sdks/rust
+        run: |
+          cargo semver-checks check-release -p tollway-core
+          cargo semver-checks check-release -p tollway-client
+          cargo semver-checks check-release -p tollway-server
+          cargo semver-checks check-release -p tollway-sdk
+
+      - name: Publish (dependency order)
+        working-directory: sdks/rust
+        env:
+          CARGO_REGISTRY_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN }}
+        run: |
+          # Maintainer setup required for OIDC trusted publishing on crates.io:
+          # configure a Trusted Publisher for each crate (tollway-core, tollway-client,
+          # tollway-server, tollway-sdk) to this GitHub repo/workflow/tag pattern.
+          # If using tokenless OIDC exchange, replace this with the crates.io
+          # trusted-publishing action/flow once enabled for the crates.
+          cargo publish -p tollway-core --locked
+          cargo publish -p tollway-client --locked
+          cargo publish -p tollway-server --locked
+          cargo publish -p tollway-sdk --locked

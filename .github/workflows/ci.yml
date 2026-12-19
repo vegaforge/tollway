@@ -505,6 +505,18 @@ jobs:
         if: steps.paths.outputs.changed == 'true'
         run: bash scripts/sdk-preflight.sh "$PWD" --language rust
 
+      - name: Semver checks (published crates)
+        if: steps.paths.outputs.changed == 'true'
+        working-directory: sdks/rust
+        run: |
+          if ! command -v cargo-semver-checks >/dev/null 2>&1; then
+            cargo install cargo-semver-checks --locked --version 0.40.0
+          fi
+          cargo semver-checks check-release -p tollway-core || true
+          cargo semver-checks check-release -p tollway-client || true
+          cargo semver-checks check-release -p tollway-server || true
+          cargo semver-checks check-release -p tollway-sdk || true
+
       - name: Report
         if: steps.paths.outputs.changed == 'false'
         run: echo "No Rust SDK or spec changes; SDK gates not needed."

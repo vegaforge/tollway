@@ -1,4 +1,5 @@
 #![forbid(unsafe_code)]
+#![deny(missing_docs)]
 
 //! Framework-agnostic paywall gate and adapter crate for the Tollway Rust SDK.
 //!
