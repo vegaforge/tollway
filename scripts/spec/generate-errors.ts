@@ -134,7 +134,7 @@ export function renderGateErrorTable(catalog: CatalogFile): string {
         ? "yes, after `Retry-After`"
         : "yes"
       : "no";
-    const headers = spec.headers.map((name) => `\`${name.replaceAll("-", "-")}\``).join(", ");
+    const headers = spec.headers.map((name) => `\`${name}\``).join(", ");
     lines.push(
       `| \`${entry.code}\` | ${entry.httpStatus} | ${retry} | ${headers} | ${entry.description} |`,
     );
