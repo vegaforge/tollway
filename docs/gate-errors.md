@@ -32,29 +32,33 @@ status, headers and body are identical in every framework.
 again is safe and may succeed. Where it is "no", the agent pays the fresh
 challenge, fixes its request, or stops.
 
-| Code | Status | Retry the same payment | Headers | When |
-| ---- | ------ | ---------------------- | ------- | ---- |
-| `payment-malformed` | 400 | no | | `PAYMENT-SIGNATURE` is not a base64 x402 V2 payload, has another `x402Version`, or an MPP payment arrived in it. Also a malformed `payment-identifier` extension or id, or a missing id on a route that requires one (#153). |
-| `payment-invalid` | 402 | no | `PAYMENT-REQUIRED` | The payment was refused: by the local pre-validator (#159), by `/verify`, or by the MPP handler. The fresh challenge lets the agent sign again without another unpaid request. |
-| `service-policy:not-allowed` | 403 | no | | The service policy does not serve this payer (allowlist miss or denylist hit; the answer does not say which). |
-| `service-policy:rate-limited` | 429 | yes, after `Retry-After` | `Retry-After` | The payer made too many requests in the current window. |
-| `service-policy:spend-exceeded` | 429 | yes, after `Retry-After` | `Retry-After` | The payer would exceed its spend cap in the current window. |
-| `offer-mismatch` | 409 | no | | This payment already settled for another resource, price, asset, payee, network, model or HTTP method. Never retry it. |
-| `settlement-in-progress` | 409 | yes, after `Retry-After` | `Retry-After` | Another request, in this process or another, is settling the same payment right now. |
-| `settlement-failed` | 502 | no | | The facilitator refused to settle. The payment is free to be paid again with a new signature. |
-| `facilitator-unavailable` | 503 | yes, after `Retry-After` | `Retry-After` | The facilitator could not be reached, answered with something unusable, or missed the `/verify` deadline. Nothing was settled. |
-| `settlement-unknown` | 503 | yes, after `Retry-After` | `Retry-After` | `/settle` may have landed. The payment is held until the outcome is known; `Retry-After` is the hold. A retry after it either replays the receipt or settles a payment known not to have landed. |
-| `facilitator-invalid-response` | 500 | no | | The facilitator's `/verify` answer contradicts the payment (its nonce differs from the payment's idempotency key). |
-| `price-unavailable` | 500 | no | | The route's dynamic price function threw or returned an invalid price. Nothing was charged. |
-| `handler-not-configured` | 500 | no | | The route accepts a model whose handler is missing, or a route table is not ready. |
-| `model-not-supported` | 501 | no | | The router chose a settlement model this gate does not implement. |
-| `work-failed` | 424 | yes | | Only from `createPaidCall`, such as a paid MCP tool: the paid work failed after the payment was verified, so nothing was settled or cached. The same payment may be sent again. |
-| `payment-not-settled` | 503 | yes, after `Retry-After` | `Retry-After` | Two-phase settlement (#152): the payment was verified but not settled, because the route failed or the settlement lock lapsed while it ran. A request that waited on that payment gets this; the payment is still unspent. |
-| `handler-timeout` | 504 | no | | Two-phase settlement: the route ran longer than the payment's validity window (`maxTimeoutSeconds`), so the payment was not settled. |
-| `response-too-large` | 500 | no | | Two-phase settlement: the route's response was larger than `twoPhase.maxResponseBytes`, so it was discarded and the payment was not settled. |
-| `channel-refused` | 402 | no | | The MPP channel named in `TOLLWAY-CHANNEL` failed its on-chain checks, or is settling or closed (#173). The message starts with a channel code from [mpp-channels.md](mpp-channels.md). |
-| `channel-rate-limited` | 429 | yes, after `Retry-After` | `Retry-After` | Too many channel registrations, or the fee payer's close budget is spent (#173, #174). |
-
+<!-- BEGIN GENERATED GATE ERROR TABLE -->
+| Code | Status | Retry the same payment | Headers | Meaning |
+| ---- | ------ | ---------------------- | ------- | ------- |
+| `body-too-large` | 413 | no |  | The request body exceeded the route bind limit. |
+| `facilitator-unavailable` | 503 | yes, after `Retry-After` | `retry-after` | The facilitator could not be reached or did not answer /verify in time. |
+| `facilitator-invalid-response` | 500 | no |  | The facilitator answered /verify with something the gate cannot trust. |
+| `payment-malformed` | 400 | no |  | PAYMENT-SIGNATURE is not a readable x402 V2 payment, or a required payment identifier is missing or malformed. |
+| `payment-invalid` | 402 | no | `payment-required` | The payment was refused by local validation, the facilitator or the MPP handler. |
+| `service-policy:not-allowed` | 403 | no |  | The service policy does not serve this payer. |
+| `service-policy:rate-limited` | 429 | yes, after `Retry-After` | `retry-after` | The payer made too many requests in the current policy window. |
+| `service-policy:spend-exceeded` | 429 | yes, after `Retry-After` | `retry-after` | The payer would exceed its spend cap in the current policy window. |
+| `offer-mismatch` | 409 | no |  | The payment already settled for another offer, route or method. |
+| `settlement-in-progress` | 409 | yes, after `Retry-After` | `retry-after` | Another request is settling the same payment right now. |
+| `settlement-failed` | 502 | no |  | The facilitator refused to settle the payment. |
+| `settlement-unknown` | 503 | yes, after `Retry-After` | `retry-after` | /settle may or may not have landed, so the payment is held until the outcome is known. |
+| `price-unavailable` | 500 | no |  | The route price function failed or returned an invalid price. |
+| `handler-not-configured` | 500 | no |  | The gate is missing a handler or is not ready to take payments. |
+| `model-not-supported` | 501 | no |  | The router chose a settlement model this gate does not implement. |
+| `work-failed` | 424 | yes |  | Paid work failed after verification, before settlement. |
+| `payment-not-settled` | 503 | yes, after `Retry-After` | `retry-after` | Two-phase settlement verified the payment but deliberately did not settle it. |
+| `handler-timeout` | 504 | no |  | The route outlived the payment validity window. |
+| `response-too-large` | 500 | no |  | The two-phase response exceeded the configured bound. |
+| `body-not-supported` | 415 | no |  | The route does not accept the bound body content type or encoding. |
+| `body-not-provided` | 500 | no |  | The route binds the body, but the adapter did not pass it to the gate. |
+| `channel-refused` | 402 | no |  | The MPP channel failed its on-chain checks or no longer takes vouchers. |
+| `channel-rate-limited` | 429 | yes, after `Retry-After` | `retry-after` | Too many channel registrations or closes; retry after Retry-After. |
+<!-- END GENERATED GATE ERROR TABLE -->
 `GATE_ERRORS` exports this table (status, retry guidance and headers per code)
 and `GATE_ERROR_CODES` lists the codes, so services and clients can read it
 instead of copying it.

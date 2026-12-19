@@ -1,0 +1,50 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/vegaforge/tollway/dev/packages/core/schema/payment-offer.schema.json",
+  "title": "Tollway payment offer",
+  "description": "The offer an agent hashes and pays. Amounts are integer strings in base units.",
+  "type": "object",
+  "properties": {
+    "resource": {
+      "type": "string",
+      "minLength": 1
+    },
+    "amount": {
+      "type": "string",
+      "pattern": "^[0-9]+$"
+    },
+    "asset": {
+      "type": "string",
+      "minLength": 1
+    },
+    "payTo": {
+      "type": "string",
+      "minLength": 1
+    },
+    "network": {
+      "type": "string",
+      "enum": ["testnet", "mainnet"]
+    },
+    "models": {
+      "minItems": 1,
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": ["x402", "mpp-charge", "mpp-channel"]
+      }
+    },
+    "mppSessionSupported": {
+      "type": "boolean"
+    },
+    "facilitatorUrl": {
+      "type": "string",
+      "format": "uri"
+    },
+    "quote": {
+      "type": "string",
+      "minLength": 1
+    }
+  },
+  "required": ["resource", "amount", "asset", "payTo", "network", "models"],
+  "additionalProperties": false
+}

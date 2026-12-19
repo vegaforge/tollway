@@ -111,6 +111,41 @@ export const GATE_ERRORS: Readonly<Record<GateErrorCode, GateErrorSpec>> = {
   "channel-rate-limited": { status: 429, retrySamePayment: true, headers: ["retry-after"] },
 };
 
+/** Meanings of the gate codes, one source of truth for the error catalog and docs. */
+export const GATE_ERROR_DESCRIPTIONS: Readonly<Record<GateErrorCode, string>> = {
+  "payment-malformed":
+    "PAYMENT-SIGNATURE is not a readable x402 V2 payment, or a required payment identifier is missing or malformed.",
+  "payment-invalid":
+    "The payment was refused by local validation, the facilitator or the MPP handler.",
+  [SERVICE_POLICY_DENIALS.notAllowed]: "The service policy does not serve this payer.",
+  [SERVICE_POLICY_DENIALS.rateLimited]:
+    "The payer made too many requests in the current policy window.",
+  [SERVICE_POLICY_DENIALS.spendExceeded]:
+    "The payer would exceed its spend cap in the current policy window.",
+  "offer-mismatch": "The payment already settled for another offer, route or method.",
+  "settlement-in-progress": "Another request is settling the same payment right now.",
+  "settlement-failed": "The facilitator refused to settle the payment.",
+  "facilitator-unavailable":
+    "The facilitator could not be reached or did not answer /verify in time.",
+  "settlement-unknown":
+    "/settle may or may not have landed, so the payment is held until the outcome is known.",
+  "facilitator-invalid-response":
+    "The facilitator answered /verify with something the gate cannot trust.",
+  "price-unavailable": "The route price function failed or returned an invalid price.",
+  "handler-not-configured": "The gate is missing a handler or is not ready to take payments.",
+  "model-not-supported": "The router chose a settlement model this gate does not implement.",
+  "work-failed": "Paid work failed after verification, before settlement.",
+  "payment-not-settled":
+    "Two-phase settlement verified the payment but deliberately did not settle it.",
+  "handler-timeout": "The route outlived the payment validity window.",
+  "response-too-large": "The two-phase response exceeded the configured bound.",
+  "body-too-large": "The request body exceeded the route bind limit.",
+  "body-not-supported": "The route does not accept the bound body content type or encoding.",
+  "body-not-provided": "The route binds the body, but the adapter did not pass it to the gate.",
+  "channel-refused": "The MPP channel failed its on-chain checks or no longer takes vouchers.",
+  "channel-rate-limited": "Too many channel registrations or closes; retry after Retry-After.",
+};
+
 /** Every code, in the order the docs list them. */
 export const GATE_ERROR_CODES = Object.keys(GATE_ERRORS) as GateErrorCode[];
 

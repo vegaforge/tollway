@@ -1,4 +1,6 @@
 {
+  "schemaVersion": 1,
+  "generatedBy": "scripts/spec/generate-errors.ts",
   "codes": [
     "not-implemented",
     "no-viable-model",
@@ -49,5 +51,490 @@
     "approval-denied",
     "receipt-log-conflict",
     "corrupt-receipt-log"
+  ],
+  "errors": [
+    {
+      "code": "not-implemented",
+      "httpStatus": null,
+      "retryable": false,
+      "origin": "core",
+      "description": "The requested feature is planned but not implemented."
+    },
+    {
+      "code": "no-viable-model",
+      "httpStatus": null,
+      "retryable": false,
+      "origin": "core",
+      "description": "No settlement model could serve the request."
+    },
+    {
+      "code": "invalid-receipt",
+      "httpStatus": null,
+      "retryable": false,
+      "origin": "core",
+      "description": "The receipt failed schema or signature validation."
+    },
+    {
+      "code": "invalid-signing-key",
+      "httpStatus": null,
+      "retryable": false,
+      "origin": "core",
+      "description": "The configured signing key cannot sign or verify."
+    },
+    {
+      "code": "signer-failed",
+      "httpStatus": null,
+      "retryable": false,
+      "origin": "core",
+      "description": "A signer could not produce a signature."
+    },
+    {
+      "code": "body-too-large",
+      "httpStatus": 413,
+      "retryable": false,
+      "origin": "server",
+      "description": "The request body exceeded the route bind limit."
+    },
+    {
+      "code": "invalid-amount",
+      "httpStatus": null,
+      "retryable": false,
+      "origin": "core",
+      "description": "An amount is not a non-negative integer string."
+    },
+    {
+      "code": "invalid-quote",
+      "httpStatus": null,
+      "retryable": false,
+      "origin": "core",
+      "description": "A quote is malformed or inconsistent."
+    },
+    {
+      "code": "invalid-discovery",
+      "httpStatus": null,
+      "retryable": false,
+      "origin": "core",
+      "description": "A discovery document is malformed or inconsistent."
+    },
+    {
+      "code": "invalid-policy",
+      "httpStatus": null,
+      "retryable": false,
+      "origin": "core",
+      "description": "A policy document failed validation."
+    },
+    {
+      "code": "canonicalization-failed",
+      "httpStatus": null,
+      "retryable": false,
+      "origin": "core",
+      "description": "Canonical JSON could not be produced for the value."
+    },
+    {
+      "code": "invalid-signature-encoding",
+      "httpStatus": null,
+      "retryable": false,
+      "origin": "core",
+      "description": "A signature is not valid base64url."
+    },
+    {
+      "code": "invalid-key-set",
+      "httpStatus": null,
+      "retryable": false,
+      "origin": "core",
+      "description": "A published key set failed validation."
+    },
+    {
+      "code": "key-set-unavailable",
+      "httpStatus": null,
+      "retryable": true,
+      "origin": "core",
+      "description": "The trusted key set could not be fetched or parsed."
+    },
+    {
+      "code": "budget-exceeded",
+      "httpStatus": null,
+      "retryable": false,
+      "origin": "core",
+      "description": "The configured spend budget would be exceeded."
+    },
+    {
+      "code": "payment-failed",
+      "httpStatus": null,
+      "retryable": false,
+      "origin": "client",
+      "description": "A payment attempt failed before a receipt was obtained."
+    },
+    {
+      "code": "outcome-unknown",
+      "httpStatus": null,
+      "retryable": false,
+      "origin": "core",
+      "description": "A settlement may have landed and its outcome is not known."
+    },
+    {
+      "code": "facilitator-unsupported",
+      "httpStatus": null,
+      "retryable": false,
+      "origin": "core",
+      "description": "The facilitator does not support the requested scheme or network."
+    },
+    {
+      "code": "facilitator-unavailable",
+      "httpStatus": 503,
+      "retryable": true,
+      "origin": "server",
+      "description": "The facilitator could not be reached or did not answer /verify in time."
+    },
+    {
+      "code": "facilitator-invalid-response",
+      "httpStatus": 500,
+      "retryable": false,
+      "origin": "server",
+      "description": "The facilitator answered /verify with something the gate cannot trust."
+    },
+    {
+      "code": "policy-blocked",
+      "httpStatus": null,
+      "retryable": false,
+      "origin": "core",
+      "description": "Policy refused the intent."
+    },
+    {
+      "code": "offer-rejected",
+      "httpStatus": null,
+      "retryable": false,
+      "origin": "core",
+      "description": "The service rejected the payment offer."
+    },
+    {
+      "code": "receipt-verification-failed",
+      "httpStatus": null,
+      "retryable": false,
+      "origin": "client",
+      "description": "The received receipt failed verification."
+    },
+    {
+      "code": "receipt-offer-mismatch",
+      "httpStatus": null,
+      "retryable": false,
+      "origin": "client",
+      "description": "The receipt does not match the offer it answers."
+    },
+    {
+      "code": "offer-network-mismatch",
+      "httpStatus": null,
+      "retryable": false,
+      "origin": "client",
+      "description": "The offer network does not match the requested network."
+    },
+    {
+      "code": "channel-not-found",
+      "httpStatus": null,
+      "retryable": false,
+      "origin": "channels",
+      "description": "The channel id is not tracked by this manager."
+    },
+    {
+      "code": "channel-not-open",
+      "httpStatus": null,
+      "retryable": false,
+      "origin": "channels",
+      "description": "The channel is not in the open state."
+    },
+    {
+      "code": "channel-already-closed",
+      "httpStatus": null,
+      "retryable": false,
+      "origin": "channels",
+      "description": "The channel cannot be closed from its current state."
+    },
+    {
+      "code": "commitment-conflict",
+      "httpStatus": null,
+      "retryable": false,
+      "origin": "channels",
+      "description": "A compare-and-set lost to another channel writer."
+    },
+    {
+      "code": "policy-reservation",
+      "httpStatus": null,
+      "retryable": false,
+      "origin": "channels",
+      "description": "A policy reservation could not be made or released."
+    },
+    {
+      "code": "channel-pool-exhausted",
+      "httpStatus": null,
+      "retryable": true,
+      "origin": "channels",
+      "description": "No channel in the pool can serve the request."
+    },
+    {
+      "code": "invalid-store-config",
+      "httpStatus": null,
+      "retryable": false,
+      "origin": "channels",
+      "description": "The channel store configuration is invalid."
+    },
+    {
+      "code": "corrupt-channel-record",
+      "httpStatus": null,
+      "retryable": false,
+      "origin": "channels",
+      "description": "A stored channel record failed validation."
+    },
+    {
+      "code": "commitment-exceeds-deposit",
+      "httpStatus": null,
+      "retryable": false,
+      "origin": "channels",
+      "description": "A commitment would exceed the channel deposit."
+    },
+    {
+      "code": "settlement-mismatch",
+      "httpStatus": null,
+      "retryable": false,
+      "origin": "channels",
+      "description": "Settlement does not match the recorded commitment."
+    },
+    {
+      "code": "recovery-not-effective",
+      "httpStatus": null,
+      "retryable": true,
+      "origin": "channels",
+      "description": "The ledger has not reached the recovery effective point."
+    },
+    {
+      "code": "counterparty-quarantined",
+      "httpStatus": null,
+      "retryable": false,
+      "origin": "channels",
+      "description": "The counterparty is quarantined."
+    },
+    {
+      "code": "channel-open-failed",
+      "httpStatus": null,
+      "retryable": false,
+      "origin": "channels",
+      "description": "Opening a payment channel failed before a voucher was signed."
+    },
+    {
+      "code": "invalid-metrics-query",
+      "httpStatus": null,
+      "retryable": false,
+      "origin": "core",
+      "description": "A metrics query is malformed."
+    },
+    {
+      "code": "invalid-metric",
+      "httpStatus": null,
+      "retryable": false,
+      "origin": "core",
+      "description": "A metric name is unknown."
+    },
+    {
+      "code": "metrics-query-too-large",
+      "httpStatus": null,
+      "retryable": false,
+      "origin": "core",
+      "description": "A metrics query exceeds its configured bound."
+    },
+    {
+      "code": "invalid-receipt-query",
+      "httpStatus": null,
+      "retryable": false,
+      "origin": "client",
+      "description": "A receipt query is malformed."
+    },
+    {
+      "code": "invalid-cursor",
+      "httpStatus": null,
+      "retryable": false,
+      "origin": "client",
+      "description": "A pagination cursor is invalid."
+    },
+    {
+      "code": "corrupt-receipt",
+      "httpStatus": null,
+      "retryable": false,
+      "origin": "client",
+      "description": "A stored receipt failed validation."
+    },
+    {
+      "code": "receipt-conflict",
+      "httpStatus": null,
+      "retryable": false,
+      "origin": "client",
+      "description": "A receipt for this id already exists with different contents."
+    },
+    {
+      "code": "approval-timeout",
+      "httpStatus": null,
+      "retryable": false,
+      "origin": "client",
+      "description": "Waiting for payment approval timed out."
+    },
+    {
+      "code": "approval-denied",
+      "httpStatus": null,
+      "retryable": false,
+      "origin": "client",
+      "description": "The user denied payment approval."
+    },
+    {
+      "code": "receipt-log-conflict",
+      "httpStatus": null,
+      "retryable": false,
+      "origin": "core",
+      "description": "An entry does not extend the receipt log head."
+    },
+    {
+      "code": "corrupt-receipt-log",
+      "httpStatus": null,
+      "retryable": false,
+      "origin": "core",
+      "description": "A receipt log entry or file failed validation."
+    },
+    {
+      "code": "payment-malformed",
+      "httpStatus": 400,
+      "retryable": false,
+      "origin": "server",
+      "description": "PAYMENT-SIGNATURE is not a readable x402 V2 payment, or a required payment identifier is missing or malformed."
+    },
+    {
+      "code": "payment-invalid",
+      "httpStatus": 402,
+      "retryable": false,
+      "origin": "server",
+      "description": "The payment was refused by local validation, the facilitator or the MPP handler."
+    },
+    {
+      "code": "service-policy:not-allowed",
+      "httpStatus": 403,
+      "retryable": false,
+      "origin": "server",
+      "description": "The service policy does not serve this payer."
+    },
+    {
+      "code": "service-policy:rate-limited",
+      "httpStatus": 429,
+      "retryable": true,
+      "origin": "server",
+      "description": "The payer made too many requests in the current policy window."
+    },
+    {
+      "code": "service-policy:spend-exceeded",
+      "httpStatus": 429,
+      "retryable": true,
+      "origin": "server",
+      "description": "The payer would exceed its spend cap in the current policy window."
+    },
+    {
+      "code": "offer-mismatch",
+      "httpStatus": 409,
+      "retryable": false,
+      "origin": "server",
+      "description": "The payment already settled for another offer, route or method."
+    },
+    {
+      "code": "settlement-in-progress",
+      "httpStatus": 409,
+      "retryable": true,
+      "origin": "server",
+      "description": "Another request is settling the same payment right now."
+    },
+    {
+      "code": "settlement-failed",
+      "httpStatus": 502,
+      "retryable": false,
+      "origin": "server",
+      "description": "The facilitator refused to settle the payment."
+    },
+    {
+      "code": "settlement-unknown",
+      "httpStatus": 503,
+      "retryable": true,
+      "origin": "server",
+      "description": "/settle may or may not have landed, so the payment is held until the outcome is known."
+    },
+    {
+      "code": "price-unavailable",
+      "httpStatus": 500,
+      "retryable": false,
+      "origin": "server",
+      "description": "The route price function failed or returned an invalid price."
+    },
+    {
+      "code": "handler-not-configured",
+      "httpStatus": 500,
+      "retryable": false,
+      "origin": "server",
+      "description": "The gate is missing a handler or is not ready to take payments."
+    },
+    {
+      "code": "model-not-supported",
+      "httpStatus": 501,
+      "retryable": false,
+      "origin": "server",
+      "description": "The router chose a settlement model this gate does not implement."
+    },
+    {
+      "code": "work-failed",
+      "httpStatus": 424,
+      "retryable": true,
+      "origin": "server",
+      "description": "Paid work failed after verification, before settlement."
+    },
+    {
+      "code": "payment-not-settled",
+      "httpStatus": 503,
+      "retryable": true,
+      "origin": "server",
+      "description": "Two-phase settlement verified the payment but deliberately did not settle it."
+    },
+    {
+      "code": "handler-timeout",
+      "httpStatus": 504,
+      "retryable": false,
+      "origin": "server",
+      "description": "The route outlived the payment validity window."
+    },
+    {
+      "code": "response-too-large",
+      "httpStatus": 500,
+      "retryable": false,
+      "origin": "server",
+      "description": "The two-phase response exceeded the configured bound."
+    },
+    {
+      "code": "body-not-supported",
+      "httpStatus": 415,
+      "retryable": false,
+      "origin": "server",
+      "description": "The route does not accept the bound body content type or encoding."
+    },
+    {
+      "code": "body-not-provided",
+      "httpStatus": 500,
+      "retryable": false,
+      "origin": "server",
+      "description": "The route binds the body, but the adapter did not pass it to the gate."
+    },
+    {
+      "code": "channel-refused",
+      "httpStatus": 402,
+      "retryable": false,
+      "origin": "server",
+      "description": "The MPP channel failed its on-chain checks or no longer takes vouchers."
+    },
+    {
+      "code": "channel-rate-limited",
+      "httpStatus": 429,
+      "retryable": true,
+      "origin": "server",
+      "description": "Too many channel registrations or closes; retry after Retry-After."
+    }
   ]
 }

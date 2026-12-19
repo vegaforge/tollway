@@ -481,10 +481,20 @@ async function main(): Promise<void> {
     },
   };
 
+  // receipt log vectors (separate generator, same drift gate)
+  const { buildReceiptLogVectors, renderReceiptLogVectors } = await import(
+    "./generate-log-vectors.ts"
+  );
+
   mkdirSync(OUT, { recursive: true });
+  const allFiles: Record<string, string> = {};
   for (const [name, content] of Object.entries(files)) {
+    allFiles[name] = stable(content);
+  }
+  allFiles["receipt-log-ts.json"] = renderReceiptLogVectors(await buildReceiptLogVectors());
+
+  for (const [name, output] of Object.entries(allFiles)) {
     const path = join(OUT, name);
-    const output = stable(content);
     if (CHECK) {
       const checkedIn = readFileSync(path, "utf8");
       if (checkedIn !== output) {

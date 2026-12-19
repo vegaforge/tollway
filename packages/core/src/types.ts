@@ -4,6 +4,8 @@
  */
 
 import type { PaymentPayload as X402PaymentPayload } from "@x402/core/types";
+import { z } from "zod";
+import { enumSchema } from "./enum-shape.js";
 
 /** The three ways a payment can settle. See docs/design.md, "The model router". */
 export const settlementModels = ["x402", "mpp-charge", "mpp-channel"] as const;
@@ -47,6 +49,22 @@ export type PaymentOffer = {
   /** Signed dynamic-price quote, present when the route uses a price function. */
   quote?: string;
 };
+
+/**
+ * The runtime schema for {@link PaymentOffer}. Every field is strict: an
+ * unknown key changes what a client thinks it agreed to pay for.
+ */
+export const paymentOfferSchema = z.strictObject({
+  resource: z.string().min(1),
+  amount: z.string().regex(/^[0-9]+$/, "expected an integer string in base units"),
+  asset: z.string().min(1),
+  payTo: z.string().min(1),
+  network: enumSchema(stellarNetworks),
+  models: z.array(enumSchema(settlementModels)).min(1),
+  mppSessionSupported: z.boolean().optional(),
+  facilitatorUrl: z.string().url().optional(),
+  quote: z.string().min(1).optional(),
+});
 
 /**
  * Proof of payment as submitted by an agent, one variant per model.

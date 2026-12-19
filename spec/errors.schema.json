@@ -1,0 +1,51 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://tollway.dev/spec/errors.schema.json",
+  "title": "Tollway error catalog",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "generatedBy", "codes", "errors"],
+  "properties": {
+    "schemaVersion": {
+      "const": 1
+    },
+    "generatedBy": {
+      "type": "string"
+    },
+    "codes": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "errors": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["code", "httpStatus", "retryable", "origin", "description"],
+        "properties": {
+          "code": {
+            "type": "string",
+            "minLength": 1
+          },
+          "httpStatus": {
+            "type": ["integer", "null"],
+            "minimum": 100,
+            "maximum": 599
+          },
+          "retryable": {
+            "type": "boolean"
+          },
+          "origin": {
+            "enum": ["core", "server", "client", "channels"]
+          },
+          "description": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    }
+  }
+}
