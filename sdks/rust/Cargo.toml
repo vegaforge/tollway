@@ -6,6 +6,7 @@ members = [
     "crates/tollway-server",
     "crates/tollway-sdk",
     "crates/tollway-test-support",
+    "crates/tollway-verify-wasm",
 ]
 # The fuzz crate is built by cargo-fuzz on nightly, on its own.
 exclude = ["fuzz"]
@@ -25,6 +26,7 @@ unsafe_code = "forbid"
 base64 = "0.22"
 ed25519-dalek = "3"
 jiff = { version = "0.2", default-features = false, features = ["std", "tzdb-bundle-always"] }
+p256 = { version = "0.13", default-features = false, features = ["arithmetic", "ecdsa", "std"] }
 rusqlite = { version = "0.44", features = ["bundled"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
