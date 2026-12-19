@@ -33,3 +33,35 @@ func ParseAmount(s string) (string, error) {
 	}
 	return canonical, nil
 }
+
+func addAmountStrings(a, b string) (string, error) {
+	aa, err := ParseAmount(a)
+	if err != nil {
+		return "", err
+	}
+	bb, err := ParseAmount(b)
+	if err != nil {
+		return "", err
+	}
+	ai := new(big.Int)
+	bi := new(big.Int)
+	ai.SetString(aa, 10)
+	bi.SetString(bb, 10)
+	return new(big.Int).Add(ai, bi).String(), nil
+}
+
+func compareAmountStrings(a, b string) (int, error) {
+	aa, err := ParseAmount(a)
+	if err != nil {
+		return 0, err
+	}
+	bb, err := ParseAmount(b)
+	if err != nil {
+		return 0, err
+	}
+	ai := new(big.Int)
+	bi := new(big.Int)
+	ai.SetString(aa, 10)
+	bi.SetString(bb, 10)
+	return ai.Cmp(bi), nil
+}

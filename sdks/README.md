@@ -7,6 +7,7 @@ versions and [CONTRIBUTING.md](../CONTRIBUTING.md) for installation.
 
 | Directory | Language | Status |
 | --- | --- | --- |
+| `go/` | Go | Scaffolded, gates in CI |
 | `python/` | Python | Scaffolded, gates in progress |
 | `rust/` | Rust | Early crate with gates in CI: builds and is tested, but cannot pay a live service yet |
 | `jvm/` | Kotlin for Java and Kotlin callers | Core (receipts, policy engine) and a paying x402 client with gates in CI; server, Spring Boot and Ktor modules are scaffolds |
