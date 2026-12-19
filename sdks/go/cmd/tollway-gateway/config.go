@@ -16,13 +16,13 @@ import (
 // Signer keys are never stored here; SignerKeyEnv names the environment
 // variable that holds the key.
 type Config struct {
-	Listen        string        `json:"listen"`
-	Upstream      string        `json:"upstream"`
-	ReceiptHeader string        `json:"receiptHeader"`
-	SignerKeyEnv  string        `json:"signerKeyEnv"`
-	Routes        []Route       `json:"routes"`
-	Timeouts      Timeouts      `json:"timeouts"`
-	MaxBodyBytes  int64         `json:"maxBodyBytes"`
+	Listen        string   `json:"listen"`
+	Upstream      string   `json:"upstream"`
+	ReceiptHeader string   `json:"receiptHeader"`
+	SignerKeyEnv  string   `json:"signerKeyEnv"`
+	Routes        []Route  `json:"routes"`
+	Timeouts      Timeouts `json:"timeouts"`
+	MaxBodyBytes  int64    `json:"maxBodyBytes"`
 }
 
 // Route prices one method and path prefix.
