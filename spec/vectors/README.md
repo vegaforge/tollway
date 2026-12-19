@@ -11,6 +11,7 @@ source of truth.
 | [offers.json](./offers.json) | `hashOffer` for single and multi-option offers |
 | [receipts.json](./receipts.json) | receipt v1/v2, valid and rejected signatures, tampering, unknown versions and ES256 high-`s` |
 | [receipt-log.json](./receipt-log.json) | hash-chained logs, signed checkpoints, modification, gaps, reorders, forged checkpoints and truncation |
+| [receipt-log-ts.json](./receipt-log-ts.json) | TypeScript-generated receipt-log vectors: empty, single-entry and multi-entry logs, checkpoints, modification, gaps, reorders, forged checkpoints and truncation |
 | [canonical-and-ed25519.json](./canonical-and-ed25519.json) | RFC 8785 canonicalization and published Ed25519/ES256 test vectors |
 
 ## Generate and check

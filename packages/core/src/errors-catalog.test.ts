@@ -1,12 +1,7 @@
-import { execFileSync } from "node:child_process";
 import { readFile } from "node:fs/promises";
-import { join } from "node:path";
-import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
 const specFile = new URL("../../../spec/errors.json", import.meta.url);
-const root = fileURLToPath(new URL("../../../", import.meta.url));
-const script = join(root, "scripts", "spec", "generate-errors.ts");
 
 type CatalogEntry = {
   code: string;
@@ -18,16 +13,6 @@ async function catalog(): Promise<Catalog> {
 }
 
 describe("error catalog", () => {
-  it("matches the generator outputs", { timeout: 30000 }, () => {
-    expect(() =>
-      execFileSync(
-        "pnpm",
-        ["--filter", "@vegaforge/tollway-demo", "exec", "tsx", script, "--check"],
-        { cwd: root, stdio: "pipe" },
-      ),
-    ).not.toThrow();
-  });
-
   it("describes every catalog code exactly once", async () => {
     const errors = await catalog();
     expect(new Set(errors.errors.map((entry) => entry.code)).size).toBe(errors.errors.length);

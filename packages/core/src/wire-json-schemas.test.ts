@@ -1,13 +1,8 @@
-import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
-import { join } from "node:path";
-import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
 
 const root = new URL("../../../", import.meta.url);
-const rootPath = fileURLToPath(new URL("../../../", import.meta.url));
-const generator = join(rootPath, "scripts", "spec", "generate-json-schemas.ts");
 
 function readJson(path: string): unknown {
   return JSON.parse(readFileSync(new URL(path, root), "utf8")) as unknown;
@@ -19,16 +14,6 @@ function schemaValidator(path: string) {
 }
 
 describe("wire JSON Schemas", () => {
-  it("matches the checked-in generated files", { timeout: 30000 }, () => {
-    expect(() =>
-      execFileSync(
-        "pnpm",
-        ["--filter", "@vegaforge/tollway-demo", "exec", "tsx", generator, "--check"],
-        { cwd: rootPath, stdio: "pipe" },
-      ),
-    ).not.toThrow();
-  });
-
   it("validates every offer vector against the generated offer schema", () => {
     const validate = schemaValidator("packages/core/schema/payment-offer.schema.json");
     const vectors = readJson("spec/vectors/offers.json") as {

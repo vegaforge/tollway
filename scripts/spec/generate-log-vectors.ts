@@ -324,13 +324,13 @@ export function renderReceiptLogVectors(file: VectorFile): string {
 async function main(): Promise<void> {
   const file = await buildReceiptLogVectors();
   mkdirSync(OUT, { recursive: true });
-  const path = join(OUT, "receipt-log.json");
+  const path = join(OUT, "receipt-log-ts.json");
   const output = renderReceiptLogVectors(file);
   if (CHECK) {
     const checkedIn = readFileSync(path, "utf8");
     if (checkedIn !== output) {
       throw new Error(
-        "receipt-log.json is out of date; run: node --experimental-strip-types scripts/spec/generate-log-vectors.ts",
+        "receipt-log-ts.json is out of date; run: node --experimental-strip-types scripts/spec/generate-log-vectors.ts",
       );
     }
   } else {

@@ -50,7 +50,7 @@ function isCoreCode(code: string): code is TollwayErrorCode {
 
 export function buildErrorCatalog(): CatalogFile {
   const codes = [...TOLLWAY_ERROR_CODES];
-  const allCodes = [...codes];
+  const allCodes: string[] = [...codes];
   for (const code of Object.keys(GATE_ERRORS)) {
     if (!allCodes.includes(code)) allCodes.push(code);
   }

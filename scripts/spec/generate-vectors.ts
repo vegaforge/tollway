@@ -491,7 +491,7 @@ async function main(): Promise<void> {
   for (const [name, content] of Object.entries(files)) {
     allFiles[name] = stable(content);
   }
-  allFiles["receipt-log.json"] = renderReceiptLogVectors(await buildReceiptLogVectors());
+  allFiles["receipt-log-ts.json"] = renderReceiptLogVectors(await buildReceiptLogVectors());
 
   for (const [name, output] of Object.entries(allFiles)) {
     const path = join(OUT, name);
