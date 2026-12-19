@@ -1,0 +1,1125 @@
+{
+  "formatVersion": 1,
+  "source": "sdks/jvm/scripts/generate-client-vectors.mjs, from @vegaforge/tollway-client and @vegaforge/tollway-core (TypeScript)",
+  "challenge": [
+    {
+      "name": "x402-only",
+      "request": {
+        "url": "https://api.example.com/quotes",
+        "method": "GET",
+        "body": null
+      },
+      "network": "testnet",
+      "headers": [
+        [
+          "PAYMENT-REQUIRED",
+          "eyJ4NDAyVmVyc2lvbiI6MiwicmVzb3VyY2UiOnsidXJsIjoiaHR0cHM6Ly9hcGkuZXhhbXBsZS5jb20vcXVvdGVzIiwiZGVzY3JpcHRpb24iOiJxdW90ZXMifSwiYWNjZXB0cyI6W3sic2NoZW1lIjoiZXhhY3QiLCJuZXR3b3JrIjoic3RlbGxhcjp0ZXN0bmV0IiwiYXNzZXQiOiJDQklFTFRLNllCWkpVNVVQMldXUUVVQ1lLTFBVNkFVTloyQlE0V1dGRUlFM1VTQ0lITVhRREFNQSIsImFtb3VudCI6IjEwMDAwIiwicGF5VG8iOiJHQ1RIRDdUQ1haQ1BJNEZZSk5TRTZFUFg1UENCV1k0SDYzUklPUzdSTjJLS1BEUDVMSVpWQUhTRyIsIm1heFRpbWVvdXRTZWNvbmRzIjo2MCwiZXh0cmEiOnsiYXJlRmVlc1Nwb25zb3JlZCI6dHJ1ZX19XX0="
+        ]
+      ],
+      "expected": {
+        "offer": {
+          "resource": "https://api.example.com/quotes",
+          "amount": "10000",
+          "asset": "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA",
+          "payTo": "GCTHD7TCXZCPI4FYJNSE6EPX5PCBWY4H63RIOS7RN2KKPDP5LIZVAHSG",
+          "network": "testnet",
+          "models": ["x402"]
+        }
+      }
+    },
+    {
+      "name": "x402-picks-stellar-exact-for-network",
+      "request": {
+        "url": "https://api.example.com/quotes",
+        "method": "GET",
+        "body": null
+      },
+      "network": "testnet",
+      "headers": [
+        [
+          "PAYMENT-REQUIRED",
+          "eyJ4NDAyVmVyc2lvbiI6MiwicmVzb3VyY2UiOnsidXJsIjoiaHR0cHM6Ly9hcGkuZXhhbXBsZS5jb20vcXVvdGVzIiwiZGVzY3JpcHRpb24iOiJxdW90ZXMifSwiYWNjZXB0cyI6W3sic2NoZW1lIjoidXB0byIsIm5ldHdvcmsiOiJzdGVsbGFyOnRlc3RuZXQiLCJhc3NldCI6IkNCSUVMVEs2WUJaSlU1VVAyV1dRRVVDWUtMUFU2QVVOWjJCUTRXV0ZFSUUzVVNDSUhNWFFEQU1BIiwiYW1vdW50IjoiMTAwMDAiLCJwYXlUbyI6IkdDVEhEN1RDWFpDUEk0RllKTlNFNkVQWDVQQ0JXWTRINjNSSU9TN1JOMktLUERQNUxJWlZBSFNHIiwibWF4VGltZW91dFNlY29uZHMiOjYwLCJleHRyYSI6eyJhcmVGZWVzU3BvbnNvcmVkIjp0cnVlfX0seyJzY2hlbWUiOiJleGFjdCIsIm5ldHdvcmsiOiJzdGVsbGFyOnB1Ym5ldCIsImFzc2V0IjoiQ0JJRUxUSzZZQlpKVTVVUDJXV1FFVUNZS0xQVTZBVU5aMkJRNFdXRkVJRTNVU0NJSE1YUURBTUEiLCJhbW91bnQiOiIxIiwicGF5VG8iOiJHQ1RIRDdUQ1haQ1BJNEZZSk5TRTZFUFg1UENCV1k0SDYzUklPUzdSTjJLS1BEUDVMSVpWQUhTRyIsIm1heFRpbWVvdXRTZWNvbmRzIjo2MCwiZXh0cmEiOnsiYXJlRmVlc1Nwb25zb3JlZCI6dHJ1ZX19LHsic2NoZW1lIjoiZXhhY3QiLCJuZXR3b3JrIjoic3RlbGxhcjp0ZXN0bmV0IiwiYXNzZXQiOiJDQklFTFRLNllCWkpVNVVQMldXUUVVQ1lLTFBVNkFVTloyQlE0V1dGRUlFM1VTQ0lITVhRREFNQSIsImFtb3VudCI6IjIwMDAwIiwicGF5VG8iOiJHQ1RIRDdUQ1haQ1BJNEZZSk5TRTZFUFg1UENCV1k0SDYzUklPUzdSTjJLS1BEUDVMSVpWQUhTRyIsIm1heFRpbWVvdXRTZWNvbmRzIjo2MCwiZXh0cmEiOnsiYXJlRmVlc1Nwb25zb3JlZCI6dHJ1ZX19XX0="
+        ]
+      ],
+      "expected": {
+        "offer": {
+          "resource": "https://api.example.com/quotes",
+          "amount": "20000",
+          "asset": "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA",
+          "payTo": "GCTHD7TCXZCPI4FYJNSE6EPX5PCBWY4H63RIOS7RN2KKPDP5LIZVAHSG",
+          "network": "testnet",
+          "models": ["x402"]
+        }
+      }
+    },
+    {
+      "name": "x402-mainnet",
+      "request": {
+        "url": "https://api.example.com/quotes",
+        "method": "GET",
+        "body": null
+      },
+      "network": "mainnet",
+      "headers": [
+        [
+          "PAYMENT-REQUIRED",
+          "eyJ4NDAyVmVyc2lvbiI6MiwicmVzb3VyY2UiOnsidXJsIjoiaHR0cHM6Ly9hcGkuZXhhbXBsZS5jb20vcXVvdGVzIiwiZGVzY3JpcHRpb24iOiJxdW90ZXMifSwiYWNjZXB0cyI6W3sic2NoZW1lIjoiZXhhY3QiLCJuZXR3b3JrIjoic3RlbGxhcjpwdWJuZXQiLCJhc3NldCI6IkNDVzY3VFNaVjNTU1MySFhNQlE1SkZHQ0tKTlhLWk03VVFVV1VaUFVUSFhTVFpMRU83U0pNSTc1IiwiYW1vdW50IjoiMTAwMDAiLCJwYXlUbyI6IkdDVEhEN1RDWFpDUEk0RllKTlNFNkVQWDVQQ0JXWTRINjNSSU9TN1JOMktLUERQNUxJWlZBSFNHIiwibWF4VGltZW91dFNlY29uZHMiOjYwLCJleHRyYSI6eyJhcmVGZWVzU3BvbnNvcmVkIjp0cnVlfX1dfQ=="
+        ]
+      ],
+      "expected": {
+        "offer": {
+          "resource": "https://api.example.com/quotes",
+          "amount": "10000",
+          "asset": "CCW67TSZV3SSS2HXMBQ5JFGCKJNXKZM7UQUWUZPUTHXSTZLEO7SJMI75",
+          "payTo": "GCTHD7TCXZCPI4FYJNSE6EPX5PCBWY4H63RIOS7RN2KKPDP5LIZVAHSG",
+          "network": "mainnet",
+          "models": ["x402"]
+        }
+      }
+    },
+    {
+      "name": "x402-no-option-for-network",
+      "request": {
+        "url": "https://api.example.com/quotes",
+        "method": "GET",
+        "body": null
+      },
+      "network": "mainnet",
+      "headers": [
+        [
+          "PAYMENT-REQUIRED",
+          "eyJ4NDAyVmVyc2lvbiI6MiwicmVzb3VyY2UiOnsidXJsIjoiaHR0cHM6Ly9hcGkuZXhhbXBsZS5jb20vcXVvdGVzIiwiZGVzY3JpcHRpb24iOiJxdW90ZXMifSwiYWNjZXB0cyI6W3sic2NoZW1lIjoiZXhhY3QiLCJuZXR3b3JrIjoic3RlbGxhcjp0ZXN0bmV0IiwiYXNzZXQiOiJDQklFTFRLNllCWkpVNVVQMldXUUVVQ1lLTFBVNkFVTloyQlE0V1dGRUlFM1VTQ0lITVhRREFNQSIsImFtb3VudCI6IjEwMDAwIiwicGF5VG8iOiJHQ1RIRDdUQ1haQ1BJNEZZSk5TRTZFUFg1UENCV1k0SDYzUklPUzdSTjJLS1BEUDVMSVpWQUhTRyIsIm1heFRpbWVvdXRTZWNvbmRzIjo2MCwiZXh0cmEiOnsiYXJlRmVlc1Nwb25zb3JlZCI6dHJ1ZX19XX0="
+        ]
+      ],
+      "expected": {
+        "error": {
+          "code": "payment-failed",
+          "message": "the 402 from https://api.example.com/quotes has no x402 or MPP challenge for Stellar mainnet"
+        }
+      }
+    },
+    {
+      "name": "x402-not-base64-json",
+      "request": {
+        "url": "https://api.example.com/quotes",
+        "method": "GET",
+        "body": null
+      },
+      "network": "testnet",
+      "headers": [["PAYMENT-REQUIRED", "not base64!"]],
+      "expected": {
+        "error": {
+          "code": "payment-failed",
+          "message": "the PAYMENT-REQUIRED header from https://api.example.com/quotes is not valid x402: Invalid payment required header"
+        }
+      }
+    },
+    {
+      "name": "x402-version-1",
+      "request": {
+        "url": "https://api.example.com/quotes",
+        "method": "GET",
+        "body": null
+      },
+      "network": "testnet",
+      "headers": [
+        [
+          "PAYMENT-REQUIRED",
+          "eyJ4NDAyVmVyc2lvbiI6MSwiYWNjZXB0cyI6W3sic2NoZW1lIjoiZXhhY3QiLCJuZXR3b3JrIjoic3RlbGxhcjp0ZXN0bmV0IiwiYXNzZXQiOiJDQklFTFRLNllCWkpVNVVQMldXUUVVQ1lLTFBVNkFVTloyQlE0V1dGRUlFM1VTQ0lITVhRREFNQSIsImFtb3VudCI6IjEwMDAwIiwicGF5VG8iOiJHQ1RIRDdUQ1haQ1BJNEZZSk5TRTZFUFg1UENCV1k0SDYzUklPUzdSTjJLS1BEUDVMSVpWQUhTRyIsIm1heFRpbWVvdXRTZWNvbmRzIjo2MCwiZXh0cmEiOnsiYXJlRmVlc1Nwb25zb3JlZCI6dHJ1ZX19XX0="
+        ]
+      ],
+      "expected": {
+        "error": {
+          "code": "payment-failed",
+          "message": "the PAYMENT-REQUIRED header from https://api.example.com/quotes is not an x402 V2 challenge: x402Version Invalid input: expected 2"
+        }
+      }
+    },
+    {
+      "name": "x402-decimal-amount",
+      "request": {
+        "url": "https://api.example.com/quotes",
+        "method": "GET",
+        "body": null
+      },
+      "network": "testnet",
+      "headers": [
+        [
+          "PAYMENT-REQUIRED",
+          "eyJ4NDAyVmVyc2lvbiI6MiwicmVzb3VyY2UiOnsidXJsIjoiaHR0cHM6Ly9hcGkuZXhhbXBsZS5jb20vcXVvdGVzIiwiZGVzY3JpcHRpb24iOiJxdW90ZXMifSwiYWNjZXB0cyI6W3sic2NoZW1lIjoiZXhhY3QiLCJuZXR3b3JrIjoic3RlbGxhcjp0ZXN0bmV0IiwiYXNzZXQiOiJDQklFTFRLNllCWkpVNVVQMldXUUVVQ1lLTFBVNkFVTloyQlE0V1dGRUlFM1VTQ0lITVhRREFNQSIsImFtb3VudCI6IjEuNSIsInBheVRvIjoiR0NUSEQ3VENYWkNQSTRGWUpOU0U2RVBYNVBDQldZNEg2M1JJT1M3Uk4yS0tQRFA1TElaVkFIU0ciLCJtYXhUaW1lb3V0U2Vjb25kcyI6NjAsImV4dHJhIjp7ImFyZUZlZXNTcG9uc29yZWQiOnRydWV9fV19"
+        ]
+      ],
+      "expected": {
+        "error": {
+          "code": "payment-failed",
+          "message": "the PAYMENT-REQUIRED header from https://api.example.com/quotes is not an x402 V2 challenge: accepts.0.amount must be an integer string in base units"
+        }
+      }
+    },
+    {
+      "name": "x402-empty-accepts",
+      "request": {
+        "url": "https://api.example.com/quotes",
+        "method": "GET",
+        "body": null
+      },
+      "network": "testnet",
+      "headers": [
+        [
+          "PAYMENT-REQUIRED",
+          "eyJ4NDAyVmVyc2lvbiI6MiwicmVzb3VyY2UiOnsidXJsIjoiaHR0cHM6Ly9hcGkuZXhhbXBsZS5jb20vcXVvdGVzIiwiZGVzY3JpcHRpb24iOiJxdW90ZXMifSwiYWNjZXB0cyI6W119"
+        ]
+      ],
+      "expected": {
+        "error": {
+          "code": "payment-failed",
+          "message": "the PAYMENT-REQUIRED header from https://api.example.com/quotes is not an x402 V2 challenge: accepts Too small: expected array to have >=1 items"
+        }
+      }
+    },
+    {
+      "name": "mpp-charge-only",
+      "request": {
+        "url": "https://api.example.com/quotes",
+        "method": "GET",
+        "body": null
+      },
+      "network": "testnet",
+      "headers": [
+        [
+          "WWW-Authenticate",
+          "Payment id=\"c-charge\", realm=\"api.example.com\", method=\"stellar\", intent=\"charge\", request=\"eyJhbW91bnQiOiIxMDAwMCIsImN1cnJlbmN5IjoiQ0JJRUxUSzZZQlpKVTVVUDJXV1FFVUNZS0xQVTZBVU5aMkJRNFdXRkVJRTNVU0NJSE1YUURBTUEiLCJyZWNpcGllbnQiOiJHQ1RIRDdUQ1haQ1BJNEZZSk5TRTZFUFg1UENCV1k0SDYzUklPUzdSTjJLS1BEUDVMSVpWQUhTRyIsIm1ldGhvZERldGFpbHMiOnsibmV0d29yayI6InN0ZWxsYXI6dGVzdG5ldCJ9fQ\""
+        ]
+      ],
+      "expected": {
+        "offer": {
+          "resource": "https://api.example.com/quotes",
+          "amount": "10000",
+          "asset": "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA",
+          "payTo": "GCTHD7TCXZCPI4FYJNSE6EPX5PCBWY4H63RIOS7RN2KKPDP5LIZVAHSG",
+          "network": "testnet",
+          "models": ["mpp-charge"]
+        }
+      }
+    },
+    {
+      "name": "x402-and-mpp-charge-agree",
+      "request": {
+        "url": "https://api.example.com/quotes",
+        "method": "GET",
+        "body": null
+      },
+      "network": "testnet",
+      "headers": [
+        [
+          "PAYMENT-REQUIRED",
+          "eyJ4NDAyVmVyc2lvbiI6MiwicmVzb3VyY2UiOnsidXJsIjoiaHR0cHM6Ly9hcGkuZXhhbXBsZS5jb20vcXVvdGVzIiwiZGVzY3JpcHRpb24iOiJxdW90ZXMifSwiYWNjZXB0cyI6W3sic2NoZW1lIjoiZXhhY3QiLCJuZXR3b3JrIjoic3RlbGxhcjp0ZXN0bmV0IiwiYXNzZXQiOiJDQklFTFRLNllCWkpVNVVQMldXUUVVQ1lLTFBVNkFVTloyQlE0V1dGRUlFM1VTQ0lITVhRREFNQSIsImFtb3VudCI6IjEwMDAwIiwicGF5VG8iOiJHQ1RIRDdUQ1haQ1BJNEZZSk5TRTZFUFg1UENCV1k0SDYzUklPUzdSTjJLS1BEUDVMSVpWQUhTRyIsIm1heFRpbWVvdXRTZWNvbmRzIjo2MCwiZXh0cmEiOnsiYXJlRmVlc1Nwb25zb3JlZCI6dHJ1ZX19XX0="
+        ],
+        [
+          "WWW-Authenticate",
+          "Payment id=\"c-charge\", realm=\"api.example.com\", method=\"stellar\", intent=\"charge\", request=\"eyJhbW91bnQiOiIxMDAwMCIsImN1cnJlbmN5IjoiQ0JJRUxUSzZZQlpKVTVVUDJXV1FFVUNZS0xQVTZBVU5aMkJRNFdXRkVJRTNVU0NJSE1YUURBTUEiLCJyZWNpcGllbnQiOiJHQ1RIRDdUQ1haQ1BJNEZZSk5TRTZFUFg1UENCV1k0SDYzUklPUzdSTjJLS1BEUDVMSVpWQUhTRyIsIm1ldGhvZERldGFpbHMiOnsibmV0d29yayI6InN0ZWxsYXI6dGVzdG5ldCJ9fQ\""
+        ]
+      ],
+      "expected": {
+        "offer": {
+          "resource": "https://api.example.com/quotes",
+          "amount": "10000",
+          "asset": "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA",
+          "payTo": "GCTHD7TCXZCPI4FYJNSE6EPX5PCBWY4H63RIOS7RN2KKPDP5LIZVAHSG",
+          "network": "testnet",
+          "models": ["x402", "mpp-charge"]
+        }
+      }
+    },
+    {
+      "name": "x402-classic-asset-and-mpp-charge-sac",
+      "request": {
+        "url": "https://api.example.com/quotes",
+        "method": "GET",
+        "body": null
+      },
+      "network": "testnet",
+      "headers": [
+        [
+          "PAYMENT-REQUIRED",
+          "eyJ4NDAyVmVyc2lvbiI6MiwicmVzb3VyY2UiOnsidXJsIjoiaHR0cHM6Ly9hcGkuZXhhbXBsZS5jb20vcXVvdGVzIiwiZGVzY3JpcHRpb24iOiJxdW90ZXMifSwiYWNjZXB0cyI6W3sic2NoZW1lIjoiZXhhY3QiLCJuZXR3b3JrIjoic3RlbGxhcjp0ZXN0bmV0IiwiYXNzZXQiOiJVU0RDOkdBWEtRRVY3T1hCQUFHS0RXRkxPSVQyR1JVVFRZUlA3VUNUTUpWU0hRUU9CUVVTM1BLSkZCSU1BIiwiYW1vdW50IjoiMTAwMDAiLCJwYXlUbyI6IkdDVEhEN1RDWFpDUEk0RllKTlNFNkVQWDVQQ0JXWTRINjNSSU9TN1JOMktLUERQNUxJWlZBSFNHIiwibWF4VGltZW91dFNlY29uZHMiOjYwLCJleHRyYSI6eyJhcmVGZWVzU3BvbnNvcmVkIjp0cnVlfX1dfQ=="
+        ],
+        [
+          "WWW-Authenticate",
+          "Payment id=\"c-charge\", realm=\"api.example.com\", method=\"stellar\", intent=\"charge\", request=\"eyJhbW91bnQiOiIxMDAwMCIsImN1cnJlbmN5IjoiQ0I3UU9JU0NXQlQ3SUVFV1NVWkpaUlpES1RERDI2Nk42WUJETkRXNlFISFZONldENklFWUpCTlkiLCJyZWNpcGllbnQiOiJHQ1RIRDdUQ1haQ1BJNEZZSk5TRTZFUFg1UENCV1k0SDYzUklPUzdSTjJLS1BEUDVMSVpWQUhTRyIsIm1ldGhvZERldGFpbHMiOnsibmV0d29yayI6InN0ZWxsYXI6dGVzdG5ldCJ9fQ\""
+        ]
+      ],
+      "expected": {
+        "offer": {
+          "resource": "https://api.example.com/quotes",
+          "amount": "10000",
+          "asset": "USDC:GAXKQEV7OXBAAGKDWFLOIT2GRUTTYRP7UCTMJVSHQQOBQUS3PKJFBIMA",
+          "payTo": "GCTHD7TCXZCPI4FYJNSE6EPX5PCBWY4H63RIOS7RN2KKPDP5LIZVAHSG",
+          "network": "testnet",
+          "models": ["x402", "mpp-charge"]
+        }
+      }
+    },
+    {
+      "name": "x402-and-mpp-charge-disagree-on-amount",
+      "request": {
+        "url": "https://api.example.com/quotes",
+        "method": "GET",
+        "body": null
+      },
+      "network": "testnet",
+      "headers": [
+        [
+          "PAYMENT-REQUIRED",
+          "eyJ4NDAyVmVyc2lvbiI6MiwicmVzb3VyY2UiOnsidXJsIjoiaHR0cHM6Ly9hcGkuZXhhbXBsZS5jb20vcXVvdGVzIiwiZGVzY3JpcHRpb24iOiJxdW90ZXMifSwiYWNjZXB0cyI6W3sic2NoZW1lIjoiZXhhY3QiLCJuZXR3b3JrIjoic3RlbGxhcjp0ZXN0bmV0IiwiYXNzZXQiOiJDQklFTFRLNllCWkpVNVVQMldXUUVVQ1lLTFBVNkFVTloyQlE0V1dGRUlFM1VTQ0lITVhRREFNQSIsImFtb3VudCI6IjEwMDAwIiwicGF5VG8iOiJHQ1RIRDdUQ1haQ1BJNEZZSk5TRTZFUFg1UENCV1k0SDYzUklPUzdSTjJLS1BEUDVMSVpWQUhTRyIsIm1heFRpbWVvdXRTZWNvbmRzIjo2MCwiZXh0cmEiOnsiYXJlRmVlc1Nwb25zb3JlZCI6dHJ1ZX19XX0="
+        ],
+        [
+          "WWW-Authenticate",
+          "Payment id=\"c-charge\", realm=\"api.example.com\", method=\"stellar\", intent=\"charge\", request=\"eyJhbW91bnQiOiIxMDAwMSIsImN1cnJlbmN5IjoiQ0JJRUxUSzZZQlpKVTVVUDJXV1FFVUNZS0xQVTZBVU5aMkJRNFdXRkVJRTNVU0NJSE1YUURBTUEiLCJyZWNpcGllbnQiOiJHQ1RIRDdUQ1haQ1BJNEZZSk5TRTZFUFg1UENCV1k0SDYzUklPUzdSTjJLS1BEUDVMSVpWQUhTRyIsIm1ldGhvZERldGFpbHMiOnsibmV0d29yayI6InN0ZWxsYXI6dGVzdG5ldCJ9fQ\""
+        ]
+      ],
+      "expected": {
+        "error": {
+          "code": "payment-failed",
+          "message": "the 402 from https://api.example.com/quotes asks for different terms over x402 and MPP charge; refusing to pick one"
+        }
+      }
+    },
+    {
+      "name": "x402-and-mpp-charge-disagree-on-payee",
+      "request": {
+        "url": "https://api.example.com/quotes",
+        "method": "GET",
+        "body": null
+      },
+      "network": "testnet",
+      "headers": [
+        [
+          "PAYMENT-REQUIRED",
+          "eyJ4NDAyVmVyc2lvbiI6MiwicmVzb3VyY2UiOnsidXJsIjoiaHR0cHM6Ly9hcGkuZXhhbXBsZS5jb20vcXVvdGVzIiwiZGVzY3JpcHRpb24iOiJxdW90ZXMifSwiYWNjZXB0cyI6W3sic2NoZW1lIjoiZXhhY3QiLCJuZXR3b3JrIjoic3RlbGxhcjp0ZXN0bmV0IiwiYXNzZXQiOiJDQklFTFRLNllCWkpVNVVQMldXUUVVQ1lLTFBVNkFVTloyQlE0V1dGRUlFM1VTQ0lITVhRREFNQSIsImFtb3VudCI6IjEwMDAwIiwicGF5VG8iOiJHQ1RIRDdUQ1haQ1BJNEZZSk5TRTZFUFg1UENCV1k0SDYzUklPUzdSTjJLS1BEUDVMSVpWQUhTRyIsIm1heFRpbWVvdXRTZWNvbmRzIjo2MCwiZXh0cmEiOnsiYXJlRmVlc1Nwb25zb3JlZCI6dHJ1ZX19XX0="
+        ],
+        [
+          "WWW-Authenticate",
+          "Payment id=\"c-charge\", realm=\"api.example.com\", method=\"stellar\", intent=\"charge\", request=\"eyJhbW91bnQiOiIxMDAwMCIsImN1cnJlbmN5IjoiQ0JJRUxUSzZZQlpKVTVVUDJXV1FFVUNZS0xQVTZBVU5aMkJRNFdXRkVJRTNVU0NJSE1YUURBTUEiLCJyZWNpcGllbnQiOiJHQVhLUUVWN09YQkFBR0tEV0ZMT0lUMkdSVVRUWVJQN1VDVE1KVlNIUVFPQlFVUzNQS0pGQklNQSIsIm1ldGhvZERldGFpbHMiOnsibmV0d29yayI6InN0ZWxsYXI6dGVzdG5ldCJ9fQ\""
+        ]
+      ],
+      "expected": {
+        "error": {
+          "code": "payment-failed",
+          "message": "the 402 from https://api.example.com/quotes asks for different terms over x402 and MPP charge; refusing to pick one"
+        }
+      }
+    },
+    {
+      "name": "mpp-channel-only",
+      "request": {
+        "url": "https://api.example.com/quotes",
+        "method": "GET",
+        "body": null
+      },
+      "network": "testnet",
+      "headers": [
+        [
+          "WWW-Authenticate",
+          "Payment id=\"c-channel\", realm=\"api.example.com\", method=\"stellar\", intent=\"channel\", request=\"eyJhbW91bnQiOiIxMDAwMCIsImNoYW5uZWwiOiJDQUFRQ0FJQkFFQVFDQUlCQUVBUUNBSUJBRUFRQ0FJQkFFQVFDQUlCQUVBUUNBSUJBRUFRQzUyNiIsIm1ldGhvZERldGFpbHMiOnsibmV0d29yayI6InRlc3RuZXQifX0\""
+        ]
+      ],
+      "expected": {
+        "error": {
+          "code": "payment-failed",
+          "message": "the 402 from https://api.example.com/quotes offers only an MPP channel, which names no payee or asset"
+        }
+      }
+    },
+    {
+      "name": "x402-and-mpp-channel",
+      "request": {
+        "url": "https://api.example.com/quotes",
+        "method": "GET",
+        "body": null
+      },
+      "network": "testnet",
+      "headers": [
+        [
+          "PAYMENT-REQUIRED",
+          "eyJ4NDAyVmVyc2lvbiI6MiwicmVzb3VyY2UiOnsidXJsIjoiaHR0cHM6Ly9hcGkuZXhhbXBsZS5jb20vcXVvdGVzIiwiZGVzY3JpcHRpb24iOiJxdW90ZXMifSwiYWNjZXB0cyI6W3sic2NoZW1lIjoiZXhhY3QiLCJuZXR3b3JrIjoic3RlbGxhcjp0ZXN0bmV0IiwiYXNzZXQiOiJDQklFTFRLNllCWkpVNVVQMldXUUVVQ1lLTFBVNkFVTloyQlE0V1dGRUlFM1VTQ0lITVhRREFNQSIsImFtb3VudCI6IjEwMDAwIiwicGF5VG8iOiJHQ1RIRDdUQ1haQ1BJNEZZSk5TRTZFUFg1UENCV1k0SDYzUklPUzdSTjJLS1BEUDVMSVpWQUhTRyIsIm1heFRpbWVvdXRTZWNvbmRzIjo2MCwiZXh0cmEiOnsiYXJlRmVlc1Nwb25zb3JlZCI6dHJ1ZX19XX0="
+        ],
+        [
+          "WWW-Authenticate",
+          "Payment id=\"c-channel\", realm=\"api.example.com\", method=\"stellar\", intent=\"channel\", request=\"eyJhbW91bnQiOiIxMDAwMCIsImNoYW5uZWwiOiJDQUFRQ0FJQkFFQVFDQUlCQUVBUUNBSUJBRUFRQ0FJQkFFQVFDQUlCQUVBUUNBSUJBRUFRQzUyNiIsIm1ldGhvZERldGFpbHMiOnsibmV0d29yayI6InRlc3RuZXQifX0\""
+        ]
+      ],
+      "expected": {
+        "offer": {
+          "resource": "https://api.example.com/quotes",
+          "amount": "10000",
+          "asset": "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA",
+          "payTo": "GCTHD7TCXZCPI4FYJNSE6EPX5PCBWY4H63RIOS7RN2KKPDP5LIZVAHSG",
+          "network": "testnet",
+          "models": ["x402", "mpp-channel"]
+        }
+      }
+    },
+    {
+      "name": "x402-and-mpp-channel-other-amount",
+      "request": {
+        "url": "https://api.example.com/quotes",
+        "method": "GET",
+        "body": null
+      },
+      "network": "testnet",
+      "headers": [
+        [
+          "PAYMENT-REQUIRED",
+          "eyJ4NDAyVmVyc2lvbiI6MiwicmVzb3VyY2UiOnsidXJsIjoiaHR0cHM6Ly9hcGkuZXhhbXBsZS5jb20vcXVvdGVzIiwiZGVzY3JpcHRpb24iOiJxdW90ZXMifSwiYWNjZXB0cyI6W3sic2NoZW1lIjoiZXhhY3QiLCJuZXR3b3JrIjoic3RlbGxhcjp0ZXN0bmV0IiwiYXNzZXQiOiJDQklFTFRLNllCWkpVNVVQMldXUUVVQ1lLTFBVNkFVTloyQlE0V1dGRUlFM1VTQ0lITVhRREFNQSIsImFtb3VudCI6IjEwMDAwIiwicGF5VG8iOiJHQ1RIRDdUQ1haQ1BJNEZZSk5TRTZFUFg1UENCV1k0SDYzUklPUzdSTjJLS1BEUDVMSVpWQUhTRyIsIm1heFRpbWVvdXRTZWNvbmRzIjo2MCwiZXh0cmEiOnsiYXJlRmVlc1Nwb25zb3JlZCI6dHJ1ZX19XX0="
+        ],
+        [
+          "WWW-Authenticate",
+          "Payment id=\"c-channel\", realm=\"api.example.com\", method=\"stellar\", intent=\"channel\", request=\"eyJhbW91bnQiOiI1IiwiY2hhbm5lbCI6IkNBQVFDQUlCQUVBUUNBSUJBRUFRQ0FJQkFFQVFDQUlCQUVBUUNBSUJBRUFRQ0FJQkFFQVFDNTI2IiwibWV0aG9kRGV0YWlscyI6eyJuZXR3b3JrIjoidGVzdG5ldCJ9fQ\""
+        ]
+      ],
+      "expected": {
+        "error": {
+          "code": "payment-failed",
+          "message": "the 402 from https://api.example.com/quotes asks for 5 over an MPP channel and 10000 otherwise"
+        }
+      }
+    },
+    {
+      "name": "all-three-in-one-header",
+      "request": {
+        "url": "https://api.example.com/quotes",
+        "method": "GET",
+        "body": null
+      },
+      "network": "testnet",
+      "headers": [
+        [
+          "PAYMENT-REQUIRED",
+          "eyJ4NDAyVmVyc2lvbiI6MiwicmVzb3VyY2UiOnsidXJsIjoiaHR0cHM6Ly9hcGkuZXhhbXBsZS5jb20vcXVvdGVzIiwiZGVzY3JpcHRpb24iOiJxdW90ZXMifSwiYWNjZXB0cyI6W3sic2NoZW1lIjoiZXhhY3QiLCJuZXR3b3JrIjoic3RlbGxhcjp0ZXN0bmV0IiwiYXNzZXQiOiJDQklFTFRLNllCWkpVNVVQMldXUUVVQ1lLTFBVNkFVTloyQlE0V1dGRUlFM1VTQ0lITVhRREFNQSIsImFtb3VudCI6IjEwMDAwIiwicGF5VG8iOiJHQ1RIRDdUQ1haQ1BJNEZZSk5TRTZFUFg1UENCV1k0SDYzUklPUzdSTjJLS1BEUDVMSVpWQUhTRyIsIm1heFRpbWVvdXRTZWNvbmRzIjo2MCwiZXh0cmEiOnsiYXJlRmVlc1Nwb25zb3JlZCI6dHJ1ZX19XX0="
+        ],
+        [
+          "WWW-Authenticate",
+          "Payment id=\"c-charge\", realm=\"api.example.com\", method=\"stellar\", intent=\"charge\", request=\"eyJhbW91bnQiOiIxMDAwMCIsImN1cnJlbmN5IjoiQ0JJRUxUSzZZQlpKVTVVUDJXV1FFVUNZS0xQVTZBVU5aMkJRNFdXRkVJRTNVU0NJSE1YUURBTUEiLCJyZWNpcGllbnQiOiJHQ1RIRDdUQ1haQ1BJNEZZSk5TRTZFUFg1UENCV1k0SDYzUklPUzdSTjJLS1BEUDVMSVpWQUhTRyIsIm1ldGhvZERldGFpbHMiOnsibmV0d29yayI6InN0ZWxsYXI6dGVzdG5ldCJ9fQ\", Payment id=\"c-channel\", realm=\"api.example.com\", method=\"stellar\", intent=\"channel\", request=\"eyJhbW91bnQiOiIxMDAwMCIsImNoYW5uZWwiOiJDQUFRQ0FJQkFFQVFDQUlCQUVBUUNBSUJBRUFRQ0FJQkFFQVFDQUlCQUVBUUNBSUJBRUFRQzUyNiIsIm1ldGhvZERldGFpbHMiOnsibmV0d29yayI6InRlc3RuZXQifX0\""
+        ]
+      ],
+      "expected": {
+        "offer": {
+          "resource": "https://api.example.com/quotes",
+          "amount": "10000",
+          "asset": "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA",
+          "payTo": "GCTHD7TCXZCPI4FYJNSE6EPX5PCBWY4H63RIOS7RN2KKPDP5LIZVAHSG",
+          "network": "testnet",
+          "models": ["x402", "mpp-charge", "mpp-channel"]
+        }
+      }
+    },
+    {
+      "name": "all-three-in-two-headers",
+      "request": {
+        "url": "https://api.example.com/quotes",
+        "method": "GET",
+        "body": null
+      },
+      "network": "testnet",
+      "headers": [
+        [
+          "PAYMENT-REQUIRED",
+          "eyJ4NDAyVmVyc2lvbiI6MiwicmVzb3VyY2UiOnsidXJsIjoiaHR0cHM6Ly9hcGkuZXhhbXBsZS5jb20vcXVvdGVzIiwiZGVzY3JpcHRpb24iOiJxdW90ZXMifSwiYWNjZXB0cyI6W3sic2NoZW1lIjoiZXhhY3QiLCJuZXR3b3JrIjoic3RlbGxhcjp0ZXN0bmV0IiwiYXNzZXQiOiJDQklFTFRLNllCWkpVNVVQMldXUUVVQ1lLTFBVNkFVTloyQlE0V1dGRUlFM1VTQ0lITVhRREFNQSIsImFtb3VudCI6IjEwMDAwIiwicGF5VG8iOiJHQ1RIRDdUQ1haQ1BJNEZZSk5TRTZFUFg1UENCV1k0SDYzUklPUzdSTjJLS1BEUDVMSVpWQUhTRyIsIm1heFRpbWVvdXRTZWNvbmRzIjo2MCwiZXh0cmEiOnsiYXJlRmVlc1Nwb25zb3JlZCI6dHJ1ZX19XX0="
+        ],
+        [
+          "WWW-Authenticate",
+          "Payment id=\"c-charge\", realm=\"api.example.com\", method=\"stellar\", intent=\"charge\", request=\"eyJhbW91bnQiOiIxMDAwMCIsImN1cnJlbmN5IjoiQ0JJRUxUSzZZQlpKVTVVUDJXV1FFVUNZS0xQVTZBVU5aMkJRNFdXRkVJRTNVU0NJSE1YUURBTUEiLCJyZWNpcGllbnQiOiJHQ1RIRDdUQ1haQ1BJNEZZSk5TRTZFUFg1UENCV1k0SDYzUklPUzdSTjJLS1BEUDVMSVpWQUhTRyIsIm1ldGhvZERldGFpbHMiOnsibmV0d29yayI6InN0ZWxsYXI6dGVzdG5ldCJ9fQ\""
+        ],
+        [
+          "WWW-Authenticate",
+          "Payment id=\"c-channel\", realm=\"api.example.com\", method=\"stellar\", intent=\"channel\", request=\"eyJhbW91bnQiOiIxMDAwMCIsImNoYW5uZWwiOiJDQUFRQ0FJQkFFQVFDQUlCQUVBUUNBSUJBRUFRQ0FJQkFFQVFDQUlCQUVBUUNBSUJBRUFRQzUyNiIsIm1ldGhvZERldGFpbHMiOnsibmV0d29yayI6InRlc3RuZXQifX0\""
+        ]
+      ],
+      "expected": {
+        "offer": {
+          "resource": "https://api.example.com/quotes",
+          "amount": "10000",
+          "asset": "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA",
+          "payTo": "GCTHD7TCXZCPI4FYJNSE6EPX5PCBWY4H63RIOS7RN2KKPDP5LIZVAHSG",
+          "network": "testnet",
+          "models": ["x402", "mpp-charge", "mpp-channel"]
+        }
+      }
+    },
+    {
+      "name": "bearer-challenge-is-not-mpp",
+      "request": {
+        "url": "https://api.example.com/quotes",
+        "method": "GET",
+        "body": null
+      },
+      "network": "testnet",
+      "headers": [
+        [
+          "PAYMENT-REQUIRED",
+          "eyJ4NDAyVmVyc2lvbiI6MiwicmVzb3VyY2UiOnsidXJsIjoiaHR0cHM6Ly9hcGkuZXhhbXBsZS5jb20vcXVvdGVzIiwiZGVzY3JpcHRpb24iOiJxdW90ZXMifSwiYWNjZXB0cyI6W3sic2NoZW1lIjoiZXhhY3QiLCJuZXR3b3JrIjoic3RlbGxhcjp0ZXN0bmV0IiwiYXNzZXQiOiJDQklFTFRLNllCWkpVNVVQMldXUUVVQ1lLTFBVNkFVTloyQlE0V1dGRUlFM1VTQ0lITVhRREFNQSIsImFtb3VudCI6IjEwMDAwIiwicGF5VG8iOiJHQ1RIRDdUQ1haQ1BJNEZZSk5TRTZFUFg1UENCV1k0SDYzUklPUzdSTjJLS1BEUDVMSVpWQUhTRyIsIm1heFRpbWVvdXRTZWNvbmRzIjo2MCwiZXh0cmEiOnsiYXJlRmVlc1Nwb25zb3JlZCI6dHJ1ZX19XX0="
+        ],
+        ["WWW-Authenticate", "Bearer realm=\"api.example.com\""]
+      ],
+      "expected": {
+        "offer": {
+          "resource": "https://api.example.com/quotes",
+          "amount": "10000",
+          "asset": "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA",
+          "payTo": "GCTHD7TCXZCPI4FYJNSE6EPX5PCBWY4H63RIOS7RN2KKPDP5LIZVAHSG",
+          "network": "testnet",
+          "models": ["x402"]
+        }
+      }
+    },
+    {
+      "name": "malformed-payment-challenge-is-ignored",
+      "request": {
+        "url": "https://api.example.com/quotes",
+        "method": "GET",
+        "body": null
+      },
+      "network": "testnet",
+      "headers": [
+        [
+          "PAYMENT-REQUIRED",
+          "eyJ4NDAyVmVyc2lvbiI6MiwicmVzb3VyY2UiOnsidXJsIjoiaHR0cHM6Ly9hcGkuZXhhbXBsZS5jb20vcXVvdGVzIiwiZGVzY3JpcHRpb24iOiJxdW90ZXMifSwiYWNjZXB0cyI6W3sic2NoZW1lIjoiZXhhY3QiLCJuZXR3b3JrIjoic3RlbGxhcjp0ZXN0bmV0IiwiYXNzZXQiOiJDQklFTFRLNllCWkpVNVVQMldXUUVVQ1lLTFBVNkFVTloyQlE0V1dGRUlFM1VTQ0lITVhRREFNQSIsImFtb3VudCI6IjEwMDAwIiwicGF5VG8iOiJHQ1RIRDdUQ1haQ1BJNEZZSk5TRTZFUFg1UENCV1k0SDYzUklPUzdSTjJLS1BEUDVMSVpWQUhTRyIsIm1heFRpbWVvdXRTZWNvbmRzIjo2MCwiZXh0cmEiOnsiYXJlRmVlc1Nwb25zb3JlZCI6dHJ1ZX19XX0="
+        ],
+        [
+          "WWW-Authenticate",
+          "Payment id=\"x\", realm=\"api.example.com\", method=\"stellar\", intent=\"charge\""
+        ]
+      ],
+      "expected": {
+        "offer": {
+          "resource": "https://api.example.com/quotes",
+          "amount": "10000",
+          "asset": "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA",
+          "payTo": "GCTHD7TCXZCPI4FYJNSE6EPX5PCBWY4H63RIOS7RN2KKPDP5LIZVAHSG",
+          "network": "testnet",
+          "models": ["x402"]
+        }
+      }
+    },
+    {
+      "name": "mpp-charge-without-network-is-not-an-offer",
+      "request": {
+        "url": "https://api.example.com/quotes",
+        "method": "GET",
+        "body": null
+      },
+      "network": "testnet",
+      "headers": [
+        [
+          "WWW-Authenticate",
+          "Payment id=\"c-charge\", realm=\"api.example.com\", method=\"stellar\", intent=\"charge\", request=\"eyJhbW91bnQiOiIxMDAwMCIsImN1cnJlbmN5IjoiQ0JJRUxUSzZZQlpKVTVVUDJXV1FFVUNZS0xQVTZBVU5aMkJRNFdXRkVJRTNVU0NJSE1YUURBTUEiLCJyZWNpcGllbnQiOiJHQ1RIRDdUQ1haQ1BJNEZZSk5TRTZFUFg1UENCV1k0SDYzUklPUzdSTjJLS1BEUDVMSVpWQUhTRyJ9\""
+        ]
+      ],
+      "expected": {
+        "error": {
+          "code": "payment-failed",
+          "message": "the 402 from https://api.example.com/quotes has no x402 or MPP challenge for Stellar testnet"
+        }
+      }
+    },
+    {
+      "name": "mpp-charge-other-method-is-ignored",
+      "request": {
+        "url": "https://api.example.com/quotes",
+        "method": "GET",
+        "body": null
+      },
+      "network": "testnet",
+      "headers": [
+        [
+          "WWW-Authenticate",
+          "Payment id=\"c-charge\", realm=\"api.example.com\", method=\"tempo\", intent=\"charge\", request=\"eyJhbW91bnQiOiIxMDAwMCIsImN1cnJlbmN5IjoiQ0JJRUxUSzZZQlpKVTVVUDJXV1FFVUNZS0xQVTZBVU5aMkJRNFdXRkVJRTNVU0NJSE1YUURBTUEiLCJyZWNpcGllbnQiOiJHQ1RIRDdUQ1haQ1BJNEZZSk5TRTZFUFg1UENCV1k0SDYzUklPUzdSTjJLS1BEUDVMSVpWQUhTRyIsIm1ldGhvZERldGFpbHMiOnsibmV0d29yayI6InN0ZWxsYXI6dGVzdG5ldCJ9fQ\""
+        ]
+      ],
+      "expected": {
+        "error": {
+          "code": "payment-failed",
+          "message": "the 402 from https://api.example.com/quotes has no x402 or MPP challenge for Stellar testnet"
+        }
+      }
+    },
+    {
+      "name": "mpp-charge-other-network-is-ignored",
+      "request": {
+        "url": "https://api.example.com/quotes",
+        "method": "GET",
+        "body": null
+      },
+      "network": "testnet",
+      "headers": [
+        [
+          "WWW-Authenticate",
+          "Payment id=\"c-charge\", realm=\"api.example.com\", method=\"stellar\", intent=\"charge\", request=\"eyJhbW91bnQiOiIxMDAwMCIsImN1cnJlbmN5IjoiQ0JJRUxUSzZZQlpKVTVVUDJXV1FFVUNZS0xQVTZBVU5aMkJRNFdXRkVJRTNVU0NJSE1YUURBTUEiLCJyZWNpcGllbnQiOiJHQ1RIRDdUQ1haQ1BJNEZZSk5TRTZFUFg1UENCV1k0SDYzUklPUzdSTjJLS1BEUDVMSVpWQUhTRyIsIm1ldGhvZERldGFpbHMiOnsibmV0d29yayI6InN0ZWxsYXI6cHVibmV0In19\""
+        ]
+      ],
+      "expected": {
+        "error": {
+          "code": "payment-failed",
+          "message": "the 402 from https://api.example.com/quotes has no x402 or MPP challenge for Stellar testnet"
+        }
+      }
+    },
+    {
+      "name": "mpp-charge-escaped-quoted-values",
+      "request": {
+        "url": "https://api.example.com/quotes",
+        "method": "GET",
+        "body": null
+      },
+      "network": "testnet",
+      "headers": [
+        [
+          "WWW-Authenticate",
+          "Payment id=\"c-charge\", realm=\"api.example.com\", method=\"stellar\", intent=\"charge\", request=\"eyJhbW91bnQiOiIxMDAwMCIsImN1cnJlbmN5IjoiQ0JJRUxUSzZZQlpKVTVVUDJXV1FFVUNZS0xQVTZBVU5aMkJRNFdXRkVJRTNVU0NJSE1YUURBTUEiLCJyZWNpcGllbnQiOiJHQ1RIRDdUQ1haQ1BJNEZZSk5TRTZFUFg1UENCV1k0SDYzUklPUzdSTjJLS1BEUDVMSVpWQUhTRyIsIm1ldGhvZERldGFpbHMiOnsibmV0d29yayI6InN0ZWxsYXI6dGVzdG5ldCJ9fQ\", description=\"a \\\"quoted\\\" note\""
+        ]
+      ],
+      "expected": {
+        "offer": {
+          "resource": "https://api.example.com/quotes",
+          "amount": "10000",
+          "asset": "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA",
+          "payTo": "GCTHD7TCXZCPI4FYJNSE6EPX5PCBWY4H63RIOS7RN2KKPDP5LIZVAHSG",
+          "network": "testnet",
+          "models": ["mpp-charge"]
+        }
+      }
+    },
+    {
+      "name": "body-bound-resource",
+      "request": {
+        "url": "https://api.example.com/quotes",
+        "method": "POST",
+        "body": "{\"symbol\":\"XLM\"}"
+      },
+      "network": "testnet",
+      "headers": [
+        [
+          "PAYMENT-REQUIRED",
+          "eyJ4NDAyVmVyc2lvbiI6MiwicmVzb3VyY2UiOnsidXJsIjoiaHR0cHM6Ly9hcGkuZXhhbXBsZS5jb20vcXVvdGVzI2JvZHktc2hhMjU2PXJ2WGZuZG92bVRYdWNSUGt0NUlVekZXRV9BTVVKOXpCQmJLWWxsMERIY3MifSwiYWNjZXB0cyI6W3sic2NoZW1lIjoiZXhhY3QiLCJuZXR3b3JrIjoic3RlbGxhcjp0ZXN0bmV0IiwiYXNzZXQiOiJDQklFTFRLNllCWkpVNVVQMldXUUVVQ1lLTFBVNkFVTloyQlE0V1dGRUlFM1VTQ0lITVhRREFNQSIsImFtb3VudCI6IjEwMDAwIiwicGF5VG8iOiJHQ1RIRDdUQ1haQ1BJNEZZSk5TRTZFUFg1UENCV1k0SDYzUklPUzdSTjJLS1BEUDVMSVpWQUhTRyIsIm1heFRpbWVvdXRTZWNvbmRzIjo2MCwiZXh0cmEiOnsiYXJlRmVlc1Nwb25zb3JlZCI6dHJ1ZX19XX0="
+        ]
+      ],
+      "expected": {
+        "offer": {
+          "resource": "https://api.example.com/quotes#body-sha256=rvXfndovmTXucRPkt5IUzFWE_AMUJ9zBBbKYll0DHcs",
+          "amount": "10000",
+          "asset": "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA",
+          "payTo": "GCTHD7TCXZCPI4FYJNSE6EPX5PCBWY4H63RIOS7RN2KKPDP5LIZVAHSG",
+          "network": "testnet",
+          "models": ["x402"]
+        }
+      }
+    },
+    {
+      "name": "body-bound-resource-other-body",
+      "request": {
+        "url": "https://api.example.com/quotes",
+        "method": "POST",
+        "body": "{\"symbol\":\"BTC\"}"
+      },
+      "network": "testnet",
+      "headers": [
+        [
+          "PAYMENT-REQUIRED",
+          "eyJ4NDAyVmVyc2lvbiI6MiwicmVzb3VyY2UiOnsidXJsIjoiaHR0cHM6Ly9hcGkuZXhhbXBsZS5jb20vcXVvdGVzI2JvZHktc2hhMjU2PXJ2WGZuZG92bVRYdWNSUGt0NUlVekZXRV9BTVVKOXpCQmJLWWxsMERIY3MifSwiYWNjZXB0cyI6W3sic2NoZW1lIjoiZXhhY3QiLCJuZXR3b3JrIjoic3RlbGxhcjp0ZXN0bmV0IiwiYXNzZXQiOiJDQklFTFRLNllCWkpVNVVQMldXUUVVQ1lLTFBVNkFVTloyQlE0V1dGRUlFM1VTQ0lITVhRREFNQSIsImFtb3VudCI6IjEwMDAwIiwicGF5VG8iOiJHQ1RIRDdUQ1haQ1BJNEZZSk5TRTZFUFg1UENCV1k0SDYzUklPUzdSTjJLS1BEUDVMSVpWQUhTRyIsIm1heFRpbWVvdXRTZWNvbmRzIjo2MCwiZXh0cmEiOnsiYXJlRmVlc1Nwb25zb3JlZCI6dHJ1ZX19XX0="
+        ]
+      ],
+      "expected": {
+        "error": {
+          "code": "payment-failed",
+          "message": "the 402 from https://api.example.com/quotes is for a different request body"
+        }
+      }
+    },
+    {
+      "name": "no-challenge",
+      "request": {
+        "url": "https://api.example.com/quotes",
+        "method": "GET",
+        "body": null
+      },
+      "network": "testnet",
+      "headers": [],
+      "expected": {
+        "error": {
+          "code": "payment-failed",
+          "message": "the 402 from https://api.example.com/quotes has no x402 or MPP challenge for Stellar testnet"
+        }
+      }
+    }
+  ],
+  "router": [
+    {
+      "name": "offer-prefers-x402",
+      "options": {},
+      "input": {
+        "counterparty": "GCTHD7TCXZCPI4FYJNSE6EPX5PCBWY4H63RIOS7RN2KKPDP5LIZVAHSG",
+        "resource": "https://api.example.com/quotes",
+        "offer": {
+          "resource": "https://api.example.com/quotes",
+          "amount": "10000",
+          "asset": "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA",
+          "payTo": "GCTHD7TCXZCPI4FYJNSE6EPX5PCBWY4H63RIOS7RN2KKPDP5LIZVAHSG",
+          "network": "testnet",
+          "models": ["mpp-channel", "mpp-charge", "x402"]
+        }
+      },
+      "expected": {
+        "decision": {
+          "model": "x402",
+          "reason": "offer"
+        }
+      }
+    },
+    {
+      "name": "offer-without-x402",
+      "options": {},
+      "input": {
+        "counterparty": "GCTHD7TCXZCPI4FYJNSE6EPX5PCBWY4H63RIOS7RN2KKPDP5LIZVAHSG",
+        "resource": "https://api.example.com/quotes",
+        "offer": {
+          "resource": "https://api.example.com/quotes",
+          "amount": "10000",
+          "asset": "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA",
+          "payTo": "GCTHD7TCXZCPI4FYJNSE6EPX5PCBWY4H63RIOS7RN2KKPDP5LIZVAHSG",
+          "network": "testnet",
+          "models": ["mpp-channel", "mpp-charge"]
+        }
+      },
+      "expected": {
+        "decision": {
+          "model": "mpp-charge",
+          "reason": "offer"
+        }
+      }
+    },
+    {
+      "name": "policy-narrows-models",
+      "options": {},
+      "input": {
+        "counterparty": "GCTHD7TCXZCPI4FYJNSE6EPX5PCBWY4H63RIOS7RN2KKPDP5LIZVAHSG",
+        "resource": "https://api.example.com/quotes",
+        "offer": {
+          "resource": "https://api.example.com/quotes",
+          "amount": "10000",
+          "asset": "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA",
+          "payTo": "GCTHD7TCXZCPI4FYJNSE6EPX5PCBWY4H63RIOS7RN2KKPDP5LIZVAHSG",
+          "network": "testnet",
+          "models": ["x402", "mpp-charge"]
+        },
+        "allowedModels": ["mpp-charge"]
+      },
+      "expected": {
+        "decision": {
+          "model": "mpp-charge",
+          "reason": "offer"
+        }
+      }
+    },
+    {
+      "name": "no-viable-model",
+      "options": {},
+      "input": {
+        "counterparty": "GCTHD7TCXZCPI4FYJNSE6EPX5PCBWY4H63RIOS7RN2KKPDP5LIZVAHSG",
+        "resource": "https://api.example.com/quotes",
+        "offer": {
+          "resource": "https://api.example.com/quotes",
+          "amount": "10000",
+          "asset": "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA",
+          "payTo": "GCTHD7TCXZCPI4FYJNSE6EPX5PCBWY4H63RIOS7RN2KKPDP5LIZVAHSG",
+          "network": "testnet",
+          "models": ["x402"]
+        },
+        "allowedModels": ["mpp-charge"]
+      },
+      "expected": {
+        "error": {
+          "code": "no-viable-model",
+          "message": "offer for https://api.example.com/quotes accepts [x402], policy allows [mpp-charge]"
+        }
+      }
+    },
+    {
+      "name": "override-wins",
+      "options": {},
+      "input": {
+        "counterparty": "GCTHD7TCXZCPI4FYJNSE6EPX5PCBWY4H63RIOS7RN2KKPDP5LIZVAHSG",
+        "resource": "https://api.example.com/quotes",
+        "offer": {
+          "resource": "https://api.example.com/quotes",
+          "amount": "10000",
+          "asset": "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA",
+          "payTo": "GCTHD7TCXZCPI4FYJNSE6EPX5PCBWY4H63RIOS7RN2KKPDP5LIZVAHSG",
+          "network": "testnet",
+          "models": ["x402"]
+        },
+        "override": "mpp-charge"
+      },
+      "expected": {
+        "decision": {
+          "model": "mpp-charge",
+          "reason": "override"
+        }
+      }
+    },
+    {
+      "name": "override-channel-quarantined",
+      "options": {},
+      "input": {
+        "counterparty": "GCTHD7TCXZCPI4FYJNSE6EPX5PCBWY4H63RIOS7RN2KKPDP5LIZVAHSG",
+        "resource": "https://api.example.com/quotes",
+        "override": "mpp-channel",
+        "quarantined": true
+      },
+      "expected": {
+        "error": {
+          "code": "counterparty-quarantined",
+          "message": "counterparty \"GCTHD7TCXZCPI4FYJNSE6EPX5PCBWY4H63RIOS7RN2KKPDP5LIZVAHSG\" is quarantined; cannot override to mpp-channel"
+        }
+      }
+    },
+    {
+      "name": "quarantined-drops-channel",
+      "options": {},
+      "input": {
+        "counterparty": "GCTHD7TCXZCPI4FYJNSE6EPX5PCBWY4H63RIOS7RN2KKPDP5LIZVAHSG",
+        "resource": "https://api.example.com/quotes",
+        "offer": {
+          "resource": "https://api.example.com/quotes",
+          "amount": "10000",
+          "asset": "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA",
+          "payTo": "GCTHD7TCXZCPI4FYJNSE6EPX5PCBWY4H63RIOS7RN2KKPDP5LIZVAHSG",
+          "network": "testnet",
+          "models": ["mpp-channel", "mpp-charge"]
+        },
+        "quarantined": true
+      },
+      "expected": {
+        "decision": {
+          "model": "mpp-charge",
+          "reason": "quarantined"
+        }
+      }
+    },
+    {
+      "name": "quarantined-only-channel",
+      "options": {},
+      "input": {
+        "counterparty": "GCTHD7TCXZCPI4FYJNSE6EPX5PCBWY4H63RIOS7RN2KKPDP5LIZVAHSG",
+        "resource": "https://api.example.com/quotes",
+        "offer": {
+          "resource": "https://api.example.com/quotes",
+          "amount": "10000",
+          "asset": "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA",
+          "payTo": "GCTHD7TCXZCPI4FYJNSE6EPX5PCBWY4H63RIOS7RN2KKPDP5LIZVAHSG",
+          "network": "testnet",
+          "models": ["mpp-channel"]
+        },
+        "quarantined": true
+      },
+      "expected": {
+        "error": {
+          "code": "no-viable-model",
+          "message": "counterparty \"GCTHD7TCXZCPI4FYJNSE6EPX5PCBWY4H63RIOS7RN2KKPDP5LIZVAHSG\" is quarantined (mpp-channel excluded); offer for https://api.example.com/quotes accepts [mpp-channel], policy allows [x402, mpp-charge]"
+        }
+      }
+    },
+    {
+      "name": "no-offer-defaults-to-x402",
+      "options": {},
+      "input": {
+        "counterparty": "GCTHD7TCXZCPI4FYJNSE6EPX5PCBWY4H63RIOS7RN2KKPDP5LIZVAHSG",
+        "resource": "https://api.example.com/quotes"
+      },
+      "expected": {
+        "decision": {
+          "model": "x402",
+          "reason": "default"
+        }
+      }
+    },
+    {
+      "name": "no-offer-x402-not-allowed",
+      "options": {},
+      "input": {
+        "counterparty": "GCTHD7TCXZCPI4FYJNSE6EPX5PCBWY4H63RIOS7RN2KKPDP5LIZVAHSG",
+        "resource": "https://api.example.com/quotes",
+        "allowedModels": ["mpp-channel", "mpp-charge"]
+      },
+      "expected": {
+        "decision": {
+          "model": "mpp-charge",
+          "reason": "default"
+        }
+      }
+    },
+    {
+      "name": "no-offer-quarantined-channel-only",
+      "options": {},
+      "input": {
+        "counterparty": "GCTHD7TCXZCPI4FYJNSE6EPX5PCBWY4H63RIOS7RN2KKPDP5LIZVAHSG",
+        "resource": "https://api.example.com/quotes",
+        "allowedModels": ["mpp-channel"],
+        "quarantined": true
+      },
+      "expected": {
+        "error": {
+          "code": "no-viable-model",
+          "message": "counterparty \"GCTHD7TCXZCPI4FYJNSE6EPX5PCBWY4H63RIOS7RN2KKPDP5LIZVAHSG\" is quarantined and no non-channel model is allowed"
+        }
+      }
+    },
+    {
+      "name": "traffic-promotes-to-channel",
+      "options": {
+        "channelThreshold": {
+          "requestsPerMinute": 60,
+          "minWindowSeconds": 300
+        }
+      },
+      "input": {
+        "counterparty": "GCTHD7TCXZCPI4FYJNSE6EPX5PCBWY4H63RIOS7RN2KKPDP5LIZVAHSG",
+        "resource": "https://api.example.com/quotes",
+        "offer": {
+          "resource": "https://api.example.com/quotes",
+          "amount": "10000",
+          "asset": "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA",
+          "payTo": "GCTHD7TCXZCPI4FYJNSE6EPX5PCBWY4H63RIOS7RN2KKPDP5LIZVAHSG",
+          "network": "testnet",
+          "models": ["x402", "mpp-channel"]
+        },
+        "traffic": {
+          "requestsPerMinute": 60,
+          "windowSeconds": 300
+        }
+      },
+      "expected": {
+        "decision": {
+          "model": "mpp-channel",
+          "reason": "traffic"
+        }
+      }
+    },
+    {
+      "name": "traffic-short-window-no-promotion",
+      "options": {
+        "channelThreshold": {
+          "requestsPerMinute": 60,
+          "minWindowSeconds": 300
+        }
+      },
+      "input": {
+        "counterparty": "GCTHD7TCXZCPI4FYJNSE6EPX5PCBWY4H63RIOS7RN2KKPDP5LIZVAHSG",
+        "resource": "https://api.example.com/quotes",
+        "offer": {
+          "resource": "https://api.example.com/quotes",
+          "amount": "10000",
+          "asset": "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA",
+          "payTo": "GCTHD7TCXZCPI4FYJNSE6EPX5PCBWY4H63RIOS7RN2KKPDP5LIZVAHSG",
+          "network": "testnet",
+          "models": ["x402", "mpp-channel"]
+        },
+        "traffic": {
+          "requestsPerMinute": 600,
+          "windowSeconds": 299
+        }
+      },
+      "expected": {
+        "decision": {
+          "model": "x402",
+          "reason": "offer"
+        }
+      }
+    },
+    {
+      "name": "traffic-promotion-needs-offer",
+      "options": {
+        "channelThreshold": {
+          "requestsPerMinute": 60,
+          "minWindowSeconds": 300
+        }
+      },
+      "input": {
+        "counterparty": "GCTHD7TCXZCPI4FYJNSE6EPX5PCBWY4H63RIOS7RN2KKPDP5LIZVAHSG",
+        "resource": "https://api.example.com/quotes",
+        "offer": {
+          "resource": "https://api.example.com/quotes",
+          "amount": "10000",
+          "asset": "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA",
+          "payTo": "GCTHD7TCXZCPI4FYJNSE6EPX5PCBWY4H63RIOS7RN2KKPDP5LIZVAHSG",
+          "network": "testnet",
+          "models": ["x402"]
+        },
+        "traffic": {
+          "requestsPerMinute": 600,
+          "windowSeconds": 600
+        }
+      },
+      "expected": {
+        "decision": {
+          "model": "x402",
+          "reason": "offer"
+        }
+      }
+    },
+    {
+      "name": "traffic-demotes-below-80-percent",
+      "options": {
+        "channelThreshold": {
+          "requestsPerMinute": 60,
+          "minWindowSeconds": 300
+        }
+      },
+      "input": {
+        "counterparty": "GCTHD7TCXZCPI4FYJNSE6EPX5PCBWY4H63RIOS7RN2KKPDP5LIZVAHSG",
+        "resource": "https://api.example.com/quotes",
+        "offer": {
+          "resource": "https://api.example.com/quotes",
+          "amount": "10000",
+          "asset": "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA",
+          "payTo": "GCTHD7TCXZCPI4FYJNSE6EPX5PCBWY4H63RIOS7RN2KKPDP5LIZVAHSG",
+          "network": "testnet",
+          "models": ["mpp-channel", "x402"]
+        },
+        "allowedModels": ["mpp-channel", "x402"],
+        "traffic": {
+          "requestsPerMinute": 47,
+          "windowSeconds": 300
+        }
+      },
+      "expected": {
+        "decision": {
+          "model": "x402",
+          "reason": "traffic"
+        }
+      }
+    },
+    {
+      "name": "explicit-demotion-threshold",
+      "options": {
+        "channelThreshold": {
+          "requestsPerMinute": 60,
+          "minWindowSeconds": 300
+        },
+        "demotionThreshold": {
+          "requestsPerMinute": 10,
+          "minWindowSeconds": 60
+        }
+      },
+      "input": {
+        "counterparty": "GCTHD7TCXZCPI4FYJNSE6EPX5PCBWY4H63RIOS7RN2KKPDP5LIZVAHSG",
+        "resource": "https://api.example.com/quotes",
+        "offer": {
+          "resource": "https://api.example.com/quotes",
+          "amount": "10000",
+          "asset": "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA",
+          "payTo": "GCTHD7TCXZCPI4FYJNSE6EPX5PCBWY4H63RIOS7RN2KKPDP5LIZVAHSG",
+          "network": "testnet",
+          "models": ["mpp-channel"]
+        },
+        "allowedModels": ["mpp-channel"],
+        "traffic": {
+          "requestsPerMinute": 30,
+          "windowSeconds": 300
+        }
+      },
+      "expected": {
+        "decision": {
+          "model": "mpp-channel",
+          "reason": "offer"
+        }
+      }
+    },
+    {
+      "name": "invalid-threshold",
+      "options": {
+        "channelThreshold": {
+          "requestsPerMinute": 0,
+          "minWindowSeconds": 300
+        }
+      },
+      "input": {
+        "counterparty": "GCTHD7TCXZCPI4FYJNSE6EPX5PCBWY4H63RIOS7RN2KKPDP5LIZVAHSG",
+        "resource": "https://api.example.com/quotes"
+      },
+      "expected": {
+        "error": {
+          "code": "invalid-policy",
+          "message": "channelThreshold.requestsPerMinute must be a positive finite integer, got 0"
+        }
+      }
+    }
+  ],
+  "x402": {
+    "why": "createX402Settler signs the x402 exact payment with @x402/stellar; the JVM payload must be byte-identical.",
+    "nowMs": 1797681600000,
+    "network": "testnet",
+    "payerSeed": "SBDNBR6VLSK6B3SUNMKNWT3XUU3XHL4NVGGCT3CKSXMUELF4L5G6SYHQ",
+    "payer": "GDMIILCXXXYUPYZB76KJNJ77SDOREMTNEQPP7YAUSGQINZOEW23TVTTN",
+    "resource": "https://api.example.com/quotes",
+    "paymentRequired": "eyJ4NDAyVmVyc2lvbiI6MiwicmVzb3VyY2UiOnsidXJsIjoiaHR0cHM6Ly9hcGkuZXhhbXBsZS5jb20vcXVvdGVzIiwiZGVzY3JpcHRpb24iOiJxdW90ZXMifSwiYWNjZXB0cyI6W3sic2NoZW1lIjoiZXhhY3QiLCJuZXR3b3JrIjoic3RlbGxhcjp0ZXN0bmV0IiwiYXNzZXQiOiJDQklFTFRLNllCWkpVNVVQMldXUUVVQ1lLTFBVNkFVTloyQlE0V1dGRUlFM1VTQ0lITVhRREFNQSIsImFtb3VudCI6IjEwMDAwIiwicGF5VG8iOiJHQ1RIRDdUQ1haQ1BJNEZZSk5TRTZFUFg1UENCV1k0SDYzUklPUzdSTjJLS1BEUDVMSVpWQUhTRyIsIm1heFRpbWVvdXRTZWNvbmRzIjo2MCwiZXh0cmEiOnsiYXJlRmVlc1Nwb25zb3JlZCI6dHJ1ZX19XX0=",
+    "latestLedger": {
+      "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "protocolVersion": 23,
+      "sequence": 1234567,
+      "ledgerCloseTime": "1797681600",
+      "headerXdr": "AAAAFwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAayZxwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAS1ocN4Lazp2QAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAZABMS0AAAAPoAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+      "metadataXdr": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAFwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAayZxwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAS1ocN4Lazp2QAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAZABMS0AAAAPoAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=="
+    },
+    "ledgerCloseTimes": [
+      "2026-12-19T12:00:00Z",
+      "2026-12-19T11:59:54Z",
+      "2026-12-19T11:59:48Z",
+      "2026-12-19T11:59:42Z",
+      "2026-12-19T11:59:36Z",
+      "2026-12-19T11:59:30Z",
+      "2026-12-19T11:59:24Z",
+      "2026-12-19T11:59:18Z",
+      "2026-12-19T11:59:12Z",
+      "2026-12-19T11:59:06Z",
+      "2026-12-19T11:59:00Z",
+      "2026-12-19T11:58:54Z",
+      "2026-12-19T11:58:48Z",
+      "2026-12-19T11:58:42Z",
+      "2026-12-19T11:58:36Z",
+      "2026-12-19T11:58:30Z",
+      "2026-12-19T11:58:24Z",
+      "2026-12-19T11:58:18Z",
+      "2026-12-19T11:58:12Z",
+      "2026-12-19T11:58:06Z"
+    ],
+    "simulations": [
+      {
+        "transactionData": "AAAAAAAAAAEAAAAGAAAAAVBFzV7Acpp2j9WtAlBYUt9PAo3Ogw5axSIJukhIOy8BAAAAFAAAAAEAAAACAAAABgAAAAFQRc1ewHKado/VrQJQWFLfTwKNzoMOWsUiCbpISDsvAQAAABAAAAABAAAAAgAAAA8AAAAHQmFsYW5jZQAAAAASAAAAAAAAAADYhCxXvfFH4yH/lJan/5DdEjJtJB7/4BSRoIblxLa3OgAAAAEAAAAGAAAAAVBFzV7Acpp2j9WtAlBYUt9PAo3Ogw5axSIJukhIOy8BAAAAEAAAAAEAAAACAAAADwAAAAdCYWxhbmNlAAAAABIAAAAAAAAAAKZx/mK+RPRwuEtkTxH368QbY4f24odL8W6Up439WjNQAAAAAQAB4kAAAAQAAAACAAAAAAAAAT1S",
+        "minResourceFee": "81234",
+        "results": [
+          {
+            "auth": [
+              "AAAAAQAAAAAAAAAA2IQsV73xR+Mh/5SWp/+Q3RIybSQe/+AUkaCG5cS2tzpOz4KVsPJEywAAAAAAAAABAAAAAAAAAAFQRc1ewHKado/VrQJQWFLfTwKNzoMOWsUiCbpISDsvAQAAAAh0cmFuc2ZlcgAAAAMAAAASAAAAAAAAAADYhCxXvfFH4yH/lJan/5DdEjJtJB7/4BSRoIblxLa3OgAAABIAAAAAAAAAAKZx/mK+RPRwuEtkTxH368QbY4f24odL8W6Up439WjNQAAAACgAAAAAAAAAAAAAAAAAAJxAAAAAA"
+            ],
+            "xdr": "AAAAAQ=="
+          }
+        ],
+        "latestLedger": 1234567
+      },
+      {
+        "transactionData": "AAAAAAAAAAIAAAAGAAAAAVBFzV7Acpp2j9WtAlBYUt9PAo3Ogw5axSIJukhIOy8BAAAAFAAAAAEAAAAAAAAAANiELFe98UfjIf+Ulqf/kN0SMm0kHv/gFJGghuXEtrc6AAAAAgAAAAYAAAABUEXNXsBymnaP1a0CUFhS308Cjc6DDlrFIgm6SEg7LwEAAAAQAAAAAQAAAAIAAAAPAAAAB0JhbGFuY2UAAAAAEgAAAAAAAAAA2IQsV73xR+Mh/5SWp/+Q3RIybSQe/+AUkaCG5cS2tzoAAAABAAAABgAAAAFQRc1ewHKado/VrQJQWFLfTwKNzoMOWsUiCbpISDsvAQAAABAAAAABAAAAAgAAAA8AAAAHQmFsYW5jZQAAAAASAAAAAAAAAACmcf5ivkT0cLhLZE8R9+vEG2OH9uKHS/FulKeN/VozUAAAAAEAA5RHAAAEAAAAAgAAAAAAAAF1vg==",
+        "minResourceFee": "95678",
+        "results": [
+          {
+            "auth": [],
+            "xdr": "AAAAAQ=="
+          }
+        ],
+        "latestLedger": 1234567
+      }
+    ],
+    "rpcCalls": ["getLatestLedger", "simulateTransaction", "simulateTransaction"],
+    "paymentSignature": "eyJ4NDAyVmVyc2lvbiI6MiwicGF5bG9hZCI6eyJ0cmFuc2FjdGlvbiI6IkFBQUFBZ0FBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFCZGlJQUFBQUFBQUFBQVFBQUFBRUFBQUFBQUFBQUFBQUFBQUJySm5Mc0FBQUFBQUFBQUFFQUFBQUFBQUFBR0FBQUFBQUFBQUFCVUVYTlhzQnltbmFQMWEwQ1VGaFMzMDhDamM2RERsckZJZ202U0VnN0x3RUFBQUFJZEhKaGJuTm1aWElBQUFBREFBQUFFZ0FBQUFBQUFBQUEySVFzVjczeFIrTWgvNVNXcC8rUTNSSXliU1FlLytBVWthQ0c1Y1MydHpvQUFBQVNBQUFBQUFBQUFBQ21jZjVpdmtUMGNMaExaRThSOSt2RUcyT0g5dUtIUy9GdWxLZU4vVm96VUFBQUFBb0FBQUFBQUFBQUFBQUFBQUFBQUNjUUFBQUFBUUFBQUFFQUFBQUFBQUFBQU5pRUxGZTk4VWZqSWYrVWxxZi9rTjBTTW0wa0h2L2dGSkdnaHVYRXRyYzZUcytDbGJEeVJNc0FFdGFSQUFBQUVBQUFBQUVBQUFBQkFBQUFFUUFBQUFFQUFBQUNBQUFBRHdBQUFBcHdkV0pzYVdOZmEyVjVBQUFBQUFBTkFBQUFJTmlFTEZlOThVZmpJZitVbHFmL2tOMFNNbTBrSHYvZ0ZKR2dodVhFdHJjNkFBQUFEd0FBQUFsemFXZHVZWFIxY21VQUFBQUFBQUFOQUFBQVFFUitOZlVHMmFYZy9XSHNsdFQ0V2FtZ0dFWjI3TVkzR2pRd0tLaXlzL0xXQW9RS0pHeExPVnk3b1owdEVYWjRtejF4RnhYUkN0c0VFRk1lTUozcnhnQUFBQUFBQUFBQUFWQkZ6VjdBY3BwMmo5V3RBbEJZVXQ5UEFvM09ndzVheFNJSnVraElPeThCQUFBQUNIUnlZVzV6Wm1WeUFBQUFBd0FBQUJJQUFBQUFBQUFBQU5pRUxGZTk4VWZqSWYrVWxxZi9rTjBTTW0wa0h2L2dGSkdnaHVYRXRyYzZBQUFBRWdBQUFBQUFBQUFBcG5IK1lyNUU5SEM0UzJSUEVmZnJ4QnRqaC9iaWgwdnhicFNuamYxYU0xQUFBQUFLQUFBQUFBQUFBQUFBQUFBQUFBQW5FQUFBQUFBQUFBQUJBQUFBQUFBQUFBSUFBQUFHQUFBQUFWQkZ6VjdBY3BwMmo5V3RBbEJZVXQ5UEFvM09ndzVheFNJSnVraElPeThCQUFBQUZBQUFBQUVBQUFBQUFBQUFBTmlFTEZlOThVZmpJZitVbHFmL2tOMFNNbTBrSHYvZ0ZKR2dodVhFdHJjNkFBQUFBZ0FBQUFZQUFBQUJVRVhOWHNCeW1uYVAxYTBDVUZoUzMwOENqYzZERGxyRklnbTZTRWc3THdFQUFBQVFBQUFBQVFBQUFBSUFBQUFQQUFBQUIwSmhiR0Z1WTJVQUFBQUFFZ0FBQUFBQUFBQUEySVFzVjczeFIrTWgvNVNXcC8rUTNSSXliU1FlLytBVWthQ0c1Y1MydHpvQUFBQUJBQUFBQmdBQUFBRlFSYzFld0hLYWRvL1ZyUUpRV0ZMZlR3S056b01PV3NVaUNicElTRHN2QVFBQUFCQUFBQUFCQUFBQUFnQUFBQThBQUFBSFFtRnNZVzVqWlFBQUFBQVNBQUFBQUFBQUFBQ21jZjVpdmtUMGNMaExaRThSOSt2RUcyT0g5dUtIUy9GdWxLZU4vVm96VUFBQUFBRUFBNVJIQUFBRUFBQUFBZ0FBQUFBQUFBRjF2Z0FBQUFBPSJ9LCJyZXNvdXJjZSI6eyJ1cmwiOiJodHRwczovL2FwaS5leGFtcGxlLmNvbS9xdW90ZXMiLCJkZXNjcmlwdGlvbiI6InF1b3RlcyJ9LCJhY2NlcHRlZCI6eyJzY2hlbWUiOiJleGFjdCIsIm5ldHdvcmsiOiJzdGVsbGFyOnRlc3RuZXQiLCJhc3NldCI6IkNCSUVMVEs2WUJaSlU1VVAyV1dRRVVDWUtMUFU2QVVOWjJCUTRXV0ZFSUUzVVNDSUhNWFFEQU1BIiwiYW1vdW50IjoiMTAwMDAiLCJwYXlUbyI6IkdDVEhEN1RDWFpDUEk0RllKTlNFNkVQWDVQQ0JXWTRINjNSSU9TN1JOMktLUERQNUxJWlZBSFNHIiwibWF4VGltZW91dFNlY29uZHMiOjYwLCJleHRyYSI6eyJhcmVGZWVzU3BvbnNvcmVkIjp0cnVlfX19"
+  }
+}

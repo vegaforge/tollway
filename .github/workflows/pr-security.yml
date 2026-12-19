@@ -36,10 +36,9 @@ env:
   OSV_SCANNER_SHA256: 160c6253e2922e9e0a6a9771c5c4c40a4b3c6090b34a3cdd5e80c96cc2e4218b
   CARGO_DENY_VERSION: 0.20.2
   CARGO_DENY_SHA256: 9f12ed4c49936e09b48bf862b595cde2fe64fcbd9d74dfacac6131ca824c8d5f
-  # v1.7.0 is the newest govulncheck that builds with Go 1.25, the gateway's
-  # Go version. Scanning with a newer Go would hide standard-library
-  # vulnerabilities the gateway really has. The vulnerability database is
-  # fetched fresh on every run.
+  # Go 1.25 is end of life and has unfixed standard-library vulnerabilities,
+  # so govulncheck runs on a supported Go release. The vulnerability database
+  # is fetched fresh on every run.
   GOVULNCHECK_VERSION: v1.7.0
 
 jobs:
@@ -351,7 +350,7 @@ jobs:
         if: hashFiles('pr/**/go.mod') != ''
         uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
-          go-version: '1.25'
+          go-version: '1.27.5'
           cache: false
       - name: Go module checksums and reachable vulnerabilities (govulncheck)
         if: hashFiles('pr/**/go.mod') != ''

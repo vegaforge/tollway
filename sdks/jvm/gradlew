@@ -1,0 +1,79 @@
+#!/usr/bin/env bash
+#
+# Runs the Gradle version pinned in gradle/wrapper/gradle-wrapper.properties.
+#
+# This replaces the usual gradle-wrapper.jar. The repository's pull request
+# security gate refuses committed archives, and a jar is a zip archive, so the
+# wrapper is this reviewable script instead (see
+# docs/adr/ADR-2026-12-19-jvm-sdk.md, "Gradle without a committed jar").
+#
+# It downloads the distribution once into ~/.gradle/wrapper/dists, refuses it
+# unless its SHA-256 equals distributionSha256Sum, unpacks it, and runs
+# bin/gradle with the arguments given. Nothing downloaded is run before the
+# checksum matches.
+
+set -euo pipefail
+
+APP_HOME="$(cd "$(dirname "$0")" && pwd -P)"
+PROPERTIES="$APP_HOME/gradle/wrapper/gradle-wrapper.properties"
+
+read_property() {
+  local value
+  value="$(sed -n "s/^$1=//p" "$PROPERTIES" | tail -n 1)"
+  if [ -z "$value" ]; then
+    echo "gradlew: $1 is missing from $PROPERTIES" >&2
+    exit 1
+  fi
+  # Properties files escape ':' as '\:'.
+  printf '%s' "${value//\\:/:}"
+}
+
+sha256_of() {
+  if command -v sha256sum >/dev/null 2>&1; then
+    sha256sum "$1" | cut -d' ' -f1
+  else
+    shasum -a 256 "$1" | cut -d' ' -f1
+  fi
+}
+
+URL="$(read_property distributionUrl)"
+EXPECTED="$(read_property distributionSha256Sum)"
+case "$URL" in
+  https://services.gradle.org/distributions/gradle-*-bin.zip) ;;
+  *)
+    echo "gradlew: distributionUrl must be an official services.gradle.org -bin.zip, got $URL" >&2
+    exit 1
+    ;;
+esac
+if ! [[ "$EXPECTED" =~ ^[0-9a-f]{64}$ ]]; then
+  echo "gradlew: distributionSha256Sum must be 64 lowercase hex characters" >&2
+  exit 1
+fi
+
+ARCHIVE_NAME="$(basename "$URL")"
+DIST_NAME="${ARCHIVE_NAME%-bin.zip}"
+GRADLE_USER_HOME="${GRADLE_USER_HOME:-$HOME/.gradle}"
+DIST_DIR="$GRADLE_USER_HOME/wrapper/dists/$DIST_NAME/$EXPECTED"
+GRADLE_BIN="$DIST_DIR/$DIST_NAME/bin/gradle"
+
+if [ ! -x "$GRADLE_BIN" ]; then
+  mkdir -p "$DIST_DIR"
+  WORK="$(mktemp -d "$DIST_DIR/.download.XXXXXX")"
+  trap 'rm -rf "$WORK"' EXIT
+  echo "gradlew: downloading $URL" >&2
+  curl --fail --silent --show-error --location --proto '=https' --tlsv1.2 \
+    --retry 3 --output "$WORK/$ARCHIVE_NAME" "$URL"
+  ACTUAL="$(sha256_of "$WORK/$ARCHIVE_NAME")"
+  if [ "$ACTUAL" != "$EXPECTED" ]; then
+    echo "gradlew: checksum mismatch for $ARCHIVE_NAME" >&2
+    echo "  expected $EXPECTED" >&2
+    echo "  actual   $ACTUAL" >&2
+    exit 1
+  fi
+  unzip -q "$WORK/$ARCHIVE_NAME" -d "$WORK/unpacked"
+  # Move into place in one step so an interrupted run never leaves a partial tree.
+  rm -rf "${DIST_DIR:?}/$DIST_NAME"
+  mv "$WORK/unpacked/$DIST_NAME" "$DIST_DIR/$DIST_NAME"
+fi
+
+exec "$GRADLE_BIN" --project-dir "$APP_HOME" "$@"

@@ -50,6 +50,8 @@ pub mod mpp_charge;
 pub mod policy;
 pub mod policy_load;
 pub mod receipt;
+pub mod receipt_log;
+#[cfg(feature = "receipt-store")]
 pub mod receipt_store;
 pub mod reconcile;
 pub mod reservation;
@@ -82,10 +84,14 @@ pub enum Error {
     Channel(String),
     #[error("signature: {0}")]
     Signature(String),
+    #[error("invalid signing key: {0}")]
+    InvalidSigningKey(String),
     #[error("invalid cursor: {0}")]
     InvalidCursor(String),
     #[error("corrupt receipt: {0}")]
     CorruptReceipt(String),
+    #[error("corrupt receipt log: {0}")]
+    CorruptReceiptLog(String),
     #[error("not supported yet: {0}")]
     Unsupported(String),
     #[error("gate: {0}")]
@@ -98,6 +104,7 @@ pub enum Error {
     Json(#[from] serde_json::Error),
     #[error(transparent)]
     Base64(#[from] base64::DecodeError),
+    #[cfg(feature = "receipt-store")]
     #[error(transparent)]
     Sqlite(#[from] rusqlite::Error),
 }
