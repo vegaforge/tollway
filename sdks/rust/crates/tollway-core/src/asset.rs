@@ -7,8 +7,8 @@
 
 use crate::TollwayError;
 
-/// Error code for a rejected asset, matching the TypeScript `invalid-asset`.
-pub const INVALID_ASSET: &str = "invalid-asset";
+/// Error code for a rejected asset, matching the TypeScript `invalid-receipt`.
+pub const INVALID_ASSET: &str = "invalid-receipt";
 
 /// The token asset an offer is priced in.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -30,7 +30,7 @@ impl Asset {
     /// Parses a Stellar asset identifier.
     ///
     /// Accepts `native`, a contract address (`C...`), or `CODE:ISSUER` with a
-    /// valid `G...` issuer. Everything else is rejected with `invalid-asset`.
+    /// valid `G...` issuer. Everything else is rejected with `invalid-receipt`.
     pub fn parse(value: &str) -> Result<Self, TollwayError> {
         if value == "native" {
             return Ok(Self::Native);

@@ -37,8 +37,6 @@
 //! caller supplies, and are not the formats `@x402/stellar` and `@stellar/mpp` send.
 //! See `README.md`.
 
-use base64::Engine as _;
-
 pub mod cache;
 pub mod canonical;
 pub mod challenge;
@@ -117,48 +115,4 @@ pub fn parse_amount(value: &str) -> Result<u128> {
     value
         .parse::<u128>()
         .map_err(|_| Error::InvalidAmount(format!("{value:?} overflows u128")))
-}
-
-/// Encodes a value as URL-safe base64 (without padding), matching
-/// `bytesToBase64Url` in `packages/core/src/encoding.ts`.
-pub fn to_base64url(value: &[u8]) -> String {
-    base64::engine::general_purpose::URL_SAFE_NO_PAD.encode(value)
-}
-
-/// Decodes a URL-safe base64 value (without padding), matching
-/// `base64UrlToBytes` in `packages/core/src/encoding.ts`. Rejects the standard
-/// base64 alphabet and padding, as the TypeScript helper does not emit them.
-pub fn from_base64url(s: &str) -> Result<Vec<u8>> {
-    Ok(base64::engine::general_purpose::URL_SAFE_NO_PAD.decode(s)?)
-}
-
-#[cfg(test)]
-mod base64url_tests {
-    use super::*;
-
-    #[test]
-    fn round_trips_arbitrary_bytes() {
-        for bytes in [
-            Vec::new(),
-            b"hello".to_vec(),
-            vec![0x00, 0xff, 0xfe, 0x10],
-            vec![0xfb, 0xff, 0xbf],
-        ] {
-            let encoded = to_base64url(&bytes);
-            let decoded = from_base64url(&encoded).expect("encoded value must decode");
-            assert_eq!(decoded, bytes);
-        }
-    }
-
-    #[test]
-    fn matches_the_typescript_encoding() {
-        assert_eq!(to_base64url(b"hello"), "aGVsbG8");
-        assert_eq!(to_base64url(&[0xfb, 0xff, 0xbf]), "-_-_");
-    }
-
-    #[test]
-    fn rejects_standard_alphabet_and_padding() {
-        assert!(from_base64url("aGVsbG8=").is_err());
-        assert!(from_base64url("+/8").is_err());
-    }
 }
