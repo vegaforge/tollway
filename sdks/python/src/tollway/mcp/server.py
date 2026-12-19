@@ -50,15 +50,11 @@ def payment_required_result(
     }
 
 
-def with_settlement(
-    result: dict[str, Any], receipt: dict[str, Any]
-) -> dict[str, Any]:
+def with_settlement(result: dict[str, Any], receipt: dict[str, Any]) -> dict[str, Any]:
     meta = dict(result.get("_meta") or {})
     settlement = receipt.get("settlement") or {}
     network = (
-        "stellar:testnet"
-        if receipt.get("network") == "testnet"
-        else "stellar:pubnet"
+        "stellar:testnet" if receipt.get("network") == "testnet" else "stellar:pubnet"
     )
     meta[MCP_PAYMENT_RESPONSE_META_KEY] = {
         "success": True,
@@ -85,9 +81,7 @@ def paid_tool(
     verify_payment: Callable[
         [dict[str, Any], PaymentOffer], Awaitable[dict[str, Any] | None]
     ],
-    settle_payment: Callable[
-        [dict[str, Any], PaymentOffer], Awaitable[dict[str, Any]]
-    ],
+    settle_payment: Callable[[dict[str, Any], PaymentOffer], Awaitable[dict[str, Any]]],
 ) -> Callable[
     [Callable[..., Awaitable[dict[str, Any]]]],
     Callable[..., Awaitable[dict[str, Any]]],

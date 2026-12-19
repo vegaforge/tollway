@@ -57,8 +57,6 @@ def test_paid_tool_settles_and_attaches_receipt():
     async def quote(_args, extra=None):
         return {"content": [{"type": "text", "text": "ok"}]}
 
-    out = asyncio.run(
-        quote({}, extra={"_meta": {"x402/payment": {"x402Version": 2}}})
-    )
+    out = asyncio.run(quote({}, extra={"_meta": {"x402/payment": {"x402Version": 2}}}))
     assert out.get("isError") is not True
     assert out["_meta"][MCP_TOLLWAY_RECEIPT_META_KEY]["id"] == "r1"

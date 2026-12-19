@@ -15,13 +15,15 @@ class FakeMcpClient:
                 "isError": True,
                 "structuredContent": {
                     "x402Version": 2,
-                    "accepts": [{
-                        "scheme": "exact",
-                        "network": "stellar:testnet",
-                        "amount": "1000000",
-                        "asset": "native",
-                        "payTo": "G...",
-                    }],
+                    "accepts": [
+                        {
+                            "scheme": "exact",
+                            "network": "stellar:testnet",
+                            "amount": "1000000",
+                            "asset": "native",
+                            "payTo": "G...",
+                        }
+                    ],
                     "resource": {"url": f"mcp://tool/{name}"},
                 },
                 "content": [{"type": "text", "text": "payment required"}],
