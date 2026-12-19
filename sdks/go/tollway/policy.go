@@ -571,7 +571,7 @@ func (v *policyValidator) validateIntegerRange(value any, path string, minimum i
 		return
 	}
 	if number < minimum {
-		v.add(path, fmt.Sprintf("Too small: expected number to be >="+strconv.FormatInt(minimum, 10)))
+		v.add(path, fmt.Sprintf("Too small: expected number to be >=%d", minimum))
 		return
 	}
 	if number > maxSafeInteger {

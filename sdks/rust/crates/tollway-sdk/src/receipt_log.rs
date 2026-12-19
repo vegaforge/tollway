@@ -101,7 +101,11 @@ impl ReceiptLogVerification {
     }
 }
 
-fn invalid(kind: ReceiptLogFailureKind, seq: Option<usize>, reason: impl Into<String>) -> ReceiptLogVerification {
+fn invalid(
+    kind: ReceiptLogFailureKind,
+    seq: Option<usize>,
+    reason: impl Into<String>,
+) -> ReceiptLogVerification {
     ReceiptLogVerification::Invalid {
         kind,
         seq,
@@ -175,7 +179,9 @@ pub fn compute_receipt_log_entry_hash(
     fields.insert("prevHash".into(), json!(prev_hash));
     fields.insert("receipt".into(), serde_json::to_value(receipt)?);
     fields.insert("appendedAt".into(), json!(appended_at));
-    Ok(sha256_hex(canonical_json(&Value::Object(fields)).as_bytes()))
+    Ok(sha256_hex(
+        canonical_json(&Value::Object(fields)).as_bytes(),
+    ))
 }
 
 pub fn parse_receipt_log_entry(value: &Value) -> std::result::Result<ReceiptLogEntry, String> {
@@ -275,7 +281,11 @@ pub fn parse_signed_checkpoint(
     let signature_object = signature
         .as_object()
         .ok_or_else(|| "signature: expected object".to_string())?;
-    check_object_fields(signature_object, &["keyId", "algorithm", "value"], "signature.")?;
+    check_object_fields(
+        signature_object,
+        &["keyId", "algorithm", "value"],
+        "signature.",
+    )?;
     for field in ["keyId", "algorithm", "value"] {
         string_field(signature_object, field, "signature.")?;
     }
@@ -316,11 +326,12 @@ pub fn verify_signed_checkpoint(
         reason,
     })?;
     let current = now.copied().unwrap_or_else(jiff::Timestamp::now);
-    let message_value = serde_json::to_value(&parsed.checkpoint).map_err(|error| VerifyFailure {
-        kind: VerifyFailureKind::Schema,
-        key_id: None,
-        reason: error.to_string(),
-    })?;
+    let message_value =
+        serde_json::to_value(&parsed.checkpoint).map_err(|error| VerifyFailure {
+            kind: VerifyFailureKind::Schema,
+            key_id: None,
+            reason: error.to_string(),
+        })?;
     verify_signature_with_keyset(
         canonical_json(&message_value).as_bytes(),
         &parsed.signature,
@@ -426,9 +437,7 @@ pub fn verify_receipt_log(
                     )
                 }
             };
-            if let Err(failure) =
-                verify_signed_receipt_at(&entry.receipt, keys, Some(&appended))
-            {
+            if let Err(failure) = verify_signed_receipt_at(&entry.receipt, keys, Some(&appended)) {
                 return invalid(
                     ReceiptLogFailureKind::ReceiptSignature,
                     Some(position),
@@ -547,12 +556,7 @@ impl ReceiptLogStore for MemoryReceiptLogStore {
             .entries
             .lock()
             .map_err(|_| Error::CorruptReceiptLog("receipt log store lock poisoned".into()))?;
-        Ok(entries
-            .iter()
-            .skip(from_seq)
-            .take(limit)
-            .cloned()
-            .collect())
+        Ok(entries.iter().skip(from_seq).take(limit).cloned().collect())
     }
 }
 

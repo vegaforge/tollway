@@ -3,9 +3,7 @@
 use serde_json::{json, Map, Value};
 use std::str::FromStr;
 use tollway_sdk::keyset::KeySet;
-use tollway_sdk::receipt::{
-    parse_signed_receipt_value, verify_signed_receipt_at, VerifyFailureKind,
-};
+use tollway_sdk::receipt::{parse_signed_receipt_value, verify_signed_receipt_at};
 use tollway_sdk::receipt_log::{self, ReceiptLogVerification};
 use wasm_bindgen::prelude::*;
 
@@ -39,7 +37,12 @@ fn js_out(value: Value) -> String {
 }
 
 fn verify_receipt_value(input: Value) -> Value {
-    let signed = if input.get("receipt").is_some() && input.get("signature").is_some() && input.get("keys").is_none() && input.get("keySet").is_none() && input.get("key_set").is_none() {
+    let signed = if input.get("receipt").is_some()
+        && input.get("signature").is_some()
+        && input.get("keys").is_none()
+        && input.get("keySet").is_none()
+        && input.get("key_set").is_none()
+    {
         input.clone()
     } else {
         input
@@ -82,7 +85,7 @@ fn verify_receipt_value(input: Value) -> Value {
             if let Some(key_id) = failure.key_id {
                 out.insert("keyId".into(), json!(key_id));
             }
-                        Value::Object(out)
+            Value::Object(out)
         }
     }
 }
@@ -91,7 +94,9 @@ fn verify_receipt_value(input: Value) -> Value {
 pub fn verify_receipt(input: &str) -> String {
     let value: Value = match serde_json::from_str(input) {
         Ok(value) => value,
-        Err(error) => return js_out(json!({"valid": false, "reason": format!("invalid JSON: {error}")})),
+        Err(error) => {
+            return js_out(json!({"valid": false, "reason": format!("invalid JSON: {error}")}))
+        }
     };
     js_out(verify_receipt_value(value))
 }
@@ -100,16 +105,25 @@ pub fn verify_receipt(input: &str) -> String {
 pub fn verify_key_set(input: &str) -> String {
     let value: Value = match serde_json::from_str(input) {
         Ok(value) => value,
-        Err(error) => return js_out(json!({"valid": false, "reason": format!("invalid JSON: {error}")})),
+        Err(error) => {
+            return js_out(json!({"valid": false, "reason": format!("invalid JSON: {error}")}))
+        }
     };
     if value.get("receipt").is_some() || value.get("signed").is_some() {
         return js_out(verify_receipt_value(value));
     }
-    let key_set = if value.get("type").and_then(|v| v.as_str()) == Some("tollway-receipt-log-checkpoint") {
-        value.get("checkpoint").or_else(|| value.get("keys")).unwrap_or(&value)
-    } else {
-        value.get("keySet").or_else(|| value.get("keys")).unwrap_or(&value)
-    };
+    let key_set =
+        if value.get("type").and_then(|v| v.as_str()) == Some("tollway-receipt-log-checkpoint") {
+            value
+                .get("checkpoint")
+                .or_else(|| value.get("keys"))
+                .unwrap_or(&value)
+        } else {
+            value
+                .get("keySet")
+                .or_else(|| value.get("keys"))
+                .unwrap_or(&value)
+        };
     match parse_key_set(key_set) {
         Ok(_) => js_out(json!({"valid": true})),
         Err(reason) => js_out(json!({"valid": false, "reason": reason})),
@@ -120,7 +134,9 @@ pub fn verify_key_set(input: &str) -> String {
 pub fn verify_log(input: &str) -> String {
     let value: Value = match serde_json::from_str(input) {
         Ok(value) => value,
-        Err(error) => return js_out(json!({"valid": false, "reason": format!("invalid JSON: {error}")})),
+        Err(error) => {
+            return js_out(json!({"valid": false, "reason": format!("invalid JSON: {error}")}))
+        }
     };
     let entries = match value.get("entries").and_then(Value::as_array) {
         Some(entries) => entries.as_slice(),
@@ -133,7 +149,9 @@ pub fn verify_log(input: &str) -> String {
         .map(parse_key_set);
     let keys = match keys {
         Some(Ok(keys)) => Some(keys),
-        Some(Err(reason)) => return js_out(json!({"valid": false, "kind": "invalid-key-set", "reason": reason})),
+        Some(Err(reason)) => {
+            return js_out(json!({"valid": false, "kind": "invalid-key-set", "reason": reason}))
+        }
         None => None,
     };
     let checkpoint = value.get("checkpoint");

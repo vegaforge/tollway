@@ -159,9 +159,9 @@ impl KeySet {
 
         let mut set = Self::new();
         if let Some(keys) = object.get("keys") {
-            let entries = keys.as_array().ok_or_else(|| {
-                Error::InvalidHeader("key set keys must be an array".into())
-            })?;
+            let entries = keys
+                .as_array()
+                .ok_or_else(|| Error::InvalidHeader("key set keys must be an array".into()))?;
             let is_jwk = entries.iter().any(|entry| {
                 entry
                     .as_object()
@@ -178,10 +178,8 @@ impl KeySet {
                     }
                 }
                 for entry in entries {
-                    let parsed: KeySetEntry =
-                        serde_json::from_value(entry.clone()).map_err(|e| {
-                            Error::InvalidHeader(format!("key-set entry: {e}"))
-                        })?;
+                    let parsed: KeySetEntry = serde_json::from_value(entry.clone())
+                        .map_err(|e| Error::InvalidHeader(format!("key-set entry: {e}")))?;
                     if canonical_algorithm(&parsed.algorithm) != EDDSA_ALGORITHM {
                         return Err(Error::InvalidHeader(format!(
                             "key-set algorithm {} is not Ed25519",
@@ -189,9 +187,7 @@ impl KeySet {
                         )));
                     }
                     if parsed.key_id.is_empty() {
-                        return Err(Error::InvalidHeader(
-                            "key-set entry has no keyId".into(),
-                        ));
+                        return Err(Error::InvalidHeader("key-set entry has no keyId".into()));
                     }
                     if set.keys.contains_key(&parsed.key_id) {
                         return Err(Error::InvalidHeader(format!(
@@ -211,9 +207,9 @@ impl KeySet {
         }
 
         for (key_id, raw) in object {
-            let text = raw.as_str().ok_or_else(|| {
-                Error::InvalidHeader(format!("key {key_id} is not a string"))
-            })?;
+            let text = raw
+                .as_str()
+                .ok_or_else(|| Error::InvalidHeader(format!("key {key_id} is not a string")))?;
             set.insert(key_id.clone(), parse_ed25519_key(text)?);
         }
         Ok(set)
@@ -232,24 +228,24 @@ impl KeySet {
             }
         }
         if let Some(value) = object.get("issuedAt") {
-            let text = value.as_str().ok_or_else(|| {
-                Error::InvalidHeader("key set issuedAt must be a string".into())
-            })?;
+            let text = value
+                .as_str()
+                .ok_or_else(|| Error::InvalidHeader("key set issuedAt must be a string".into()))?;
             parse_timestamp(text)?;
             self.issued_at = Some(text.to_string());
         }
         if let Some(value) = object.get("expiresAt") {
-            let text = value.as_str().ok_or_else(|| {
-                Error::InvalidHeader("key set expiresAt must be a string".into())
-            })?;
+            let text = value
+                .as_str()
+                .ok_or_else(|| Error::InvalidHeader("key set expiresAt must be a string".into()))?;
             parse_timestamp(text)?;
             self.expires_at = Some(text.to_string());
         }
 
         for entry in entries {
-            let object = entry.as_object().ok_or_else(|| {
-                Error::InvalidHeader("key-set entry is not an object".into())
-            })?;
+            let object = entry
+                .as_object()
+                .ok_or_else(|| Error::InvalidHeader("key-set entry is not an object".into()))?;
             let kty = required_str(object, "kty")?;
             let kid = required_str(object, "kid")?;
             let alg = required_str(object, "alg")?;
@@ -267,16 +263,15 @@ impl KeySet {
                     }
                     if let Some(use_) = object.get("use") {
                         if use_.as_str() != Some("sig") {
-                            return Err(Error::InvalidHeader(format!(
-                                "key {kid} use must be sig"
-                            )));
+                            return Err(Error::InvalidHeader(format!("key {kid} use must be sig")));
                         }
                     }
                     let x = decode_jwk_parameter(required_str(object, "x")?, 32, kid)?;
+                    let x: [u8; 32] = x.try_into().map_err(|_| {
+                        Error::InvalidHeader(format!("key {kid} x must be 32 bytes"))
+                    })?;
                     let key = VerifyingKey::from_bytes(&x).map_err(|e| {
-                        Error::InvalidHeader(format!(
-                            "public key is not a valid Ed25519 key: {e}"
-                        ))
+                        Error::InvalidHeader(format!("public key is not a valid Ed25519 key: {e}"))
                     })?;
                     self.keys.insert(
                         kid.to_string(),
@@ -300,9 +295,7 @@ impl KeySet {
                     }
                     if let Some(use_) = object.get("use") {
                         if use_.as_str() != Some("sig") {
-                            return Err(Error::InvalidHeader(format!(
-                                "key {kid} use must be sig"
-                            )));
+                            return Err(Error::InvalidHeader(format!("key {kid} use must be sig")));
                         }
                     }
                     let x = decode_jwk_parameter(required_str(object, "x")?, 32, kid)?;
@@ -411,17 +404,17 @@ fn parse_ed25519_key(text: &str) -> Result<VerifyingKey> {
         .decode(text.trim().trim_end_matches('='))
         .map_err(|e| Error::InvalidHeader(format!("public key is not base64url: {e}")))?;
     let array: [u8; 32] = bytes.clone().try_into().map_err(|_| {
-        Error::InvalidHeader(format!(
-            "public key is {} bytes, expected 32",
-            bytes.len()
-        ))
+        Error::InvalidHeader(format!("public key is {} bytes, expected 32", bytes.len()))
     })?;
     VerifyingKey::from_bytes(&array)
         .map_err(|e| Error::InvalidHeader(format!("public key is not a valid Ed25519 key: {e}")))
 }
 
 fn decode_jwk_parameter(text: &str, expected: usize, kid: &str) -> Result<Vec<u8>> {
-    if text.is_empty() || !text.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-' || b == b'_')
+    if text.is_empty()
+        || !text
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || b == b'-' || b == b'_')
     {
         return Err(Error::InvalidHeader(format!(
             "key {kid} parameter is not base64url without padding"

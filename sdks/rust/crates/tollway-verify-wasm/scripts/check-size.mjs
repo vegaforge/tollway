@@ -1,13 +1,15 @@
-import fs from 'node:fs';
-import path from 'node:path';
+import fs from "node:fs";
+import path from "node:path";
 
 const dir = process.argv[2];
 if (!dir) {
-  console.error('usage: check-size.mjs <pkg-dir>');
+  console.error("usage: check-size.mjs <pkg-dir>");
   process.exit(2);
 }
 const budget = Number(process.env.WASM_SIZE_BUDGET_BYTES ?? 262144);
-const files = fs.existsSync(dir) ? fs.readdirSync(dir).filter((name) => name.endsWith('.wasm')) : [];
+const files = fs.existsSync(dir)
+  ? fs.readdirSync(dir).filter((name) => name.endsWith(".wasm"))
+  : [];
 if (files.length === 0) {
   console.error(`no .wasm file found in ${dir}`);
   process.exit(1);

@@ -7,7 +7,6 @@ use base64::{engine::general_purpose::URL_SAFE_NO_PAD as B64, Engine};
 use ed25519_dalek::{Signature, Signer as _, VerifyingKey};
 use p256::ecdsa::signature::{Signer as _, Verifier as _};
 use p256::ecdsa::{Signature as P256Signature, SigningKey as P256SigningKey};
-use p256::elliptic_curve::sec1::ToEncodedPoint;
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Map, Value};
 use std::fmt;
@@ -17,7 +16,9 @@ use std::str::FromStr;
 use std::sync::atomic::{AtomicU64, Ordering};
 
 use crate::canonical::canonical_json;
-use crate::keyset::{canonical_algorithm, KeyMaterial, KeySet, KeyStatus, EDDSA_ALGORITHM, ES256_ALGORITHM};
+use crate::keyset::{
+    canonical_algorithm, KeyMaterial, KeySet, KeyStatus, EDDSA_ALGORITHM, ES256_ALGORITHM,
+};
 use crate::{parse_amount, Error, Result};
 
 const MAX_SAFE_INTEGER: u64 = (1u64 << 53) - 1;
@@ -114,10 +115,9 @@ pub fn parse_signed_receipt(text: &str) -> Result<SignedReceipt> {
 /// Parses and strictly validates a signed receipt from an already-decoded JSON value.
 pub fn parse_signed_receipt_value(value: &Value) -> Result<SignedReceipt> {
     validate_signed_receipt_value(value).map_err(Error::CorruptReceipt)?;
-    let signature: ReceiptSignature = serde_json::from_value(
-        value.get("signature").cloned().unwrap_or(Value::Null),
-    )
-    .map_err(|e| Error::CorruptReceipt(format!("signature: {e}")))?;
+    let signature: ReceiptSignature =
+        serde_json::from_value(value.get("signature").cloned().unwrap_or(Value::Null))
+            .map_err(|e| Error::CorruptReceipt(format!("signature: {e}")))?;
     Ok(SignedReceipt {
         receipt: value.get("receipt").cloned().unwrap_or(Value::Null),
         signature,
@@ -157,10 +157,10 @@ pub fn validate_signed_receipt_value(value: &Value) -> std::result::Result<(), S
         }
     }
     for field in ["keyId", "algorithm", "value"] {
-        if !signature
+        if signature
             .get(field)
             .and_then(Value::as_str)
-            .is_some_and(|text| !text.is_empty())
+            .is_none_or(|text| text.is_empty())
         {
             return Err(format!("signature.{field}: expected non-empty string"));
         }
@@ -171,26 +171,45 @@ pub fn validate_signed_receipt_value(value: &Value) -> std::result::Result<(), S
 /// Validates a receipt body, rejecting unknown fields, versions and settlement
 /// kinds and enforcing model/settlement coherence.
 pub fn validate_receipt_body(body: &Value) -> std::result::Result<(), String> {
-    let object = body.as_object().ok_or_else(|| "expected object".to_string())?;
+    let object = body
+        .as_object()
+        .ok_or_else(|| "expected object".to_string())?;
     let version = match object.get("version") {
         Some(Value::Number(number)) if number.as_u64() == Some(1) => 1,
         Some(Value::Number(number)) if number.as_u64() == Some(2) => 2,
-        Some(_) => {
-            return Err(
-                "version: Invalid discriminator value. Expected '1' | '2'".into(),
-            )
-        }
+        Some(_) => return Err("version: Invalid discriminator value. Expected '1' | '2'".into()),
         None => return Err("version: Invalid discriminator value. Expected '1' | '2'".into()),
     };
     let allowed: &[&str] = if version == 2 {
         &[
-            "version", "id", "payer", "payee", "amount", "asset", "resource", "model",
-            "settlement", "network", "issuedAt", "offerHash", "method", "expiresAt",
+            "version",
+            "id",
+            "payer",
+            "payee",
+            "amount",
+            "asset",
+            "resource",
+            "model",
+            "settlement",
+            "network",
+            "issuedAt",
+            "offerHash",
+            "method",
+            "expiresAt",
         ]
     } else {
         &[
-            "version", "id", "payer", "payee", "amount", "asset", "resource", "model",
-            "settlement", "network", "issuedAt",
+            "version",
+            "id",
+            "payer",
+            "payee",
+            "amount",
+            "asset",
+            "resource",
+            "model",
+            "settlement",
+            "network",
+            "issuedAt",
         ]
     };
     for key in object.keys() {
@@ -199,18 +218,26 @@ pub fn validate_receipt_body(body: &Value) -> std::result::Result<(), String> {
         }
     }
     for field in [
-        "id", "payer", "payee", "amount", "asset", "resource", "model", "settlement",
-        "network", "issuedAt",
+        "id",
+        "payer",
+        "payee",
+        "amount",
+        "asset",
+        "resource",
+        "model",
+        "settlement",
+        "network",
+        "issuedAt",
     ] {
         if !object.contains_key(field) {
             return Err(format!("{field}: expected value"));
         }
     }
     for field in ["id", "payer", "payee", "asset", "resource"] {
-        if !object
+        if object
             .get(field)
             .and_then(Value::as_str)
-            .is_some_and(|text| !text.is_empty())
+            .is_none_or(|text| text.is_empty())
         {
             return Err(format!("{field}: expected non-empty string"));
         }
@@ -247,10 +274,10 @@ pub fn validate_receipt_body(body: &Value) -> std::result::Result<(), String> {
 
     if version == 2 {
         for field in ["offerHash", "method"] {
-            if !object
+            if object
                 .get(field)
                 .and_then(Value::as_str)
-                .is_some_and(|text| !text.is_empty())
+                .is_none_or(|text| text.is_empty())
             {
                 return Err(format!("{field}: expected non-empty string"));
             }
@@ -269,10 +296,7 @@ pub fn validate_receipt_body(body: &Value) -> std::result::Result<(), String> {
     Ok(())
 }
 
-fn validate_settlement(
-    settlement: Option<&Value>,
-    model: &str,
-) -> std::result::Result<(), String> {
+fn validate_settlement(settlement: Option<&Value>, model: &str) -> std::result::Result<(), String> {
     let object = settlement
         .and_then(Value::as_object)
         .ok_or_else(|| "settlement: expected object".to_string())?;
@@ -287,10 +311,10 @@ fn validate_settlement(
                     return Err(format!("settlement.{key}: unrecognized key"));
                 }
             }
-            if !object
+            if object
                 .get("txHash")
                 .and_then(Value::as_str)
-                .is_some_and(|text| !text.is_empty())
+                .is_none_or(|text| text.is_empty())
             {
                 return Err("settlement.txHash: expected non-empty string".into());
             }
@@ -301,10 +325,10 @@ fn validate_settlement(
                     return Err(format!("settlement.{key}: unrecognized key"));
                 }
             }
-            if !object
+            if object
                 .get("channelId")
                 .and_then(Value::as_str)
-                .is_some_and(|text| !text.is_empty())
+                .is_none_or(|text| text.is_empty())
             {
                 return Err("settlement.channelId: expected non-empty string".into());
             }
@@ -551,10 +575,7 @@ pub fn verify_signed_receipt_at(
 }
 
 /// Signs and validates a receipt body with any signer, including a remote one.
-pub async fn sign_receipt_with(
-    body: &Value,
-    signer: &dyn ReceiptSigner,
-) -> Result<SignedReceipt> {
+pub async fn sign_receipt_with(body: &Value, signer: &dyn ReceiptSigner) -> Result<SignedReceipt> {
     validate_receipt_body(body).map_err(Error::CorruptReceipt)?;
     let message = canonical_json(body).into_bytes();
     let signature = signer.sign(&message).await?;
@@ -646,7 +667,7 @@ impl EcdsaP256Signer {
     }
 
     pub fn verifying_key(&self) -> p256::ecdsa::VerifyingKey {
-        self.key.verifying_key().clone()
+        *self.key.verifying_key()
     }
 
     /// Signs with IEEE P1363 `r || s` and normalises `s` into the low half.
@@ -709,11 +730,7 @@ pub fn verify_receipt_log(
     for item in items {
         match parse_signed_receipt_value(item) {
             Ok(receipt) => out.push(verify_signed_receipt_at(&receipt, keys, Some(&now))),
-            Err(e) => out.push(Err(failure(
-                VerifyFailureKind::Schema,
-                None,
-                e.to_string(),
-            ))),
+            Err(e) => out.push(Err(failure(VerifyFailureKind::Schema, None, e.to_string()))),
         }
     }
     Ok(out)
@@ -755,9 +772,7 @@ pub fn build_receipt(
     method: Option<&str>,
 ) -> Result<Value> {
     let mut body = fields.clone();
-    let has_offer_in_fields = body
-        .get("offerHash")
-        .is_some_and(|value| !value.is_null());
+    let has_offer_in_fields = body.get("offerHash").is_some_and(|value| !value.is_null());
     let has_method_in_fields = body.get("method").is_some_and(|value| !value.is_null());
     let has_expiry = body.get("expiresAt").is_some_and(|value| !value.is_null());
     match (offer_hash, method) {
@@ -794,10 +809,10 @@ pub fn build_receipt(
             ))
         }
     }
-    if !body
+    if body
         .get("id")
         .and_then(Value::as_str)
-        .is_some_and(|id| !id.is_empty())
+        .is_none_or(|id| id.is_empty())
         && !body.contains_key("id")
     {
         body.insert("id".into(), json!(fresh_receipt_id()));

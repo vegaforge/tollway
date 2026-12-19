@@ -90,6 +90,8 @@ pub enum Error {
     InvalidCursor(String),
     #[error("corrupt receipt: {0}")]
     CorruptReceipt(String),
+    #[error("corrupt receipt log: {0}")]
+    CorruptReceiptLog(String),
     #[error("not supported yet: {0}")]
     Unsupported(String),
     #[error("gate: {0}")]
