@@ -41,6 +41,22 @@ What is not built yet, so the SDK cannot be used against a live service:
   `tollway-server` land their implementations in follow-up issues against the
   shared conformance vectors loaded through `tollway-test-support`.
 
+## Docs and examples
+
+- Docs: `apps/web/src/content/docs/sdks/rust.mdx`
+- Examples: `sdks/rust/examples/agent.rs`, `sdks/rust/examples/agent_pay.rs`, `sdks/rust/examples/axum_service.rs`
+
+Examples are compiled in CI/preflight check mode; service examples may require
+feature flags depending on adapter wiring.
+
+## Release
+
+Tagged releases use `sdks/rust/vX.Y.Z` and `.github/workflows/release-rust.yml`.
+Publish order is dependency-first (`tollway-core`, `tollway-client`,
+`tollway-server`, `tollway-sdk`). crates.io Trusted Publishing (OIDC) must be
+configured by a maintainer for each crate and workflow before publish can
+succeed.
+
 ## Develop
 
 The toolchain is pinned in `rust-toolchain.toml` at the repository root

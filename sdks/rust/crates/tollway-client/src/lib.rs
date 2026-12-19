@@ -1,4 +1,5 @@
 #![forbid(unsafe_code)]
+#![deny(missing_docs)]
 
 //! Paying HTTP client crate for the Tollway Rust SDK.
 //!

@@ -26,6 +26,9 @@ cargo clippy --workspace --locked --all-targets --all-features -- -D warnings
 cargo test --workspace --locked --all-features
 cargo deny check
 
+# Docs/examples sanity (no network): ensure examples compile in check mode.
+cargo check --workspace --locked --all-targets --all-features
+
 if [ "$SKIP_BUILD" = "true" ]; then
   echo "[rust] Build skipped (--fast)."
 else
