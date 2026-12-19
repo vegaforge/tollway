@@ -1,0 +1,28 @@
+# tollway-gateway in front of a sample upstream. Run from sdks/go:
+#   TOLLWAY_SIGNER_KEY=<key> docker compose -f examples/gateway/docker-compose.yml up --build
+# Payment verification is not implemented yet, so GET /v1/paid returns 402.
+# GET /healthz returns 200. The upstream is not published, so it is only
+# reachable through the gateway.
+services:
+  upstream:
+    build:
+      context: ../..
+      dockerfile: cmd/tollway-gateway/Dockerfile
+      args:
+        PKG: ./examples/gateway/upstream
+    read_only: true
+    cap_drop: [ALL]
+  gateway:
+    build:
+      context: ../..
+      dockerfile: cmd/tollway-gateway/Dockerfile
+    command: ["-config", "/etc/tollway/config.json"]
+    environment:
+      TOLLWAY_SIGNER_KEY: ${TOLLWAY_SIGNER_KEY:?set TOLLWAY_SIGNER_KEY}
+    volumes:
+      - ./config.json:/etc/tollway/config.json:ro
+    ports:
+      - "127.0.0.1:8080:8080"
+    depends_on: [upstream]
+    read_only: true
+    cap_drop: [ALL]
