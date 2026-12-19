@@ -8,6 +8,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: release-rust
+  cancel-in-progress: false
+
 jobs:
   publish:
     name: Publish Rust crates (crates.io trusted publishing)
