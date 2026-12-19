@@ -8,6 +8,8 @@
 //!   (`packages/client/src/mpp-charge-settler.ts`).
 //! - [`mpp_channel`]: MPP channel client (`packages/client/src/mpp-channel-settler.ts`,
 //!   `docs/mpp-channels.md`).
+//! - [`challenge`]: 402 challenge decoding, offer checks and model choice
+//!   (`packages/client/src/challenge.ts`, `offer-checks.ts`, `router.ts`, #438).
 //! - [`receipt_store`]: persistent SQLite receipt history
 //!   (`packages/client/src/sqlite-store.ts`).
 //! - [`cache`]: settlement cache and owned in-flight locks
@@ -35,6 +37,7 @@
 
 pub mod cache;
 pub mod canonical;
+pub mod challenge;
 pub mod channel_store;
 pub mod facilitator;
 pub mod gate;
