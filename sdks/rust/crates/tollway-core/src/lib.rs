@@ -1,4 +1,5 @@
 #![forbid(unsafe_code)]
+#![deny(missing_docs)]
 
 //! Core foundation crate for the Tollway Rust SDK.
 //!

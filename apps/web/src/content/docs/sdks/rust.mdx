@@ -1,14 +1,49 @@
 ---
 title: Rust quickstart
-description: The Rust SDK for Tollway is planned
+description: Use the Tollway Rust SDK crates for policy/challenge helpers and service integration
 ---
 
-<Callout type="warn">
-  **Preview placeholder.** There is no Rust SDK yet. This page marks where its quickstart goes.
-</Callout>
+The Rust SDK lives in `sdks/rust/` as a Cargo workspace. It is under active
+development; wire/core helpers and challenge parsing are available, while some
+live payment/client flows are still landing in follow-up issues.
 
-## What will be here
+## Install
 
-The Rust SDK's docs issue fills this page with an install command and a runnable example that reads a 402, checks the offer and pays it. Its samples will be compiled by the SDK's own tests, as the [Python quickstart](/docs/sdks/python) is.
+```toml
+[dependencies]
+tollway-sdk = { path = "../sdks/rust/crates/tollway-sdk" }
+```
 
-Until then, the [wire specification](https://github.com/vegaforge/tollway/tree/dev/spec) and the [conformance vectors](https://github.com/vegaforge/tollway/tree/dev/spec/vectors) describe what an SDK must do, and [SDKs](/docs/sdks) lists the status of each language.
+When published to crates.io, use the crate version/tag published by the Rust
+release workflow (`sdks/rust/vX.Y.Z`).
+
+## Agent: choose a payment option
+
+```rust
+use tollway_sdk::challenge;
+
+fn main() {
+    let www_authenticate = r#"x402 amount="1000000", asset="USDC:GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN", payTo="GB7TAYRUZGE6TVT7NHP5SMIZRNQA6PLM423EYISAOAP3MKYIQMVYP2JO", network="stellar:testnet", resource="https://api.example.com/quotes/latest""#;
+    let challenges = challenge::parse_402(www_authenticate).expect("parse challenge");
+    let chosen = challenge::choose(&challenges, &["x402"], Some(&challenges[0])).expect("choose");
+    println!("selected payment option: {:?}", chosen);
+}
+```
+
+## Service: gate an Axum route
+
+Use the SDK's gate/tower integration crates (`tollway-server`/`tollway-sdk`
+tower/axum adapters) to validate the challenge/payment and settle before
+returning the protected response. See `sdks/rust/examples/axum_service.rs`.
+
+## Examples
+
+- `sdks/rust/examples/agent.rs` — parse/select a challenge.
+- `sdks/rust/examples/agent_pay.rs` — agent-side payment selection flow.
+- `sdks/rust/examples/axum_service.rs` — Axum service integration shape.
+
+## Notes
+
+- MSRV/toolchain are pinned in `rust-toolchain.toml` and workspace manifests.
+- Conformance vectors are loaded from `spec/vectors/` via `tollway-test-support`.
+- Some live network settlement/client pieces are still incomplete; see `sdks/rust/README.md`.
