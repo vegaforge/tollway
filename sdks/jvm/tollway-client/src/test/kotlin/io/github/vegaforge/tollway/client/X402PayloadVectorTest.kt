@@ -58,7 +58,7 @@ class X402PayloadVectorTest {
 
         val payload = scheme().paymentPayload(required, requirements)
 
-        assertEquals(vector["payload"], payload)
+        assertEquals(Headers.decodeX402(vector["paymentSignature"].str()), payload)
         assertEquals(vector["paymentSignature"].str(), Headers.encodeX402(payload))
         assertEquals((vector["rpcCalls"] as JsonArray).map { it.str() }, stellar.rpcCalls)
     }
