@@ -17,13 +17,84 @@ pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 /// Scaffold error type for `tollway-core`.
 ///
 /// The full cross-language error catalog (`spec/errors.md`) lands in #431.
+/// Additional error codes are tracked in #395 and may be added over time.
 #[derive(Debug, Error, Clone, PartialEq, Eq)]
 pub enum TollwayError {
     /// A caller supplied an invalid input or invariant violation.
-    #[error("{code}: {message}")]
-    Coded {
-        /// Machine-readable error code matching `spec/errors.md`.
-        code: &'static str,
+    #[error("invalid-input: {message}")]
+    InvalidInput {
+        /// Human-readable diagnostic message.
+        message: String,
+    },
+    /// An amount string is not a valid non-negative integer in base units.
+    #[error("invalid-amount: {message}")]
+    InvalidAmount {
+        /// Human-readable diagnostic message.
+        message: String,
+    },
+    /// A CAIP-2 network identifier is malformed or unsupported.
+    #[error("invalid-network: {message}")]
+    InvalidNetwork {
+        /// Human-readable diagnostic message.
+        message: String,
+    },
+    /// An asset code is not a valid Stellar asset code.
+    #[error("invalid-asset: {message}")]
+    InvalidAsset {
+        /// Human-readable diagnostic message.
+        message: String,
+    },
+    /// A base64-decodable value could not be decoded.
+    #[error("invalid-base64: {message}")]
+    InvalidBase64 {
+        /// Human-readable diagnostic message.
+        message: String,
+    },
+    /// A value could not be parsed as the expected type.
+    #[error("parse-error: {message}")]
+    ParseError {
+        /// Human-readable diagnostic message.
+        message: String,
+    },
+    /// A required field is missing.
+    #[error("missing-field: {message}")]
+    MissingField {
+        /// Human-readable diagnostic message.
+        message: String,
+    },
+    /// A value is outside the allowed range.
+    #[error("out-of-range: {message}")]
+    OutOfRange {
+        /// Human-readable diagnostic message.
+        message: String,
+    },
+    /// A signature verification failed.
+    #[error("signature-failure: {message}")]
+    SignatureFailure {
+        /// Human-readable diagnostic message.
+        message: String,
+    },
+    /// A hash collision or mismatch detected.
+    #[error("hash-mismatch: {message}")]
+    HashMismatch {
+        /// Human-readable diagnostic message.
+        message: String,
+    },
+    /// A receipt or offer could not be processed.
+    #[error("processing-failed: {message}")]
+    ProcessingFailed {
+        /// Human-readable diagnostic message.
+        message: String,
+    },
+    /// A quota or rate limit has been exceeded.
+    #[error("rate-limit-exceeded: {message}")]
+    RateLimitExceeded {
+        /// Human-readable diagnostic message.
+        message: String,
+    },
+    /// A policy check failed.
+    #[error("policy-failed: {message}")]
+    PolicyFailed {
         /// Human-readable diagnostic message.
         message: String,
     },

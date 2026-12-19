@@ -3,6 +3,13 @@
 //! Rust SDK for Tollway.
 //!
 //! Modules mirror the TypeScript packages:
+//! Base64 Support
+
+//! The SDK provides URL-safe base64 encoding/decoding (without padding) for
+//! offer hashes, challenge parameters, and other binary-to-text representations.
+//! This encoding matches the TypeScript `base64url` standard used across the
+//! Tollway ecosystem.
+use base64::engine::general_purpose::URL_SAFE_NO_PAD as B64URL;
 //! - [`x402`]: x402 V2 exact-scheme payer on Stellar (`packages/client/src/x402-settler.ts`).
 //! - [`mpp_charge`]: MPP charge settler with a SAC transfer credential
 //!   (`packages/client/src/mpp-charge-settler.ts`).
@@ -115,4 +122,18 @@ pub fn parse_amount(value: &str) -> Result<u128> {
     value
         .parse::<u128>()
         .map_err(|_| Error::InvalidAmount(format!("{value:?} overflows u128")))
+}
+
+/// Encodes a value as URL-safe base64 (without padding), matching the TypeScript
+/// `base64url` encoding used across the Tollway ecosystem for offer hashes and
+/// challenge parameters.
+pub fn to_base64url(value: &[u8]) -> String {
+    base64::engine::general_purpose::URL_SAFE_NO_PAD.encode(value)
+}
+
+/// Decodes a URL-safe base64 value (without padding), matching the TypeScript
+/// `base64url` decoding used across the Tollway ecosystem for offer hashes and
+/// challenge parameters.
+pub fn from_base64url(s: &str) -> Result<Vec<u8>, base64::DecodeError> {
+    base64::engine::general_purpose::URL_SAFE_NO_PAD.decode(s)
 }
