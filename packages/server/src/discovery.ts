@@ -207,6 +207,9 @@ const catalogueSchema = z.object({
   }),
 });
 
+/** The zod schema for a facilitator's Bazaar catalogue page. */
+export const discoveryCatalogueSchema = catalogueSchema;
+
 /** One page of a facilitator's Bazaar catalogue, as Tollway reads it. */
 export type DiscoveryCatalogue = z.infer<typeof catalogueSchema>;
 
