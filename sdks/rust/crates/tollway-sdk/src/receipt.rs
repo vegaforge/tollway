@@ -197,3 +197,37 @@ pub fn verify_report(ok: bool, key_id: Option<&str>, reason: Option<&str>) -> Va
     }
     Value::Object(map)
 }
+
+/// Builds an unsigned receipt body (#433).
+///
+/// `fields` holds the v1 body fields (`id`, `payer`, `payee`, `amount`, `asset`,
+/// `resource`, `model`, `settlement`, `network`, `issuedAt`, and optional
+/// `expiresAt`). A body with both `offer_hash` and `method` is version 2; a body
+/// with neither is version 1; supplying only one is an error, so a v2 field is
+/// never dropped silently (`docs/receipt-format.md`).
+pub fn build_receipt(
+    fields: &serde_json::Map<String, Value>,
+    offer_hash: Option<&str>,
+    method: Option<&str>,
+) -> Result<Value> {
+    let mut body = fields.clone();
+    match (offer_hash, method) {
+        (None, None) => {
+            body.insert("version".into(), json!(1));
+        }
+        (Some(hash), Some(method)) => {
+            if method != method.to_ascii_uppercase() {
+                return Err(Error::CorruptReceipt("method must be uppercase".into()));
+            }
+            body.insert("version".into(), json!(2));
+            body.insert("offerHash".into(), json!(hash));
+            body.insert("method".into(), json!(method));
+        }
+        _ => {
+            return Err(Error::CorruptReceipt(
+                "offerHash and method must be given together (invalid-receipt)".into(),
+            ))
+        }
+    }
+    Ok(Value::Object(body))
+}

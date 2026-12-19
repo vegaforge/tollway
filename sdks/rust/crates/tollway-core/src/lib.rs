@@ -7,6 +7,8 @@
 //! receipts, policy engine, router) land in follow-up issues against the
 //! shared conformance vectors in `spec/vectors/`.
 
+pub mod amount;
+
 use thiserror::Error;
 
 /// Crate version matching the workspace manifest.
