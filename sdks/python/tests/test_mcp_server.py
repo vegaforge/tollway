@@ -1,4 +1,4 @@
-import asyncio
+from typing import Any
 
 from tollway.mcp.server import (
     MCP_TOLLWAY_RECEIPT_META_KEY,
@@ -19,7 +19,7 @@ def _offer() -> PaymentOffer:
     )
 
 
-def _receipt() -> dict:
+def _receipt() -> dict[str, Any]:
     return {
         "receipt": {
             "id": "r1",
@@ -30,33 +30,72 @@ def _receipt() -> dict:
     }
 
 
-def test_paid_tool_requires_payment():
+async def _verify_payment(
+    payment: dict[str, Any], _offer: PaymentOffer
+) -> dict[str, Any] | None:
+    return payment
+
+
+async def _verify_failed(
+    _payment: dict[str, Any], _offer: PaymentOffer
+) -> dict[str, Any] | None:
+    return None
+
+
+async def _settle_payment(
+    _payment: dict[str, Any], _offer: PaymentOffer
+) -> dict[str, Any]:
+    return _receipt()
+
+
+async def test_paid_tool_requires_payment() -> None:
     offer = _offer()
 
     @paid_tool(
         PaidToolConfig(tool_name="quote", offer=offer),
-        verify_payment=lambda p, o: asyncio.sleep(0, result=p),
-        settle_payment=lambda p, o: asyncio.sleep(0, result=_receipt()),
+        verify_payment=_verify_payment,
+        settle_payment=_settle_payment,
     )
-    async def quote(_args, extra=None):
+    async def quote(
+        _args: dict[str, Any], extra: dict[str, Any] | None = None
+    ) -> dict[str, Any]:
         return {"content": [{"type": "text", "text": "ok"}]}
 
-    out = asyncio.run(quote({}, extra={"_meta": {}}))
+    out: dict[str, Any] = await quote({}, extra={"_meta": {}})
     assert out["isError"] is True
     assert "accepts" in out["structuredContent"]
 
 
-def test_paid_tool_settles_and_attaches_receipt():
+async def test_paid_tool_settles_and_attaches_receipt() -> None:
     offer = _offer()
 
     @paid_tool(
         PaidToolConfig(tool_name="quote", offer=offer),
-        verify_payment=lambda p, o: asyncio.sleep(0, result={"ok": True}),
-        settle_payment=lambda p, o: asyncio.sleep(0, result=_receipt()),
+        verify_payment=_verify_failed,
+        settle_payment=_settle_payment,
     )
-    async def quote(_args, extra=None):
+    async def quote(
+        _args: dict[str, Any], extra: dict[str, Any] | None = None
+    ) -> dict[str, Any]:
         return {"content": [{"type": "text", "text": "ok"}]}
 
-    out = asyncio.run(quote({}, extra={"_meta": {"x402/payment": {"x402Version": 2}}}))
+    denied: dict[str, Any] = await quote(
+        {}, extra={"_meta": {"x402/payment": {"x402Version": 2}}}
+    )
+    assert denied["isError"] is True
+
+    @paid_tool(
+        PaidToolConfig(tool_name="quote", offer=offer),
+        verify_payment=_verify_payment,
+        settle_payment=_settle_payment,
+    )
+    async def quote_paid(
+        _args: dict[str, Any], extra: dict[str, Any] | None = None
+    ) -> dict[str, Any]:
+        return {"content": [{"type": "text", "text": "ok"}]}
+
+    out: dict[str, Any] = await quote_paid(
+        {}, extra={"_meta": {"x402/payment": {"x402Version": 2}}}
+    )
     assert out.get("isError") is not True
     assert out["_meta"][MCP_TOLLWAY_RECEIPT_META_KEY]["id"] == "r1"
