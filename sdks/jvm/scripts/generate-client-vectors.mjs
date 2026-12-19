@@ -26,6 +26,8 @@ import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
+import { decodePaymentHeader } from "./payment-payload.mjs";
+
 const here = dirname(fileURLToPath(import.meta.url));
 const repo = join(here, "..", "..", "..");
 const clientRequire = createRequire(join(repo, "packages", "client", "package.json"));
@@ -631,7 +633,7 @@ try {
 globalThis.fetch = realFetch;
 Date.now = realNow;
 if (paymentHeader === undefined) throw new Error("the settler sent no PAYMENT-SIGNATURE");
-const payload = JSON.parse(Buffer.from(paymentHeader, "base64").toString("utf8"));
+const payload = decodePaymentHeader(paymentHeader);
 
 const document = {
   formatVersion: 1,
