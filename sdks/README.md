@@ -7,6 +7,7 @@ versions and [CONTRIBUTING.md](../CONTRIBUTING.md) for installation.
 
 | Directory | Language | Status |
 | --- | --- | --- |
+| `go/` | Go | Scaffolded, gates in CI |
 | `python/` | Python | Scaffolded, gates in progress |
 | `rust/` | Rust | Early crate with gates in CI: builds and is tested, but cannot pay a live service yet |
 
