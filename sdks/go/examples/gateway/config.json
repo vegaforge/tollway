@@ -3,7 +3,7 @@
   "upstream": "http://upstream:9000",
   "receiptHeader": "X-Tollway-Receipt",
   "signerKeyEnv": "TOLLWAY_SIGNER_KEY",
-  "routes": [{"method": "GET", "pathPrefix": "/v1/paid", "price": "10000"}],
-  "timeouts": {"readHeader": "5s", "upstream": "10s", "shutdown": "15s"},
+  "routes": [{ "method": "GET", "pathPrefix": "/v1/paid", "price": "10000" }],
+  "timeouts": { "readHeader": "5s", "upstream": "10s", "shutdown": "15s" },
   "maxBodyBytes": 1048576
 }
