@@ -8,8 +8,8 @@ import (
 )
 
 const (
-	StellarPubnetCAIP2  = "stellar:pubnet"
-	StellarTestnetCAIP2 = "stellar:testnet"
+	StellarPubnetCAIP2   = "stellar:pubnet"
+	StellarTestnetCAIP2  = "stellar:testnet"
 	StellarWildcardCAIP2 = "stellar:*"
 
 	StellarTestnetPassphrase = "Test SDF Network ; September 2015"
@@ -19,11 +19,13 @@ const (
 var (
 	stellarDestinationRE = regexp.MustCompile(`^(?:[GC][ABCD][A-Z2-7]{54}|M[ABCD][A-Z2-7]{67})$`)
 	stellarAssetRE       = regexp.MustCompile(`^[C][ABCD][A-Z2-7]{54}$`)
-	stellarCodeRE        = regexp.MustCompile(`^[A-Za-z0-9]{1,12}$`)
+	stellarCodeRE        = regexp.MustCompile(`^[A-Z0-9]{1,12}$`)
 )
 
-func IsStellarDestinationAddress(address string) bool { return stellarDestinationRE.MatchString(address) }
-func IsStellarAssetAddress(address string) bool       { return stellarAssetRE.MatchString(address) }
+func IsStellarDestinationAddress(address string) bool {
+	return stellarDestinationRE.MatchString(address)
+}
+func IsStellarAssetAddress(address string) bool { return stellarAssetRE.MatchString(address) }
 
 func NetworkToCAIP2(network StellarNetwork) (string, error) {
 	switch network {
@@ -103,10 +105,10 @@ func decodeBase32Strkey(s string) ([]byte, error) {
 	var bits uint
 	for i := 0; i < len(s); i++ {
 		idx := strings.IndexByte(alphabet, s[i])
-		if idx < 0 {
+		if idx < 0 || idx > 31 {
 			return nil, errors.New("invalid base32")
 		}
-		buffer = (buffer << 5) | uint32(idx)
+		buffer = (buffer << 5) | uint32(uint8(idx))
 		bits += 5
 		for bits >= 8 {
 			bits -= 8

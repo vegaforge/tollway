@@ -1,0 +1,23 @@
+# This is a Gradle generated file for dependency locking.
+# Manual edits can break the build and are not advised.
+# This file is expected to be part of source control.
+# To regenerate this file, run: ./gradlew :dependencies --write-locks
+com.google.code.gson:gson:2.15.0=sdkRuntime
+com.google.errorprone:error_prone_annotations:2.50.0=sdkRuntime
+com.moandjiezana.toml:toml4j:0.7.2=sdkRuntime
+com.squareup.okhttp3:okhttp-jvm:5.5.1=sdkRuntime
+com.squareup.okhttp3:okhttp-sse:5.5.1=sdkRuntime
+com.squareup.okhttp3:okhttp:5.5.1=sdkRuntime
+com.squareup.okio:okio-jvm:3.18.1=sdkRuntime
+com.squareup.okio:okio:3.18.1=sdkRuntime
+commons-codec:commons-codec:1.23.0=sdkRuntime
+network.lightsail:stellar-sdk:6.1.0=sdkRuntime
+org.bouncycastle:bcprov-jdk18on:1.86=sdkRuntime
+org.jetbrains.kotlin:kotlin-stdlib:2.5.0=sdkRuntime
+org.jetbrains.kotlinx:kotlinx-serialization-bom:1.13.0=sdkRuntime
+org.jetbrains.kotlinx:kotlinx-serialization-core-jvm:1.13.0=sdkRuntime
+org.jetbrains.kotlinx:kotlinx-serialization-core:1.13.0=sdkRuntime
+org.jetbrains.kotlinx:kotlinx-serialization-json-jvm:1.13.0=sdkRuntime
+org.jetbrains.kotlinx:kotlinx-serialization-json:1.13.0=sdkRuntime
+org.jetbrains:annotations:13.0=sdkRuntime
+empty=

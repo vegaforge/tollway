@@ -6,7 +6,7 @@ import "fmt"
 type ErrorCode string
 
 const (
-	ErrNotImplemented             ErrorCode = "not-implemented"
+	ErrNotImplemented            ErrorCode = "not-implemented"
 	ErrNoViableModel             ErrorCode = "no-viable-model"
 	ErrInvalidReceipt            ErrorCode = "invalid-receipt"
 	ErrInvalidSigningKey         ErrorCode = "invalid-signing-key"
@@ -89,6 +89,11 @@ func (e *TollwayError) Unwrap() error { return e.Cause }
 
 func NewError(code ErrorCode, message string) *TollwayError {
 	return &TollwayError{Code: code, Message: message}
+}
+
+// NewTollwayError is an alias for NewError for compatibility with early drafts.
+func NewTollwayError(code ErrorCode, message string) *TollwayError {
+	return NewError(code, message)
 }
 
 func WrapError(code ErrorCode, message string, cause error) *TollwayError {
