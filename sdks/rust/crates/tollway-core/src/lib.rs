@@ -8,6 +8,8 @@
 //! shared conformance vectors in `spec/vectors/`.
 
 pub mod amount;
+pub mod asset;
+pub mod network;
 
 use thiserror::Error;
 
@@ -38,6 +40,22 @@ impl TollwayError {
             message: message.into(),
         }
     }
+
+    /// The stable machine-readable error code.
+    #[must_use]
+    pub fn code(&self) -> &'static str {
+        match self {
+            Self::Coded { code, .. } => code,
+        }
+    }
+
+    /// The human-readable diagnostic message.
+    #[must_use]
+    pub fn message(&self) -> &str {
+        match self {
+            Self::Coded { message, .. } => message,
+        }
+    }
 }
 
 #[cfg(test)]
@@ -48,6 +66,14 @@ mod tests {
     fn exposes_crate_version() {
         assert!(!VERSION.is_empty());
         assert_eq!(VERSION, "0.1.0");
+    }
+
+    #[test]
+    fn exposes_error_code_and_message() {
+        let error = TollwayError::new("invalid-network", "unknown network");
+        assert_eq!(error.code(), "invalid-network");
+        assert_eq!(error.message(), "unknown network");
+        assert_eq!(error.to_string(), "invalid-network: unknown network");
     }
 
     #[test]
