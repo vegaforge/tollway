@@ -5,8 +5,8 @@ import (
 	"net/http"
 )
 
-// Policy decides whether the client is allowed to settle a given price.
-type Policy interface {
+// PolicyChecker decides whether the client is allowed to settle a given price.
+type PolicyChecker interface {
 	Allow(req *http.Request, price Price) error
 }
 
@@ -27,7 +27,7 @@ type Settler interface {
 // settle, retry with the issued receipt.
 type PayingTransport struct {
 	Base    http.RoundTripper
-	Policy  Policy
+	Policy  PolicyChecker
 	Budget  Budget
 	Settler Settler
 }
