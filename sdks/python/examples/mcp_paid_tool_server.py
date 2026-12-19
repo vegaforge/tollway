@@ -1,3 +1,5 @@
+"""Minimal example of a paid MCP tool server."""
+
 import asyncio
 
 from tollway.mcp import paid_tool
