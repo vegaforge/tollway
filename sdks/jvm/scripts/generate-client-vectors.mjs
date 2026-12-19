@@ -573,7 +573,8 @@ const stubFetch = async (input, init) => {
   const url = typeof input === "string" ? input : input.url;
   const body =
     init?.body ?? (typeof input === "object" && "text" in input ? await input.text() : undefined);
-  if (url.startsWith("https://rpc.example.test")) {
+  const { origin, pathname } = new URL(url);
+  if (origin === "https://rpc.example.test") {
     const call = JSON.parse(typeof body === "string" ? body : new TextDecoder().decode(body));
     rpcCalls.push(call.method);
     const result =
@@ -582,7 +583,7 @@ const stubFetch = async (input, init) => {
         : simulations[rpcCalls.filter((method) => method === "simulateTransaction").length - 1];
     return Response.json({ jsonrpc: "2.0", id: call.id, result });
   }
-  if (url.startsWith("https://horizon-testnet.stellar.org/ledgers")) {
+  if (origin === "https://horizon-testnet.stellar.org" && pathname === "/ledgers") {
     return Response.json({
       _links: {},
       _embedded: {
