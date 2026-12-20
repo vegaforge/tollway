@@ -138,6 +138,9 @@ jobs:
       - name: Demo all-models (mock mode)
         run: MOCK_MODE=true pnpm --filter @vegaforge/tollway-demo start -- all-models
 
+      - name: Demo high-frequency channel (mock mode)
+        run: MOCK_MODE=true pnpm --filter @vegaforge/tollway-demo start -- high-frequency
+
       # Every SDK client pays every SDK gate (spec/interop.md, #399).
       - name: Build interop dependencies
         run: pnpm --filter "@vegaforge/tollway-interop^..." build

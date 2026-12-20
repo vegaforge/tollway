@@ -28,6 +28,23 @@ The mock handler creates an HMAC-bound channel challenge and accepts a
 deterministic voucher. It does not use a live Stellar channel or RPC. The
 scenario verifies the receipt and prints its channel sequence.
 
+## The high-frequency channel demo
+
+One channel, 500 off-chain vouchers and one on-chain close:
+
+```bash
+MOCK_MODE=true pnpm --filter @vegaforge/tollway-demo start -- high-frequency
+```
+
+The channel manager opens the channel through a demo-local offline adapter
+that counts on-chain transactions, signs one cumulative commitment per
+payment and closes once with the latest commitment. Every voucher goes
+through the real Express adapter and gate, and every receipt is verified with
+the service's signing key. The run prints the payment count against the
+on-chain transaction count (500 payments against 2 transactions: one open and
+one close). Only the Stellar contract and RPC are replaced. CI runs it in
+mock mode on every commit.
+
 ## The budget-capped agent
 
 The Phase 3 exit criterion from `docs/design.md`: a budget-capped agent is

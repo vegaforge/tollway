@@ -6,6 +6,7 @@
  *   pnpm --filter @vegaforge/tollway-demo start -- x402
  *   pnpm --filter @vegaforge/tollway-demo start -- mpp-charge   # mock mode only
  *   pnpm --filter @vegaforge/tollway-demo start -- mpp-channel  # mock mode only
+ *   pnpm --filter @vegaforge/tollway-demo start -- high-frequency  # mock mode only
  *   pnpm --filter @vegaforge/tollway-demo start -- all-models   # mock mode only
  *
  * Set MOCK_MODE=true to run entirely offline.
@@ -15,12 +16,20 @@ import { FacilitatorCheckError } from "@vegaforge/tollway-server";
 import { DemoConfigError } from "./config.js";
 import { runDemo } from "./demo.js";
 import type { runAllModels } from "./scenarios/all-models.js";
+import { runHighFrequencyScenario } from "./scenarios/high-frequency.js";
 import { runMppChannelScenario } from "./scenarios/mpp-channel.js";
 import { runMppChargeScenario } from "./scenarios/mpp-charge.js";
 import { runPaymentOptionsScenario } from "./scenarios/payment-options.js";
 import type { ScenarioResult } from "./scenarios/types.js";
 
-const SCENARIOS = ["x402", "mpp-charge", "mpp-channel", "payment-options", "all-models"] as const;
+const SCENARIOS = [
+  "x402",
+  "mpp-charge",
+  "mpp-channel",
+  "high-frequency",
+  "payment-options",
+  "all-models",
+] as const;
 
 /** Where the CLI writes, so tests can capture output. */
 export type CliOutput = { log: (line: string) => void; error: (line: string) => void };
@@ -100,6 +109,23 @@ export async function runCli(args: readonly string[], deps: CliDeps): Promise<nu
       output.log(summaryRow(result));
       output.log(`Receipt signature valid: ${result.receiptValid}`);
       return result.receiptValid ? 0 : 1;
+    }
+    case "high-frequency": {
+      if (!mock) {
+        output.error("The high-frequency scenario runs in mock mode only. Set MOCK_MODE=true.");
+        return 1;
+      }
+      const result = await runHighFrequencyScenario();
+      output.log("Tollway high-frequency channel demo (MOCK_MODE)");
+      output.log(`Channel: ${result.channelId}`);
+      output.log(
+        `Payments: ${result.paymentCount}, on-chain transactions: ${result.onChainTransactions} (${result.openTransactions} open, ${result.closeTransactions} close)`,
+      );
+      output.log(
+        `Closed once on chain: ${result.closed.settlementTxHash}, settled ${result.closed.settledAmount}, returned ${result.closed.returnedRemainder}`,
+      );
+      output.log(`Receipts valid: ${result.receiptsValid}`);
+      return result.receiptsValid ? 0 : 1;
     }
     case "payment-options": {
       if (!mock) {
