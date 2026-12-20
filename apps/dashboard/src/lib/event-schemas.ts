@@ -1,14 +1,14 @@
 /**
  * Zod schemas for the typed SSE events coming from @vegaforge/tollway-service.
  *
- * These match the schemas in apps/tollway-service/src/event-schemas.ts.
+ * These match `liveEventDataSchemas` in packages/service/src/live-events.ts.
  * They are duplicated here (rather than imported from the service) so the
  * dashboard remains independent of the service's build artefacts, and so
  * the proxy route and the useEventStream hook both have a single import
  * path that works in the Next.js server environment.
  *
  * Keep these schemas in sync with:
- *   - apps/tollway-service/src/event-schemas.ts
+ *   - packages/service/src/live-events.ts
  *   - docs/dashboard-data-contracts.md, "Stream event types"
  */
 

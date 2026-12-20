@@ -14,6 +14,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { EmptyState } from "@/components/ui/empty-state";
 import { Panel } from "@/components/ui/panel";
+import { StreamStatusBadge } from "@/components/ui/stream-status-badge";
 import type { KeySetInfo, ReceiptQuery } from "@/data/receipts";
 import { useReceipts } from "@/data/use-receipts";
 import { formatAmount } from "@/lib/amount";
@@ -185,6 +186,11 @@ export function ReceiptsView({ payee = null }: { payee?: string | null }) {
     <Panel
       title="Receipts"
       description="Signed receipt archive: searchable, filterable, and paginated."
+      action={
+        state.status === "ready" && state.stream ? (
+          <StreamStatusBadge status={state.stream} />
+        ) : undefined
+      }
     >
       {/* Payee-filter banner (from anomaly feed) */}
       {payee !== null ? (

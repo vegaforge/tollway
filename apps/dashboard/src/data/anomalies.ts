@@ -20,6 +20,7 @@
  */
 
 import { type PolicyRuleName, policyRuleNames } from "@vegaforge/tollway-core";
+import type { BudgetWarningData } from "@/lib/event-schemas";
 import { DRIFT_KINDS, type DriftKind } from "./channel-detail";
 
 export const ANOMALY_KINDS = [
@@ -72,8 +73,11 @@ export type AnomalyEvent =
       kind: "budget-warning";
       used: string;
       limit: string;
-      /** The share of the limit that fired the warning, in basis points. */
-      thresholdBasisPoints: number;
+      /**
+       * The share of the limit that fired the warning, in basis points, or
+       * null when the source did not report it.
+       */
+      thresholdBasisPoints: number | null;
     })
   | (AnomalyBase & {
       kind: "reconciliation-drift";
@@ -118,13 +122,7 @@ export async function fetchAnomalies(query: AnomalyQuery = {}): Promise<AnomalyP
     throw new RangeError(`limit must be a whole number from 1 to 100, got ${limit}`);
   }
 
-  const matching = STUB_EVENTS.filter(
-    (event) =>
-      (query.kind === undefined || event.kind === query.kind) &&
-      (query.severity === undefined || severityOf(event.kind) === query.severity) &&
-      (query.counterparty === undefined || event.payee === query.counterparty) &&
-      (query.agentId === undefined || event.agentId === query.agentId),
-  );
+  const matching = STUB_EVENTS.filter((event) => matchesAnomalyQuery(event, query));
 
   let start = 0;
   if (query.cursor !== undefined && query.cursor !== null) {
@@ -137,6 +135,41 @@ export async function fetchAnomalies(query: AnomalyQuery = {}): Promise<AnomalyP
   const events = matching.slice(start, start + limit);
   const hasMore = start + limit < matching.length;
   return { events, nextCursor: hasMore ? (events.at(-1)?.id ?? null) : null };
+}
+
+/** The filters of an {@link AnomalyQuery}, without paging. */
+export type AnomalyFilters = Pick<AnomalyQuery, "kind" | "severity" | "counterparty" | "agentId">;
+
+/** True when `event` passes every filter that is set. */
+export function matchesAnomalyQuery(event: AnomalyEvent, filters: AnomalyFilters): boolean {
+  return (
+    (filters.kind === undefined || event.kind === filters.kind) &&
+    (filters.severity === undefined || severityOf(event.kind) === filters.severity) &&
+    (filters.counterparty === undefined || event.payee === filters.counterparty) &&
+    (filters.agentId === undefined || event.agentId === filters.agentId)
+  );
+}
+
+/**
+ * The feed row for a live `budget.warning` event. Its id is built from the
+ * warning itself, not the stream id, so a warning replayed after a reconnect
+ * is recognised as the same row.
+ */
+export function anomalyFromBudgetWarning(data: BudgetWarningData): AnomalyEvent {
+  return {
+    id: `live-budget-warning:${data.agentId}:${data.rule}:${data.periodId ?? ""}:${data.at}`,
+    kind: "budget-warning",
+    at: data.at,
+    agentId: data.agentId,
+    payer: null,
+    payee: data.payee ?? null,
+    asset: data.asset,
+    receiptIds: [],
+    channelId: null,
+    used: data.usedAmount,
+    limit: data.limitAmount,
+    thresholdBasisPoints: data.thresholdBps ?? null,
+  };
 }
 
 /** Every counterparty the feed names, for the counterparty filter, in order. */

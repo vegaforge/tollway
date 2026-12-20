@@ -417,6 +417,9 @@ export function createConsoleLogger(): ServiceLogger;
 export function createCursorCodec(secret?: string): CursorCodec;
 
 // @public
+export function createLiveEventHub(options?: LiveEventHubOptions): LiveEventHub;
+
+// @public
 export function createMemoryAdminStore(stores: ServiceStores): AdminStore;
 
 // @public
@@ -470,6 +473,7 @@ export type CreateServiceOptions = {
     channelManagers?: (tenant: TenantScope) => ChannelManager | undefined;
     observability?: ObservabilitySource;
     quotaClock?: () => number;
+    liveEvents?: LiveEventHub;
 };
 
 // @public
@@ -480,6 +484,12 @@ export interface CursorCodec {
     sign(tenant: TenantScope, route: string, query: JsonValue, payload: string): Promise<string>;
     verify(tenant: TenantScope, route: string, query: JsonValue, cursor: string): Promise<string | undefined>;
 }
+
+// @public
+export const DEFAULT_HEARTBEAT_MS = 15000;
+
+// @public
+export const DEFAULT_LIVE_BUFFER_CAPACITY = 1000;
 
 // @public
 export const DEFAULT_METRICS_LIMITS: MetricsLimits;
@@ -667,6 +677,157 @@ export const ingestReceiptsBodySchema: z.ZodObject<{
     orgId: z.ZodOptional<z.ZodString>;
     projectId: z.ZodOptional<z.ZodString>;
 }, z.core.$strict>;
+
+// @public
+export function isLiveEventType(value: string): value is LiveEventType;
+
+// @public
+export type LiveEvent = {
+    id: number;
+    type: LiveEventType;
+    data: string;
+};
+
+// @public
+export const liveEventDataSchemas: {
+    readonly "receipt.created": z.ZodObject<{
+        receipt: z.ZodDiscriminatedUnion<[z.ZodObject<{
+            id: z.ZodString;
+            payer: z.ZodString;
+            payee: z.ZodString;
+            amount: z.ZodString;
+            asset: z.ZodString;
+            resource: z.ZodString;
+            model: z.ZodEnum<_vegaforge_tollway_core.EnumShape<readonly ["x402", "mpp-charge", "mpp-channel"]>>;
+            settlement: z.ZodDiscriminatedUnion<[z.ZodObject<{
+                kind: z.ZodLiteral<"transaction">;
+                txHash: z.ZodString;
+            }, z.core.$strict>, z.ZodObject<{
+                kind: z.ZodLiteral<"channel-commitment">;
+                channelId: z.ZodString;
+                sequence: z.ZodNumber;
+            }, z.core.$strict>], "kind">;
+            network: z.ZodEnum<_vegaforge_tollway_core.EnumShape<readonly ["testnet", "mainnet"]>>;
+            issuedAt: z.ZodISODateTime;
+            version: z.ZodLiteral<1>;
+        }, z.core.$strict>, z.ZodObject<{
+            offerHash: z.ZodString;
+            method: z.ZodString;
+            expiresAt: z.ZodOptional<z.ZodISODateTime>;
+            id: z.ZodString;
+            payer: z.ZodString;
+            payee: z.ZodString;
+            amount: z.ZodString;
+            asset: z.ZodString;
+            resource: z.ZodString;
+            model: z.ZodEnum<_vegaforge_tollway_core.EnumShape<readonly ["x402", "mpp-charge", "mpp-channel"]>>;
+            settlement: z.ZodDiscriminatedUnion<[z.ZodObject<{
+                kind: z.ZodLiteral<"transaction">;
+                txHash: z.ZodString;
+            }, z.core.$strict>, z.ZodObject<{
+                kind: z.ZodLiteral<"channel-commitment">;
+                channelId: z.ZodString;
+                sequence: z.ZodNumber;
+            }, z.core.$strict>], "kind">;
+            network: z.ZodEnum<_vegaforge_tollway_core.EnumShape<readonly ["testnet", "mainnet"]>>;
+            issuedAt: z.ZodISODateTime;
+            version: z.ZodLiteral<2>;
+        }, z.core.$strict>], "version">;
+        signature: z.ZodObject<{
+            keyId: z.ZodString;
+            algorithm: z.ZodString;
+            value: z.ZodString;
+        }, z.core.$strict>;
+    }, z.core.$strict>;
+    readonly "channel.opened": z.ZodObject<{
+        channelId: z.ZodString;
+        counterparty: z.ZodString;
+        deposit: z.ZodString;
+        asset: z.ZodString;
+        openedAt: z.ZodISODateTime;
+    }, z.core.$strip>;
+    readonly "channel.closed": z.ZodObject<{
+        channelId: z.ZodString;
+        counterparty: z.ZodString;
+        settled: z.ZodString;
+        asset: z.ZodString;
+        closedAt: z.ZodISODateTime;
+    }, z.core.$strip>;
+    readonly "budget.warning": z.ZodObject<{
+        agentId: z.ZodString;
+        rule: z.ZodString;
+        usedAmount: z.ZodString;
+        limitAmount: z.ZodString;
+        asset: z.ZodString;
+        at: z.ZodISODateTime;
+        thresholdBps: z.ZodOptional<z.ZodNumber>;
+        remainingAmount: z.ZodOptional<z.ZodString>;
+        resource: z.ZodOptional<z.ZodString>;
+        periodId: z.ZodOptional<z.ZodString>;
+        payee: z.ZodOptional<z.ZodString>;
+    }, z.core.$strip>;
+    readonly "anomaly.detected": z.ZodObject<{
+        id: z.ZodString;
+        type: z.ZodString;
+        agentId: z.ZodString;
+        detail: z.ZodString;
+        at: z.ZodISODateTime;
+    }, z.core.$strip>;
+    readonly "metrics.delta": z.ZodObject<{
+        settledCount: z.ZodNumber;
+        openChannels: z.ZodNumber;
+        anomalyCount: z.ZodNumber;
+        spendByAsset: z.ZodRecord<z.ZodString, z.ZodString>;
+        at: z.ZodISODateTime;
+    }, z.core.$strip>;
+};
+
+// @public
+export interface LiveEventHub {
+    latestId(tenant: TenantScope): number;
+    publish(tenant: TenantScope, type: LiveEventType, data: unknown): LivePublishOutcome;
+    since(tenant: TenantScope, afterId: number): readonly LiveEvent[] | null;
+    snapshot(tenant: TenantScope): readonly LiveEvent[];
+    subscribe(tenant: TenantScope, listener: () => void): () => void;
+}
+
+// @public
+export type LiveEventHubOptions = {
+    capacity?: number;
+};
+
+// @public
+export function liveEventsModule(options?: LiveEventsModuleOptions): ServiceModule;
+
+// @public
+export type LiveEventsModuleOptions = {
+    replayOnConnect?: boolean;
+    heartbeatMs?: number;
+};
+
+// @public
+export const liveEventsQuerySchema: z.ZodObject<{
+    types: z.ZodOptional<z.ZodString>;
+}, z.core.$strict>;
+
+// @public
+export type LiveEventType = (typeof liveEventTypes)[number];
+
+// @public
+export const liveEventTypes: readonly ["receipt.created", "channel.opened", "channel.closed", "budget.warning", "anomaly.detected", "metrics.delta"];
+
+// @public
+export type LivePublishOutcome = {
+    ok: true;
+    id: number;
+} | {
+    ok: false;
+    reason: "invalid-payload";
+    issues: readonly string[];
+};
+
+// @public
+export type LiveResetReason = "buffer-expired" | "filter-changed";
 
 // @public
 export type LogFields = Readonly<Record<string, string | number | boolean | null>>;
@@ -882,6 +1043,9 @@ export type PostgresQueryClient = {
 
 // @public
 export type PostgresSessionSource = PostgresPool | PostgresQueryClient;
+
+// @public
+export function publishLiveEvent(hub: LiveEventHub, logger: ServiceLogger, tenant: TenantScope, type: LiveEventType, data: unknown): LivePublishOutcome;
 
 // @public
 export type QuotaCheckOutcome = {
@@ -1251,6 +1415,7 @@ export type ServiceContext = {
     quotas: QuotaEnforcer;
     channelManagers?: (tenant: TenantScope) => ChannelManager | undefined;
     observabilityFor: (tenant: TenantScope) => ObservabilitySink | undefined;
+    liveEvents: LiveEventHub;
 };
 
 // @public
@@ -1473,6 +1638,7 @@ export function verifyAndStoreReceipts(options: {
     items: readonly UnwrappedReceiptItem[];
     verifier: ReceiptVerifier;
     logger: ServiceLogger;
+    onStored?: (receipt: SignedReceipt) => void;
 }): Promise<ArchiveReceiptsBatchOutcome>;
 
 // @public
