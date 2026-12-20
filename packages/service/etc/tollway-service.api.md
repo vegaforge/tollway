@@ -784,6 +784,7 @@ export const liveEventDataSchemas: {
 
 // @public
 export interface LiveEventHub {
+    readonly epoch: string;
     latestId(tenant: TenantScope): number;
     publish(tenant: TenantScope, type: LiveEventType, data: unknown): LivePublishOutcome;
     since(tenant: TenantScope, afterId: number): readonly LiveEvent[] | null;
@@ -794,6 +795,7 @@ export interface LiveEventHub {
 // @public
 export type LiveEventHubOptions = {
     capacity?: number;
+    epoch?: string;
 };
 
 // @public

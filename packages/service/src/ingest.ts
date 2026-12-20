@@ -270,8 +270,11 @@ export function ingestModule(options: IngestModuleOptions = {}): ServiceModule {
             // The live stream carries the event types the dashboard renders.
             // Its payload schemas are stricter than the webhook record, so an
             // event that fails one is still emitted above, and only logged here.
+            // `receipt.created` is left out: it is published only for a
+            // receipt whose signature was verified and stored above, never
+            // for an unverified one sent as an event.
             for (const event of events) {
-              if (isLiveEventType(event.type)) {
+              if (isLiveEventType(event.type) && event.type !== "receipt.created") {
                 publishLiveEvent(liveEvents, logger, tenant, event.type, event.data);
               }
             }

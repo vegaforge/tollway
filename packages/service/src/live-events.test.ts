@@ -41,6 +41,11 @@ const PAYEE = "GSERVICEXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX";
 const ASSET = "USDC:GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN";
 const AT = "2026-12-01T12:00:00.000Z";
 
+/** The epoch of every hub {@link service} builds unless a test passes its own. */
+const EPOCH = "test";
+/** An id as the stream writes it. */
+const wire = (id: number, epoch = EPOCH) => `${epoch}-${id}`;
+
 async function config() {
   const key = async (name: string, tenant: TenantScope, secret: string, scopes: string[]) => ({
     name,
@@ -64,7 +69,7 @@ async function config() {
 async function service(
   options: { hub?: LiveEventHub; live?: LiveEventsModuleOptions; withIngest?: boolean } = {},
 ) {
-  const hub = options.hub ?? createLiveEventHub();
+  const hub = options.hub ?? createLiveEventHub({ epoch: EPOCH });
   const logger = captureLogger();
   const verifier = await Ed25519Verifier.forSigner(signer);
   const app = createService({
@@ -215,9 +220,9 @@ describe("GET /v1/events/stream ordering and filtering", () => {
     hub.publish(TENANT_A, "channel.opened", channelOpened("CH1"));
 
     const messages = await firstBatch(await app.request(...streamRequest(KEYS.readerA)));
-    expect(messages[0]).toMatchObject({ event: "reset", id: "3" });
+    expect(messages[0]).toMatchObject({ event: "reset", id: wire(3) });
     expect(JSON.parse(messages[0]?.data ?? "{}")).toEqual({ reason: "filter-changed" });
-    expect(data(messages).map((m) => m.id)).toEqual(["1", "2", "3"]);
+    expect(data(messages).map((m) => m.id)).toEqual([wire(1), wire(2), wire(3)]);
   });
 
   it("filters to the requested types and ignores unknown names", async () => {
@@ -261,12 +266,12 @@ describe("GET /v1/events/stream live delivery", () => {
     const messages = await stream.untilHeartbeat(2);
     await stream.close();
     expect(data(messages)).toEqual([
-      expect.objectContaining({ event: "anomaly.detected", id: "1" }),
+      expect.objectContaining({ event: "anomaly.detected", id: wire(1) }),
     ]);
   });
 
   it("sends a reset when a connected client falls behind the buffer", async () => {
-    const hub = createLiveEventHub({ capacity: 2 });
+    const hub = createLiveEventHub({ capacity: 2, epoch: EPOCH });
     const { app } = await service({ hub, live: { heartbeatMs: 60_000 } });
     const stream = openReader(
       await app.request(...streamRequest(KEYS.readerA, { query: "?types=metrics.delta" })),
@@ -281,7 +286,7 @@ describe("GET /v1/events/stream live delivery", () => {
     await stream.close();
     expect(messages.map((m) => m.event)).toEqual(["reset", "reset"]);
     expect(JSON.parse(messages[1]?.data ?? "{}")).toEqual({ reason: "buffer-expired" });
-    expect(messages[1]?.id).toBe("3");
+    expect(messages[1]?.id).toBe(wire(3));
   });
 });
 
@@ -290,29 +295,29 @@ describe("GET /v1/events/stream resume", () => {
     const { app, hub } = await service();
     for (let i = 1; i <= 3; i++) hub.publish(TENANT_A, "metrics.delta", metrics(i));
     const messages = await firstBatch(
-      await app.request(...streamRequest(KEYS.readerA, { lastEventId: "1" })),
+      await app.request(...streamRequest(KEYS.readerA, { lastEventId: wire(1) })),
     );
-    expect(messages.map((m) => m.id)).toEqual(["2", "3"]);
+    expect(messages.map((m) => m.id)).toEqual([wire(2), wire(3)]);
   });
 
   it("sends nothing when Last-Event-ID is the latest id", async () => {
     const { app, hub } = await service();
     hub.publish(TENANT_A, "metrics.delta", metrics(1));
     const messages = await firstBatch(
-      await app.request(...streamRequest(KEYS.readerA, { lastEventId: "1" })),
+      await app.request(...streamRequest(KEYS.readerA, { lastEventId: wire(1) })),
     );
     expect(messages).toEqual([]);
   });
 
   it("resets when Last-Event-ID is older than the buffer", async () => {
-    const hub = createLiveEventHub({ capacity: 3 });
+    const hub = createLiveEventHub({ capacity: 3, epoch: EPOCH });
     const { app } = await service({ hub });
     for (let i = 1; i <= 5; i++) hub.publish(TENANT_A, "metrics.delta", metrics(i));
     const messages = await firstBatch(
-      await app.request(...streamRequest(KEYS.readerA, { lastEventId: "1" })),
+      await app.request(...streamRequest(KEYS.readerA, { lastEventId: wire(1) })),
     );
     expect(messages).toHaveLength(1);
-    expect(messages[0]).toMatchObject({ event: "reset", id: "5" });
+    expect(messages[0]).toMatchObject({ event: "reset", id: wire(5) });
     expect(JSON.parse(messages[0]?.data ?? "{}")).toEqual({ reason: "buffer-expired" });
   });
 
@@ -321,11 +326,45 @@ describe("GET /v1/events/stream resume", () => {
     const { app, hub } = await service();
     hub.publish(TENANT_A, "metrics.delta", metrics(1));
     const messages = await firstBatch(
-      await app.request(...streamRequest(KEYS.readerA, { lastEventId: "42" })),
+      await app.request(...streamRequest(KEYS.readerA, { lastEventId: wire(42) })),
     );
     expect(messages).toEqual([
-      expect.objectContaining({ event: "reset", id: "1", data: '{"reason":"buffer-expired"}' }),
+      expect.objectContaining({ event: "reset", id: wire(1), data: '{"reason":"buffer-expired"}' }),
     ]);
+  });
+
+  it("resets instead of resuming with a Last-Event-ID from before a restart", async () => {
+    // The old process numbered events 1 to 3. The new one has already
+    // published 5, so a bare count would resume after 3 and skip 1 to 3.
+    const before = await service({ hub: createLiveEventHub({ epoch: "boot1" }) });
+    for (let i = 1; i <= 3; i++) before.hub.publish(TENANT_A, "metrics.delta", metrics(i));
+    const seen = await firstBatch(await before.app.request(...streamRequest(KEYS.readerA)));
+    const heldId = seen.at(-1)?.id ?? "";
+    expect(heldId).toBe(wire(3, "boot1"));
+
+    const after = await service({ hub: createLiveEventHub({ epoch: "boot2" }) });
+    for (let i = 1; i <= 5; i++) after.hub.publish(TENANT_A, "metrics.delta", metrics(10 + i));
+    const messages = await firstBatch(
+      await after.app.request(...streamRequest(KEYS.readerA, { lastEventId: heldId })),
+    );
+    expect(messages).toEqual([
+      expect.objectContaining({
+        event: "reset",
+        id: wire(5, "boot2"),
+        data: '{"reason":"buffer-expired"}',
+      }),
+    ]);
+  });
+
+  it("gives every hub its own random epoch by default", () => {
+    const first = createLiveEventHub().epoch;
+    expect(first).toMatch(/^[a-z0-9]{1,32}$/);
+    expect(createLiveEventHub().epoch).not.toBe(first);
+  });
+
+  it("rejects an epoch the wire id cannot carry", () => {
+    expect(() => createLiveEventHub({ epoch: "Has-Dash" })).toThrow(RangeError);
+    expect(() => createLiveEventHub({ epoch: "" })).toThrow(RangeError);
   });
 
   it("treats a malformed Last-Event-ID as a fresh connection", async () => {
@@ -351,12 +390,12 @@ describe("GET /v1/events/stream replay on connect", () => {
     hub.publish(TENANT_A, "metrics.delta", metrics(1));
     const stream = openReader(await app.request(...streamRequest(KEYS.readerA)));
     const first = await stream.untilHeartbeat(1);
-    expect(first).toEqual([expect.objectContaining({ event: "reset", id: "1" })]);
+    expect(first).toEqual([expect.objectContaining({ event: "reset", id: wire(1) })]);
 
     hub.publish(TENANT_A, "metrics.delta", metrics(2));
     const all = await stream.untilHeartbeat(2);
     await stream.close();
-    expect(data(all).map((m) => m.id)).toEqual(["2"]);
+    expect(data(all).map((m) => m.id)).toEqual([wire(2)]);
   });
 
   it("still resumes from Last-Event-ID when replayOnConnect is false", async () => {
@@ -364,9 +403,9 @@ describe("GET /v1/events/stream replay on connect", () => {
     hub.publish(TENANT_A, "metrics.delta", metrics(1));
     hub.publish(TENANT_A, "metrics.delta", metrics(2));
     const messages = await firstBatch(
-      await app.request(...streamRequest(KEYS.readerA, { lastEventId: "1" })),
+      await app.request(...streamRequest(KEYS.readerA, { lastEventId: wire(1) })),
     );
-    expect(messages.map((m) => m.id)).toEqual(["2"]);
+    expect(messages.map((m) => m.id)).toEqual([wire(2)]);
   });
 });
 
@@ -402,9 +441,9 @@ describe("tenant isolation", () => {
     // Tenant B's latest id is 5. From tenant A that id is ahead of A's
     // latest (1), so A is reset and sees none of B's events.
     const messages = await firstBatch(
-      await app.request(...streamRequest(KEYS.readerA, { lastEventId: "2" })),
+      await app.request(...streamRequest(KEYS.readerA, { lastEventId: wire(2) })),
     );
-    expect(messages).toEqual([expect.objectContaining({ event: "reset", id: "1" })]);
+    expect(messages).toEqual([expect.objectContaining({ event: "reset", id: wire(1) })]);
     expect(hub.latestId(TENANT_A)).toBe(1);
     expect(hub.latestId(TENANT_B)).toBe(5);
   });
@@ -477,6 +516,20 @@ describe("publishing", () => {
       second.receipt.id,
     ]);
     expect(hub.latestId(TENANT_B)).toBe(0);
+  });
+
+  it("never streams a receipt.created event sent in ingest events, which skips verification", async () => {
+    const { app, hub } = await service({ withIngest: true });
+    const genuine = await makeReceipt("r-forged");
+    // A valid shape with a signature that does not match the body.
+    const forged = { ...genuine, receipt: { ...genuine.receipt, amount: "99999999" } };
+    const response = await app.request("/v1/ingest", {
+      method: "POST",
+      headers: { ...bearer(KEYS.ingesterA), "Content-Type": "application/json" },
+      body: JSON.stringify({ events: [{ type: "receipt.created", at: AT, data: forged }] }),
+    });
+    expect(response.status).toBe(202);
+    expect(hub.snapshot(TENANT_A)).toEqual([]);
   });
 
   it("logs, without the payload, an ingested event the stream schema refuses", async () => {

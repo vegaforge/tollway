@@ -98,7 +98,10 @@ export function isLiveEventType(value: string): value is LiveEventType {
 
 /** One buffered event. `data` is the serialized payload, sent as the SSE `data:` line. */
 export type LiveEvent = {
-  /** Increases by one per published event, per tenant, starting at 1. */
+  /**
+   * Increases by one per published event, per tenant, starting at 1. Streams
+   * send it as `<epoch>-<id>`; see {@link LiveEventHub.epoch}.
+   */
   id: number;
   type: LiveEventType;
   data: string;
@@ -112,6 +115,12 @@ export type LivePublishOutcome =
 /** Per-tenant event buffers that streams read from and modules publish into. */
 export interface LiveEventHub {
   /**
+   * Names this hub's id sequence. Stream ids carry it, so a `Last-Event-ID`
+   * from another hub, such as the one before a restart, is never mistaken
+   * for a position in this one.
+   */
+  readonly epoch: string;
+  /**
    * Validates `data` against the schema for `type` and appends it to the
    * tenant's buffer. An invalid payload is refused and nothing is stored.
    */
@@ -119,7 +128,7 @@ export interface LiveEventHub {
   /**
    * Events after `afterId`, oldest first. Returns `null` when `afterId` cannot
    * be resumed from: older than the oldest retained event, or newer than the
-   * latest one (the id came from before a restart).
+   * latest one.
    */
   since(tenant: TenantScope, afterId: number): readonly LiveEvent[] | null;
   /** Every retained event, oldest first. */
@@ -137,7 +146,20 @@ export const DEFAULT_LIVE_BUFFER_CAPACITY = 1_000;
 export type LiveEventHubOptions = {
   /** Events retained per tenant. Defaults to {@link DEFAULT_LIVE_BUFFER_CAPACITY}. */
   capacity?: number;
+  /**
+   * The hub's {@link LiveEventHub.epoch}: 1 to 32 lowercase letters or digits.
+   * Defaults to a random value, so every process gets its own.
+   */
+  epoch?: string;
 };
+
+const EPOCH_SHAPE = /^[a-z0-9]{1,32}$/;
+
+function randomEpoch(): string {
+  const bytes = new Uint8Array(6);
+  crypto.getRandomValues(bytes);
+  return Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
+}
 
 type TenantBuffer = {
   events: LiveEvent[];
@@ -151,8 +173,16 @@ export function createLiveEventHub(options: LiveEventHubOptions = {}): LiveEvent
   if (!Number.isInteger(capacity) || capacity < 1) {
     throw new RangeError(`capacity must be a positive integer, got ${capacity}`);
   }
+  const epoch = options.epoch ?? randomEpoch();
+  if (!EPOCH_SHAPE.test(epoch)) {
+    throw new RangeError(`epoch must be 1 to 32 lowercase letters or digits, got ${epoch}`);
+  }
   const buffers = new Map<string, TenantBuffer>();
 
+  // Reads never create a buffer, so a tenant that only listens leaves no
+  // entry behind once its last stream closes.
+  const peek = (tenant: TenantScope): TenantBuffer | undefined =>
+    buffers.get(tenantPartitionKey(tenant));
   const bufferFor = (tenant: TenantScope): TenantBuffer => {
     const key = tenantPartitionKey(tenant);
     let buffer = buffers.get(key);
@@ -164,6 +194,7 @@ export function createLiveEventHub(options: LiveEventHubOptions = {}): LiveEvent
   };
 
   return {
+    epoch,
     publish(tenant, type, data) {
       const parsed = liveEventDataSchemas[type].safeParse(data);
       if (!parsed.success) {
@@ -184,25 +215,36 @@ export function createLiveEventHub(options: LiveEventHubOptions = {}): LiveEvent
       return { ok: true, id };
     },
     since(tenant, afterId) {
-      const buffer = bufferFor(tenant);
-      const latest = buffer.nextId - 1;
+      const buffer = peek(tenant);
+      const latest = buffer === undefined ? 0 : buffer.nextId - 1;
       if (afterId > latest) return null;
-      const oldest = buffer.events[0];
-      if (oldest === undefined) return [];
+      const oldest = buffer?.events[0];
+      if (buffer === undefined || oldest === undefined) return [];
       if (afterId < oldest.id - 1) return null;
       return buffer.events.filter((event) => event.id > afterId);
     },
     snapshot(tenant) {
-      return [...bufferFor(tenant).events];
+      return [...(peek(tenant)?.events ?? [])];
     },
     latestId(tenant) {
-      return bufferFor(tenant).nextId - 1;
+      const buffer = peek(tenant);
+      return buffer === undefined ? 0 : buffer.nextId - 1;
     },
     subscribe(tenant, listener) {
-      const { listeners } = bufferFor(tenant);
-      listeners.add(listener);
+      const key = tenantPartitionKey(tenant);
+      const buffer = bufferFor(tenant);
+      buffer.listeners.add(listener);
       return () => {
-        listeners.delete(listener);
+        buffer.listeners.delete(listener);
+        // A buffer with no events has handed out no ids, so dropping it
+        // loses nothing.
+        if (
+          buffer.listeners.size === 0 &&
+          buffer.events.length === 0 &&
+          buffers.get(key) === buffer
+        ) {
+          buffers.delete(key);
+        }
       };
     },
   };
@@ -265,10 +307,27 @@ function parseTypeFilter(param: string | undefined): ReadonlySet<LiveEventType> 
   return requested.size > 0 ? requested : null;
 }
 
-/** A `Last-Event-ID` the stream can resume from, or `null` to start fresh. */
-function parseLastEventId(header: string | undefined): number | null {
-  if (header === undefined || !/^\d{1,15}$/.test(header.trim())) return null;
-  return Number(header.trim());
+/**
+ * What the client's `Last-Event-ID` says: nothing usable (start fresh), an id
+ * from another hub's sequence (it must refetch), or a position in this one.
+ */
+type ResumePoint =
+  | { kind: "fresh" }
+  | { kind: "other-epoch" }
+  | { kind: "position"; afterId: number };
+
+const WIRE_ID = /^([a-z0-9]{1,32})-(\d{1,15})$/;
+
+/** The id written on the wire: the hub's epoch, a dash, then the sequence number. */
+function wireId(epoch: string, id: number): string {
+  return `${epoch}-${id}`;
+}
+
+function parseLastEventId(header: string | undefined, epoch: string): ResumePoint {
+  const match = header === undefined ? null : WIRE_ID.exec(header.trim());
+  if (match === null) return { kind: "fresh" };
+  if (match[1] !== epoch) return { kind: "other-epoch" };
+  return { kind: "position", afterId: Number(match[2]) };
 }
 
 /** Builds the tenant-scoped live event stream module (`GET /v1/events/stream`). */
@@ -298,7 +357,7 @@ export function liveEventsModule(options: LiveEventsModuleOptions = {}): Service
       handler: (c, { query }) => {
         const tenant = tenantOf(c);
         const filter = parseTypeFilter(query.types);
-        const lastEventId = parseLastEventId(c.req.header("Last-Event-ID"));
+        const resume = parseLastEventId(c.req.header("Last-Event-ID"), liveEvents.epoch);
 
         return streamSSE(
           c,
@@ -316,13 +375,17 @@ export function liveEventsModule(options: LiveEventsModuleOptions = {}): Service
 
             const send = async (event: LiveEvent): Promise<void> => {
               if (filter !== null && !filter.has(event.type)) return;
-              await stream.writeSSE({ event: event.type, data: event.data, id: String(event.id) });
+              await stream.writeSSE({
+                event: event.type,
+                data: event.data,
+                id: wireId(liveEvents.epoch, event.id),
+              });
             };
             const sendReset = async (reason: LiveResetReason, id: number): Promise<void> => {
               await stream.writeSSE({
                 event: "reset",
                 data: JSON.stringify({ reason }),
-                id: String(id),
+                id: wireId(liveEvents.epoch, id),
               });
             };
             const idle = (): Promise<void> =>
@@ -340,9 +403,10 @@ export function liveEventsModule(options: LiveEventsModuleOptions = {}): Service
               // The id of the newest event this stream has passed, delivered or
               // filtered out. Every read below asks for events after it.
               let cursor: number;
-              const missed = lastEventId === null ? null : liveEvents.since(tenant, lastEventId);
-              if (lastEventId !== null && missed !== null) {
-                cursor = lastEventId;
+              const missed =
+                resume.kind === "position" ? liveEvents.since(tenant, resume.afterId) : null;
+              if (resume.kind === "position" && missed !== null) {
+                cursor = resume.afterId;
                 for (const event of missed) {
                   if (stream.aborted) return;
                   await send(event);
@@ -352,9 +416,9 @@ export function liveEventsModule(options: LiveEventsModuleOptions = {}): Service
                 // Read the latest id and the backlog together, before any
                 // await, so an event published meanwhile is read once, below.
                 cursor = liveEvents.latestId(tenant);
-                const backlog =
-                  replayOnConnect && lastEventId === null ? liveEvents.snapshot(tenant) : [];
-                await sendReset(lastEventId === null ? "filter-changed" : "buffer-expired", cursor);
+                const fresh = resume.kind === "fresh";
+                const backlog = replayOnConnect && fresh ? liveEvents.snapshot(tenant) : [];
+                await sendReset(fresh ? "filter-changed" : "buffer-expired", cursor);
                 for (const event of backlog) {
                   if (stream.aborted) return;
                   await send(event);

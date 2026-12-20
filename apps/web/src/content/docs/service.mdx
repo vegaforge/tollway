@@ -193,7 +193,7 @@ The `tollway-service` CLI mounts `metricsModule()`, `policiesModule()`, `receipt
 
 `liveEventsModule()` serves `GET /v1/events/stream`, the stream the dashboard's live views read through its server-side proxy. Each tenant has its own bounded buffer (1 000 events by default) and its own id sequence, so a stream never carries another tenant's events and a `Last-Event-ID` cannot reach across tenants.
 
-The service publishes into a tenant's buffer when `POST /v1/receipts` or `POST /v1/ingest` stores a receipt for the first time (`receipt.created`), and for each event `POST /v1/ingest` accepts whose type the stream carries. A payload that fails its stream schema is logged as `live-event-refused`, without the payload, and the request still succeeds. To publish from your own code, pass a hub you create:
+The service publishes into a tenant's buffer when `POST /v1/receipts` or `POST /v1/ingest` stores a receipt for the first time (`receipt.created`), and for each event `POST /v1/ingest` accepts whose type the stream carries, except `receipt.created`, which only a verified receipt produces. A payload that fails its stream schema is logged as `live-event-refused`, without the payload, and the request still succeeds. To publish from your own code, pass a hub you create:
 
 ```ts
 import { createLiveEventHub, createService, liveEventsModule } from "@vegaforge/tollway-service";
@@ -214,7 +214,7 @@ liveEvents.publish({ orgId: "acme", projectId: "payments" }, "metrics.delta", {
 });
 ```
 
-A new connection gets a `reset` event and then, unless `replayOnConnect` is `false`, the tenant's buffered events. A client that resumes from an id the buffer no longer holds, or from an id newer than any event (the service restarted), gets a `reset` and refetches its snapshot. The buffer is per process, so with several replicas a reconnect to another replica also resets. See `docs/dashboard-data-contracts.md`, "Live event stream", for the event schemas.
+A new connection gets a `reset` event and then, unless `replayOnConnect` is `false`, the tenant's buffered events. Stream ids look like `<epoch>-<n>`, where each process picks its own random epoch. A client that resumes from an id the buffer no longer holds, or from an id another process issued (the service restarted), gets a `reset` and refetches its snapshot. The buffer is per process, so with several replicas a reconnect to another replica also resets. See `docs/dashboard-data-contracts.md`, "Live event stream", for the event schemas.
 
 ## Policy store
 

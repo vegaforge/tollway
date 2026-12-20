@@ -105,6 +105,6 @@ createService({
 
 ## Live events
 
-`liveEventsModule()` serves `GET /v1/events/stream` (`read` scope): server-sent events scoped to the calling key's org and project, with `Last-Event-ID` resume. Receipts the service stores for the first time and stream-typed events from `POST /v1/ingest` are published automatically; pass `createService({ liveEvents: createLiveEventHub() })` to publish from your own code. `liveEventsModule({ replayOnConnect: false })` stops a new connection from replaying the buffer.
+`liveEventsModule()` serves `GET /v1/events/stream` (`read` scope): server-sent events scoped to the calling key's org and project, with `Last-Event-ID` resume. Receipts the service stores for the first time and stream-typed events from `POST /v1/ingest` (other than `receipt.created`, which needs a verified receipt) are published automatically; pass `createService({ liveEvents: createLiveEventHub() })` to publish from your own code. `liveEventsModule({ replayOnConnect: false })` stops a new connection from replaying the buffer.
 
 See the service docs page for the tenancy model, PostgreSQL row-level security, per-tenant quotas and single-tenant deployment guidance.

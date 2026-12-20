@@ -22,7 +22,7 @@ Served by `packages/service` through `liveEventsModule()` (`src/live-events.ts`)
 
 Every tenant (`orgId`, `projectId`) has its own buffer and its own id sequence. A stream only replays and delivers events published for its key's tenant, and a `Last-Event-ID` is only meaningful within that tenant. `src/live-events.test.ts` holds the isolation tests.
 
-Events enter a tenant's buffer from the service itself: each receipt `POST /v1/receipts` or `POST /v1/ingest` stores for the first time becomes `receipt.created`, and each ingested event of a stream type is published as is. A payload that fails its stream schema is refused, logged as `live-event-refused` without the payload, and does not fail the request. Code that embeds the service can publish through `LiveEventHub.publish` (pass the hub as `createService({ liveEvents })`).
+Events enter a tenant's buffer from the service itself: each receipt `POST /v1/receipts` or `POST /v1/ingest` stores for the first time becomes `receipt.created`, and each ingested event of another stream type is published as is. An ingested `receipt.created` event is not published, because only a receipt whose signature was verified may reach the stream. A payload that fails its stream schema is refused, logged as `live-event-refused` without the payload, and does not fail the request. Code that embeds the service can publish through `LiveEventHub.publish` (pass the hub as `createService({ liveEvents })`).
 
 #### Stream event types
 
@@ -40,17 +40,18 @@ The schemas live in `apps/dashboard/src/lib/event-schemas.ts` and are mirrored b
 
 #### Event ids and ordering
 
-Every event carries an `id:` field: a positive integer that increases by one per event, per tenant, within one service process. With multiple service replicas the ids are not globally ordered (each replica has its own counters). A client reconnecting to a different replica receives a `reset` event. A Redis Streams backed shared buffer would give globally ordered ids across replicas; that is deferred.
+Every event carries an `id:` field of the form `<epoch>-<n>`. `n` is a positive integer that increases by one per event, per tenant. `epoch` names the hub that numbered it, and each service process picks a random one at start, so ids from before a restart, or from another replica, never look like positions in the current sequence. Treat the id as opaque: the browser's `EventSource` stores it and sends it back. With multiple service replicas the ids are not globally ordered (each replica has its own counters). A client reconnecting to a different replica receives a `reset` event. A Redis Streams backed shared buffer would give globally ordered ids across replicas; that is deferred.
 
 #### Resume
 
-Send `Last-Event-ID: <n>` to replay the events after id `n`. The service keeps a bounded in-memory buffer per tenant (default 1 000 events). It sends `reset` with `reason: "buffer-expired"`, and the client refetches its snapshot, when:
+Send the last id received as `Last-Event-ID` to replay the events after it. The service keeps a bounded in-memory buffer per tenant (default 1 000 events). It sends `reset` with `reason: "buffer-expired"`, and the client refetches its snapshot, when:
 
+- the id carries another epoch, because the service restarted or the client reached another replica,
 - `n` is older than the oldest retained event,
-- `n` is newer than the latest event, which happens when the service restarted and its ids began again at 1, or
+- `n` is newer than the latest event, or
 - a connected client falls further behind than the buffer holds.
 
-A `Last-Event-ID` that is not a whole number is treated as absent.
+A `Last-Event-ID` that is not of the form `<epoch>-<n>` is treated as absent.
 
 #### Replay on connect
 
