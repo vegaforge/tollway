@@ -16,7 +16,7 @@ import { FacilitatorCheckError } from "@vegaforge/tollway-server";
 import { DemoConfigError } from "./config.js";
 import { runDemo } from "./demo.js";
 import type { runAllModels } from "./scenarios/all-models.js";
-import { runHighFrequencyScenario } from "./scenarios/high-frequency.js";
+import type { HighFrequencyResult } from "./scenarios/high-frequency.js";
 import { runMppChannelScenario } from "./scenarios/mpp-channel.js";
 import { runMppChargeScenario } from "./scenarios/mpp-charge.js";
 import { runPaymentOptionsScenario } from "./scenarios/payment-options.js";
@@ -34,11 +34,24 @@ const SCENARIOS = [
 /** Where the CLI writes, so tests can capture output. */
 export type CliOutput = { log: (line: string) => void; error: (line: string) => void };
 
+/** The high-frequency fields the CLI prints. */
+type HighFrequencyOutput = Pick<
+  HighFrequencyResult,
+  | "channelId"
+  | "paymentCount"
+  | "openTransactions"
+  | "closeTransactions"
+  | "onChainTransactions"
+  | "receiptsValid"
+  | "closed"
+>;
+
 /** What the CLI runs, so tests can substitute a failing scenario. */
 export type CliDeps = {
   env: Readonly<Record<string, string | undefined>>;
   output: CliOutput;
   runAllModels: typeof runAllModels;
+  runHighFrequency: () => Promise<HighFrequencyOutput>;
 };
 
 /**
@@ -115,7 +128,7 @@ export async function runCli(args: readonly string[], deps: CliDeps): Promise<nu
         output.error("The high-frequency scenario runs in mock mode only. Set MOCK_MODE=true.");
         return 1;
       }
-      const result = await runHighFrequencyScenario();
+      const result = await deps.runHighFrequency();
       output.log("Tollway high-frequency channel demo (MOCK_MODE)");
       output.log(`Channel: ${result.channelId}`);
       output.log(

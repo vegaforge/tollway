@@ -5,6 +5,7 @@ import { useState } from "react";
 
 import { Badge } from "@/components/ui/badge";
 import { Panel } from "@/components/ui/panel";
+import { StreamStatusBadge } from "@/components/ui/stream-status-badge";
 import {
   ANOMALY_KINDS,
   type AnomalyEvent,
@@ -70,6 +71,11 @@ export function AnomaliesView({ agentId = null }: { agentId?: string | null }) {
       <Panel
         title="Anomaly events"
         description="Newest first. Filter by kind, severity, or counterparty."
+        action={
+          state.status === "ready" && state.stream ? (
+            <StreamStatusBadge status={state.stream} />
+          ) : undefined
+        }
       >
         <div className="mb-6 grid gap-3 sm:grid-cols-3">
           <label className="flex flex-col gap-1 text-xs text-muted">

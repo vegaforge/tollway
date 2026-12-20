@@ -77,6 +77,7 @@ export function describeAnomaly(event: AnomalyEvent): string {
     case "budget-warning": {
       const used = formatAmount(event.used, event.asset);
       const limit = formatAmount(event.limit, event.asset);
+      if (event.thresholdBasisPoints === null) return `${used} of ${limit} used.`;
       const line = formatBasisPoints(BigInt(event.thresholdBasisPoints));
       return `${used} of ${limit} used, past the ${line} warning line.`;
     }

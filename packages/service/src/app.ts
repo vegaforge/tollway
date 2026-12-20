@@ -7,6 +7,7 @@ import { z } from "zod";
 import { authenticate, requireTenantKey } from "./auth.js";
 import { apiKeyScopes, type ServiceConfig } from "./config.js";
 import { errorBody, errorBodySchema } from "./errors.js";
+import { createLiveEventHub, type LiveEventHub } from "./live-events.js";
 import { createConsoleLogger, describeError, type ServiceLogger } from "./logger.js";
 import { buildOpenApiDocument, type OpenApiDocument } from "./openapi.js";
 import { createQuotaEnforcer, type QuotaEnforcer } from "./quotas.js";
@@ -50,6 +51,8 @@ export type ServiceContext = {
   channelManagers?: (tenant: TenantScope) => ChannelManager | undefined;
   /** Resolves the observability sink for `tenant`, preventing cross-tenant webhook fan-out. */
   observabilityFor: (tenant: TenantScope) => ObservabilitySink | undefined;
+  /** Per-tenant live event buffers behind `GET /v1/events/stream` (#358). */
+  liveEvents: LiveEventHub;
 };
 
 /**
@@ -86,6 +89,11 @@ export type CreateServiceOptions = {
   observability?: ObservabilitySource;
   /** Optional millisecond clock for quota enforcement in tests. */
   quotaClock?: () => number;
+  /**
+   * Per-tenant buffers for the live event stream. Defaults to an in-memory
+   * hub. Pass one to publish events from outside the service's own modules.
+   */
+  liveEvents?: LiveEventHub;
 };
 
 function toObservabilityResolver(
@@ -127,6 +135,7 @@ export function createService(options: CreateServiceOptions): Hono<ServiceEnv> {
     quotas,
     ...(options.channelManagers === undefined ? {} : { channelManagers: options.channelManagers }),
     observabilityFor: toObservabilityResolver(options.observability),
+    liveEvents: options.liveEvents ?? createLiveEventHub(),
   };
 
   const app = new Hono<ServiceEnv>();

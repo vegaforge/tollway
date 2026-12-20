@@ -1,8 +1,11 @@
 /**
  * GET /api/events/stream
  *
- * Server-side proxy for the tollway-service SSE stream. The Next.js server
- * adds the service API key so it never reaches the browser. The session
+ * Server-side proxy for the tollway-service SSE stream (packages/service,
+ * `GET /v1/events/stream`). The Next.js server adds the service API key so it
+ * never reaches the browser. The key is a tenant key with the `read` scope,
+ * and the service only streams that key's org and project, so the dashboard
+ * shows one tenant's events. The session
  * cookie is validated here with the same `authorizeRequest` path every other
  * route handler uses; EventSource cannot set an Authorization header, so the
  * key must stay server-side.

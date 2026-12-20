@@ -7,6 +7,7 @@ import { AssetTotals } from "@/components/ui/asset-totals";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Panel } from "@/components/ui/panel";
 import { StatCard } from "@/components/ui/stat-card";
+import { StreamStatusBadge } from "@/components/ui/stream-status-badge";
 import {
   failureRateBasisPoints,
   type OverviewSnapshot,
@@ -42,7 +43,16 @@ export function OverviewView() {
       </div>
     );
   }
-  return <OverviewBody snapshot={state.snapshot} />;
+  return (
+    <>
+      {state.stream ? (
+        <div className="mb-3 flex justify-end">
+          <StreamStatusBadge status={state.stream} />
+        </div>
+      ) : null}
+      <OverviewBody snapshot={state.snapshot} />
+    </>
+  );
 }
 
 function OverviewBody({ snapshot }: { snapshot: OverviewSnapshot }) {
@@ -217,7 +227,7 @@ function AnomaliesStrip() {
           <p className="text-sm text-muted">Nothing flagged.</p>
         ) : (
           <ul className="flex flex-col divide-y divide-border">
-            {state.page.events.map((event) => (
+            {state.page.events.slice(0, ANOMALY_STRIP_COUNT).map((event) => (
               <li key={event.id} className="flex flex-col gap-1 py-3 text-sm">
                 <span className="text-xs font-medium text-muted">{KIND_LABEL[event.kind]}</span>
                 <span>{describeAnomaly(event)}</span>
