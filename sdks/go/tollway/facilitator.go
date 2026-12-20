@@ -245,11 +245,13 @@ type facilitatorRequest struct {
 // `facilitator-unavailable` keeping the cause, so the failover client can
 // tell a connection that was never made from one that was.
 func (f *httpFacilitator) do(ctx context.Context, operation, method, path string, body []byte) ([]byte, int, error) {
+	callCtx, cancel := context.WithTimeout(ctx, f.options.Timeout)
+	defer cancel()
 	var reader io.Reader
 	if body != nil {
 		reader = bytes.NewReader(body)
 	}
-	req, err := http.NewRequestWithContext(ctx, method, f.baseURL+path, reader)
+	req, err := http.NewRequestWithContext(callCtx, method, f.baseURL+path, reader)
 	if err != nil {
 		return nil, 0, WrapError(ErrFacilitatorUnavailable,
 			fmt.Sprintf("facilitator /%s request could not be built: %s", operation, err), err)
@@ -497,7 +499,7 @@ func (m *MockFacilitator) IdempotencyKey(payment X402Payment) (string, bool, err
 	if !ok {
 		return "", false, nil
 	}
-	return DeriveNonce(transaction), true, nil
+	return mockHex(transaction, 32), true, nil
 }
 
 func (m *MockFacilitator) Verify(_ context.Context, input VerifyInput) (VerifyResult, error) {
@@ -505,13 +507,13 @@ func (m *MockFacilitator) Verify(_ context.Context, input VerifyInput) (VerifyRe
 	if !ok {
 		return VerifyResult{Valid: false, Reason: "payment payload carries no transaction"}, nil
 	}
-	return VerifyResult{Valid: true, Payer: mockAccount(transaction), Nonce: DeriveNonce(transaction)}, nil
+	return VerifyResult{Valid: true, Payer: mockAccount(transaction), Nonce: mockHex(transaction, 32)}, nil
 }
 
 func (m *MockFacilitator) Settle(_ context.Context, input SettleInput) (SettleResult, error) {
 	return SettleResult{
 		Settled: true,
-		TxHash:  DeriveNonce(input.Nonce + ":" + input.Offer.Resource),
+		TxHash:  mockHex(input.Nonce+":"+input.Offer.Resource, 64),
 	}, nil
 }
 
@@ -531,9 +533,24 @@ func (m *MockFacilitator) Supported(_ context.Context) (FacilitatorCapabilities,
 	}, nil
 }
 
+// mockHex returns a lowercase hex string of the requested length, derived
+// only from the input, the way the TypeScript mock facilitator derives stable
+// tx hashes and account ids. It is not cryptographic and is only for the mock.
+func mockHex(input string, length int) string {
+	var out strings.Builder
+	for round := 0; out.Len() < length; round++ {
+		hash := uint32(0x811c9dc5)
+		for _, char := range input + ":" + fmt.Sprint(round) {
+			hash ^= uint32(char)
+			hash *= 0x01000193
+		}
+		fmt.Fprintf(&out, "%08x", hash)
+	}
+	return out.String()[:length]
+}
+
 // mockAccount derives a stable fake payer address from a transaction, the
 // way the TypeScript mock facilitator does, so tests are deterministic.
 func mockAccount(seed string) string {
-	digest := sha256.Sum256([]byte("tollway-mock-account:" + seed))
-	return "G" + base64.RawURLEncoding.EncodeToString(digest[:])[:55]
+	return "G" + strings.ToUpper(mockHex(seed, 55))
 }

@@ -46,7 +46,7 @@ type FacilitatorCapabilities struct {
 // dropped, so a lossy response cannot pass as a smaller valid one.
 func ParseFacilitatorCapabilities(raw []byte) (FacilitatorCapabilities, error) {
 	var wire struct {
-		Kinds []struct {
+		Kinds *[]struct {
 			X402Version *int           `json:"x402Version"`
 			Scheme      *string        `json:"scheme"`
 			Network     *string        `json:"network"`
@@ -62,8 +62,12 @@ func ParseFacilitatorCapabilities(raw []byte) (FacilitatorCapabilities, error) {
 			err,
 		)
 	}
+	if wire.Kinds == nil {
+		return FacilitatorCapabilities{}, NewError(ErrFacilitatorInvalidResp,
+			"facilitator /supported kinds is invalid: must be an array")
+	}
 	out := FacilitatorCapabilities{
-		Kinds:      make([]FacilitatorKind, 0, len(wire.Kinds)),
+		Kinds:      make([]FacilitatorKind, 0, len(*wire.Kinds)),
 		Extensions: wire.Extensions,
 		Signers:    wire.Signers,
 	}
@@ -73,7 +77,7 @@ func ParseFacilitatorCapabilities(raw []byte) (FacilitatorCapabilities, error) {
 	if out.Signers == nil {
 		out.Signers = map[string][]string{}
 	}
-	for i, kind := range wire.Kinds {
+	for i, kind := range *wire.Kinds {
 		path := fmt.Sprintf("kinds[%d]", i)
 		if kind.X402Version == nil {
 			return FacilitatorCapabilities{}, NewError(ErrFacilitatorInvalidResp,
