@@ -9,6 +9,7 @@ import { z } from "zod";
 import type { ServiceModule } from "./app.js";
 import { tenantOf } from "./auth.js";
 import { errorBody, errorBodySchema } from "./errors.js";
+import { isLiveEventType, publishLiveEvent } from "./live-events.js";
 import { MAX_METRIC_BATCH, paymentMetricSchema } from "./metrics.js";
 import {
   countNewReceiptsInBatch,
@@ -88,7 +89,7 @@ const rejected = { description: "The request was refused.", schema: errorBodySch
 export function ingestModule(options: IngestModuleOptions = {}): ServiceModule {
   const { verifier } = options;
 
-  return ({ stores, quotas, observabilityFor, logger }) => {
+  return ({ stores, quotas, observabilityFor, logger, liveEvents }) => {
     const seenBatches = new Map<string, Map<string, CachedBatch>>();
 
     const lookupBatch = (partitionKey: string, idempotencyKey: string): CachedBatch | undefined =>
@@ -229,6 +230,8 @@ export function ingestModule(options: IngestModuleOptions = {}): ServiceModule {
                 items: receipts,
                 verifier,
                 logger,
+                onStored: (receipt) =>
+                  publishLiveEvent(liveEvents, logger, tenant, "receipt.created", receipt),
               });
               if (!outcome.ok) {
                 return c.json(outcome.body, outcome.status);
@@ -261,6 +264,18 @@ export function ingestModule(options: IngestModuleOptions = {}): ServiceModule {
                     projectId: tenant.projectId,
                   },
                 });
+              }
+            }
+
+            // The live stream carries the event types the dashboard renders.
+            // Its payload schemas are stricter than the webhook record, so an
+            // event that fails one is still emitted above, and only logged here.
+            // `receipt.created` is left out: it is published only for a
+            // receipt whose signature was verified and stored above, never
+            // for an unverified one sent as an event.
+            for (const event of events) {
+              if (isLiveEventType(event.type) && event.type !== "receipt.created") {
+                publishLiveEvent(liveEvents, logger, tenant, event.type, event.data);
               }
             }
 

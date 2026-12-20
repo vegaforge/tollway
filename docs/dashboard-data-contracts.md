@@ -10,13 +10,19 @@ Dashboard views update without reloads via a server-sent event (SSE) stream. The
 
 ### Endpoint: `GET /v1/events/stream` (service)
 
-Requires `Authorization: Bearer <SERVICE_API_KEY>` with the `read` scope.
+Served by `packages/service` through `liveEventsModule()` (`src/live-events.ts`), mounted by the `tollway-service` binary. It authenticates like every other `/v1` route: `Authorization: Bearer <key>` with a tenant key that holds the `read` scope. An operator key or a key without `read` gets 403.
 
 | Query parameter | Meaning |
 | --------------- | ------- |
-| `types` | Comma-separated list of event types to include. Omit for all. |
+| `types` | Comma-separated list of event types to include. Omit for all. Unknown names are ignored. |
 
 **Response:** `Content-Type: text/event-stream`, chunked, long-lived.
+
+#### Tenant scoping
+
+Every tenant (`orgId`, `projectId`) has its own buffer and its own id sequence. A stream only replays and delivers events published for its key's tenant, and a `Last-Event-ID` is only meaningful within that tenant. `src/live-events.test.ts` holds the isolation tests.
+
+Events enter a tenant's buffer from the service itself: each receipt `POST /v1/receipts` or `POST /v1/ingest` stores for the first time becomes `receipt.created`, and each ingested event of another stream type is published as is. An ingested `receipt.created` event is not published, because only a receipt whose signature was verified may reach the stream. A payload that fails its stream schema is refused, logged as `live-event-refused` without the payload, and does not fail the request. Code that embeds the service can publish through `LiveEventHub.publish` (pass the hub as `createService({ liveEvents })`).
 
 #### Stream event types
 
@@ -30,26 +36,37 @@ Requires `Authorization: Bearer <SERVICE_API_KEY>` with the `read` scope.
 | `metrics.delta` | `metricsDeltaDataSchema` | Running totals (settled count, open channels, anomaly count, cumulative spend by asset). |
 | `reset` | `resetDataSchema` | Control event: client must refetch snapshots. |
 
-All schemas live in `apps/dashboard/src/lib/event-schemas.ts` and are mirrored in `apps/tollway-service/src/event-schemas.ts`.
+The schemas live in `apps/dashboard/src/lib/event-schemas.ts` and are mirrored by `liveEventDataSchemas` in `packages/service/src/live-events.ts`.
 
 #### Event ids and ordering
 
-Every event carries an `id:` field — a monotonically increasing positive integer, 1-indexed, within one service process. With multiple service replicas the ids are not globally ordered (each replica has its own counter). A client reconnecting to a different replica receives a `reset` event. A Redis Streams–backed shared buffer would give globally ordered ids across replicas; that is deferred.
+Every event carries an `id:` field of the form `<epoch>-<n>`. `n` is a positive integer that increases by one per event, per tenant. `epoch` names the hub that numbered it, and each service process picks a random one at start, so ids from before a restart, or from another replica, never look like positions in the current sequence. Treat the id as opaque: the browser's `EventSource` stores it and sends it back. With multiple service replicas the ids are not globally ordered (each replica has its own counters). A client reconnecting to a different replica receives a `reset` event. A Redis Streams backed shared buffer would give globally ordered ids across replicas; that is deferred.
 
 #### Resume
 
-Send `Last-Event-ID: <n>` to replay events after id `n`. The service holds a bounded in-memory buffer (default 1 000 events). If `n` is older than the buffer's oldest retained event the service sends `reset` with `reason: "buffer-expired"` and the client refetches its snapshot. A fresh connection with no `Last-Event-ID` receives `reset` with `reason: "filter-changed"` so the client knows to treat state as fresh.
+Send the last id received as `Last-Event-ID` to replay the events after it. The service keeps a bounded in-memory buffer per tenant (default 1 000 events). It sends `reset` with `reason: "buffer-expired"`, and the client refetches its snapshot, when:
+
+- the id carries another epoch, because the service restarted or the client reached another replica,
+- `n` is older than the oldest retained event,
+- `n` is newer than the latest event, or
+- a connected client falls further behind than the buffer holds.
+
+A `Last-Event-ID` that is not of the form `<epoch>-<n>` is treated as absent.
+
+#### Replay on connect
+
+A connection without `Last-Event-ID` receives `reset` with `reason: "filter-changed"`, then, by default, every buffered event, so a new tab starts with the recent events instead of an empty feed. `liveEventsModule({ replayOnConnect: false })` sends only the `reset` and then new events, for clients that load their snapshot over REST. Resuming with `Last-Event-ID` works the same either way.
 
 #### Heartbeat
 
-A comment line (`: heartbeat`) is sent every 15 seconds to keep idle connections alive through proxies. Proxies that buffer SSE may need `X-Accel-Buffering: no` or equivalent.
+A comment line (`: heartbeat`) is sent when the stream has caught up and then every 15 seconds while it is idle (`liveEventsModule({ heartbeatMs })`), to keep connections alive through proxies. A published event wakes the stream at once; it does not wait for the next heartbeat. Proxies that buffer SSE may need `X-Accel-Buffering: no` or equivalent.
 
 ### SSE proxy: `GET /api/events/stream` (dashboard)
 
 The Next.js route handler at `apps/dashboard/src/app/api/events/stream/route.ts`:
 
 1. Validates the session cookie (same `authorizeRequest` path as every other route).
-2. Adds `Authorization: Bearer <SERVICE_API_KEY>` from the server environment.
+2. Adds `Authorization: Bearer <SERVICE_API_KEY>` from the server environment. Configure a tenant key with the `read` scope; the dashboard then shows that tenant's events. `SERVICE_URL` defaults to `http://localhost:8787`.
 3. Forwards `Last-Event-ID` and the `?types=` parameter to the service.
 4. Streams the response body back unchanged with `Content-Type: text/event-stream`.
 
@@ -74,12 +91,14 @@ Incoming events are coalesced via `requestAnimationFrame` (falls back to `setTim
 
 ### View-to-stream map
 
-| View | Event types consumed | On reset |
-| ---- | -------------------- | -------- |
-| Overview counters | `metrics.delta` | Revert to `"—"` until next delta |
-| Receipts | `receipt.created` | Refetch snapshot |
-| Channels | `channel.opened`, `channel.closed` | Refetch snapshot |
-| Anomalies | `anomaly.detected` | Clear rows |
+| View | Event types consumed | On an event | On reset |
+| ---- | -------------------- | ----------- | -------- |
+| Overview | `receipt.created`, `channel.opened`, `channel.closed` | Refetch the snapshot in the background; a burst refetches once | Refetch snapshot |
+| Overview anomalies strip, Anomalies | `budget.warning`, `anomaly.detected` | See "Anomalies contract" | Refetch the page, drop live rows |
+| Receipts | `receipt.created` | Prepend on the first page, deduplicated by receipt id | Refetch snapshot |
+| Channels | `channel.opened`, `channel.closed` | Add or close the row | Refetch snapshot |
+
+`useOverviewStats` (`metrics.delta`) is not mounted by a view: its running totals since service start do not match the Overview's period summary.
 
 ### `StreamStatusBadge`
 
@@ -312,6 +331,8 @@ A filtered query that returns no rows shows an `EmptyState` naming the active fi
 | `reconciliation-drift` | A drift from `Reconciler.reconcileChannel` | high |
 
 The query filters by `kind`, `severity`, `counterparty` (the payee, or the counterparty for a drift) and `agentId`, then takes a page of `limit` events after `cursor`, the id of the last event on the previous page. An unknown cursor throws `RangeError`; it never restarts the feed.
+
+On the first page the feed updates live (#358). A `budget.warning` carries every field of a `budget-warning` row, so a warning that matches the filters is prepended; its id is built from the warning, so one replayed after a reconnect is not added twice. When the warning does not report `thresholdBps`, `thresholdBasisPoints` is `null` and the copy leaves out the warning line. An `anomaly.detected` lacks the amounts a `spend-spike` row shows, so it refetches the page in the background instead. Later pages ignore the stream, so rows never move under a reader. The Overview strip shows the newest three of the same page.
 
 `describeAnomaly` in `src/lib/anomaly-copy.ts` writes the one-line explanation. `POLICY_RULE_COPY` and `DRIFT_COPY` are typed over the full rule and drift lists, so a new value without a sentence fails the typecheck, and a test checks the runtime lists too.
 

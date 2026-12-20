@@ -76,6 +76,24 @@ export {
   MAX_EVENT_BATCH,
 } from "./ingest.js";
 export {
+  createLiveEventHub,
+  DEFAULT_HEARTBEAT_MS,
+  DEFAULT_LIVE_BUFFER_CAPACITY,
+  isLiveEventType,
+  type LiveEvent,
+  type LiveEventHub,
+  type LiveEventHubOptions,
+  type LiveEventsModuleOptions,
+  type LiveEventType,
+  type LivePublishOutcome,
+  type LiveResetReason,
+  liveEventDataSchemas,
+  liveEventsModule,
+  liveEventsQuerySchema,
+  liveEventTypes,
+  publishLiveEvent,
+} from "./live-events.js";
+export {
   createConsoleLogger,
   type LogFields,
   type ServiceLogger,

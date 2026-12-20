@@ -84,6 +84,18 @@ describe("describeAnomaly", () => {
     );
   });
 
+  it("explains a budget warning whose warning line the source did not report", () => {
+    const event: AnomalyEvent = {
+      ...base,
+      kind: "budget-warning",
+      used: "4000000000",
+      limit: "5000000000",
+      thresholdBasisPoints: null,
+    };
+
+    expect(describeAnomaly(event)).toBe("400.00 USDC of 500.00 USDC used.");
+  });
+
   it("explains a spend spike against the expected spend", () => {
     const event: AnomalyEvent = {
       ...base,

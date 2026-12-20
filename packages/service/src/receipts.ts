@@ -15,6 +15,7 @@ import { z } from "zod";
 import type { ServiceModule } from "./app.js";
 import { tenantOf } from "./auth.js";
 import { type ErrorBody, errorBody, errorBodySchema } from "./errors.js";
+import { publishLiveEvent } from "./live-events.js";
 import type { ServiceLogger } from "./logger.js";
 import { defineRoute } from "./routes.js";
 import type { ReceiptStore } from "./stores.js";
@@ -136,8 +137,10 @@ export async function verifyAndStoreReceipts(options: {
   items: readonly UnwrappedReceiptItem[];
   verifier: ReceiptVerifier;
   logger: ServiceLogger;
+  /** Called once for each receipt stored for the first time, after it is written. */
+  onStored?: (receipt: SignedReceipt) => void;
 }): Promise<ArchiveReceiptsBatchOutcome> {
-  const { store, tenant, items, verifier, logger } = options;
+  const { store, tenant, items, verifier, logger, onStored } = options;
   const seenInBatch = new Map<string, string>();
 
   for (const item of items) {
@@ -207,8 +210,10 @@ export async function verifyAndStoreReceipts(options: {
         ),
       };
     }
-    if (outcome === "stored") stored += 1;
-    else duplicates += 1;
+    if (outcome === "stored") {
+      stored += 1;
+      onStored?.(item.signed);
+    } else duplicates += 1;
   }
   return { ok: true, stored, duplicates };
 }
@@ -234,7 +239,7 @@ function receiptFilterFrom(query: z.output<typeof receiptsQuerySchema>): Receipt
 export function receiptsModule(options: ReceiptsModuleOptions = {}): ServiceModule {
   const { verifier } = options;
 
-  return ({ stores, cursors, quotas, logger }) => [
+  return ({ stores, cursors, quotas, logger, liveEvents }) => [
     defineRoute({
       method: "post",
       path: "/v1/receipts",
@@ -294,6 +299,8 @@ export function receiptsModule(options: ReceiptsModuleOptions = {}): ServiceModu
             items: unwrapped,
             verifier,
             logger,
+            onStored: (receipt) =>
+              publishLiveEvent(liveEvents, logger, tenant, "receipt.created", receipt),
           });
           if (!outcome.ok) {
             return c.json(outcome.body, outcome.status);

@@ -180,13 +180,41 @@ Optional per-tenant quotas bound shared-instance usage and return `429` with a `
 | `DELETE /v1/agents/{agentId}/policy` | `admin` | Retires the policy by appending a tombstone version. Needs `If-Match`. |
 | `GET /v1/audit` | `read` | Tenant audit log, newest first, with signed cursor paging. |
 | `POST /v1/ingest` | `ingest` | Batch ingest for receipts, metrics and events with tenant verification and `idempotencyKey` deduplication. |
+| `GET /v1/events/stream` | `read` | Server-sent events for the caller's tenant only: new receipts and ingested events, with `Last-Event-ID` resume. See [Live events](#live-events). |
 | `GET /v1/admin/tenants` | `operator` | Per-tenant record counts from `AdminStore` (operator keys only). |
 
 `/readyz` reports a store as failing with `reason: "timeout"` or `reason: "error"`. The error itself goes to the service log, never the response, because it can name a host or carry a connection string.
 
 The OpenAPI document is generated from the zod schemas each route validates its path, query and body with, so it cannot drift from what the service accepts.
 
-The `tollway-service` CLI mounts `metricsModule()`, `policiesModule()`, `receiptsModule()`, `ingestModule()` and `adminModule()` by default. The CLI configures no `ReceiptVerifier`, so `POST /v1/receipts`, and `POST /v1/ingest` with receipts, answer `503 not-ready` there. Programmatic callers pass a `ReceiptVerifier` (`receiptsModule({ verifier })`, `ingestModule({ verifier })`) to accept signed receipt writes and `createChannelsModule()` with `channelManagers` to serve the channel endpoints.
+The `tollway-service` CLI mounts `metricsModule()`, `policiesModule()`, `receiptsModule()`, `ingestModule()`, `liveEventsModule()` and `adminModule()` by default. The CLI configures no `ReceiptVerifier`, so `POST /v1/receipts`, and `POST /v1/ingest` with receipts, answer `503 not-ready` there. Programmatic callers pass a `ReceiptVerifier` (`receiptsModule({ verifier })`, `ingestModule({ verifier })`) to accept signed receipt writes and `createChannelsModule()` with `channelManagers` to serve the channel endpoints.
+
+## Live events
+
+`liveEventsModule()` serves `GET /v1/events/stream`, the stream the dashboard's live views read through its server-side proxy. Each tenant has its own bounded buffer (1 000 events by default) and its own id sequence, so a stream never carries another tenant's events and a `Last-Event-ID` cannot reach across tenants.
+
+The service publishes into a tenant's buffer when `POST /v1/receipts` or `POST /v1/ingest` stores a receipt for the first time (`receipt.created`), and for each event `POST /v1/ingest` accepts whose type the stream carries, except `receipt.created`, which only a verified receipt produces. A payload that fails its stream schema is logged as `live-event-refused`, without the payload, and the request still succeeds. To publish from your own code, pass a hub you create:
+
+```ts
+import { createLiveEventHub, createService, liveEventsModule } from "@vegaforge/tollway-service";
+
+const liveEvents = createLiveEventHub();
+const app = createService({
+  config,
+  liveEvents,
+  modules: [liveEventsModule({ replayOnConnect: false })],
+});
+
+liveEvents.publish({ orgId: "acme", projectId: "payments" }, "metrics.delta", {
+  settledCount: 12,
+  openChannels: 2,
+  anomalyCount: 0,
+  spendByAsset: { USDC: "1200000" },
+  at: new Date().toISOString(),
+});
+```
+
+A new connection gets a `reset` event and then, unless `replayOnConnect` is `false`, the tenant's buffered events. Stream ids look like `<epoch>-<n>`, where each process picks its own random epoch. A client that resumes from an id the buffer no longer holds, or from an id another process issued (the service restarted), gets a `reset` and refetches its snapshot. The buffer is per process, so with several replicas a reconnect to another replica also resets. See `docs/dashboard-data-contracts.md`, "Live event stream", for the event schemas.
 
 ## Policy store
 

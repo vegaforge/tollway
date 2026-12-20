@@ -4,6 +4,20 @@ import { type CliDeps, runCli, scenarioFromArgs } from "./run-cli.js";
 import { runAllModels } from "./scenarios/all-models.js";
 import { runMppChargeScenario } from "./scenarios/mpp-charge.js";
 
+const highFrequencyResult = {
+  channelId: `C${"A".repeat(55)}`,
+  paymentCount: 500,
+  openTransactions: 1,
+  closeTransactions: 1,
+  onChainTransactions: 2,
+  receiptsValid: true,
+  closed: {
+    settlementTxHash: "tx-close-1",
+    settledAmount: "5000000",
+    returnedRemainder: "5000000",
+  },
+};
+
 function deps(overrides: Partial<CliDeps> = {}): CliDeps & { lines: string[]; errors: string[] } {
   const lines: string[] = [];
   const errors: string[] = [];
@@ -11,6 +25,7 @@ function deps(overrides: Partial<CliDeps> = {}): CliDeps & { lines: string[]; er
     env: { MOCK_MODE: "true" },
     output: { log: (line) => lines.push(line), error: (line) => errors.push(line) },
     runAllModels,
+    runHighFrequency: async () => highFrequencyResult,
     ...overrides,
     lines,
     errors,
