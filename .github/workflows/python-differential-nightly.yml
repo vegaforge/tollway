@@ -43,7 +43,7 @@ jobs:
       - name: Build @vegaforge/tollway-core for the TS oracle
         run: pnpm --filter @vegaforge/tollway-core build
 
-      - uses: astral-sh/setup-uv@e06108dd0aef18192324c70427afc47652e63a82 # v7.5.0
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           version: 0.13.12
 
