@@ -14,6 +14,13 @@ const config = {
   // mutant; Stryker reports them as ignored rather than guessing.
   ignoreStatic: true,
   tempDirName: ".stryker-tmp",
+  // This test checks the spec files against the generators in scripts/spec.
+  // It imports them from outside the package (`../../../scripts`), which does
+  // not exist inside Stryker's sandbox, and Vitest 5 reports that import
+  // failing as an error in the initial test run (Vitest 4 did not). The test
+  // checks files in the repository, not this package's behaviour, so it cannot
+  // tell a mutant from the original.
+  ignorePatterns: ["src/spec-generators.test.ts"],
   // Both package scripts pass --incremental, so every run writes this file;
   // `mutation` adds --force to test every mutant. CI caches the file from the
   // weekly full run, so a pull request only re-tests the mutants it affects.
