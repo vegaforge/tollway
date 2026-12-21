@@ -1387,6 +1387,65 @@ describe("createPaywall observability (#106)", () => {
     }
   });
 
+  it("opens verify and settle spans through an observer that supports tracing (#367)", async () => {
+    const started: Array<{ name: string; attributes: Record<string, unknown> }> = [];
+    const ended: Array<{ name: string; ok: boolean }> = [];
+    const observer: PaymentObserver = {
+      record() {},
+      async emit() {
+        return undefined;
+      },
+      startVerifySpan(attributes) {
+        started.push({ name: "verify", attributes });
+        return (outcome) => ended.push({ name: "verify", ok: outcome.ok });
+      },
+      startSettleSpan(attributes) {
+        started.push({ name: "settle", attributes });
+        return (outcome) => ended.push({ name: "settle", ok: outcome.ok });
+      },
+    };
+    const gate = observedGate(observer);
+    const outcome = await gate({
+      ...baseRequest,
+      headers: { [PAYMENT_SIGNATURE_HEADER]: paymentHeader() },
+    });
+    expect(outcome.kind).toBe("settled");
+    expect(started).toEqual([
+      {
+        name: "verify",
+        attributes: { model: "x402", payee: config.payTo, asset: config.asset },
+      },
+      {
+        name: "settle",
+        attributes: { model: "x402", payee: config.payTo, asset: config.asset },
+      },
+    ]);
+    expect(ended).toEqual([
+      { name: "verify", ok: true },
+      { name: "settle", ok: true },
+    ]);
+  });
+
+  it("ends the verify span with an error when verification is refused", async () => {
+    const ended: Array<{ name: string; ok: boolean }> = [];
+    const observer: PaymentObserver = {
+      record() {},
+      async emit() {
+        return undefined;
+      },
+      startVerifySpan() {
+        return (outcome) => ended.push({ name: "verify", ok: outcome.ok });
+      },
+    };
+    const gate = observedGate(observer, { verify: async () => ({ valid: false, reason: "bad" }) });
+    const outcome = await gate({
+      ...baseRequest,
+      headers: { [PAYMENT_SIGNATURE_HEADER]: paymentHeader() },
+    });
+    expect(outcome.kind).toBe("rejected");
+    expect(ended).toEqual([{ name: "verify", ok: false }]);
+  });
+
   it("measures latency from the injected clock", async () => {
     const { observer, metrics } = recordingObserver();
     const times = [1_000, 1_025];

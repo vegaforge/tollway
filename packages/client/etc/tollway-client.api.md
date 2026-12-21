@@ -115,6 +115,16 @@ export type BudgetWarningSink = {
         at: string;
         data: Record<string, unknown>;
     }): unknown;
+    emit(event: {
+        type: "anomaly.detected";
+        at: string;
+        data: Record<string, unknown>;
+    }): unknown;
+    emit(event: {
+        type: "budget.warning" | "anomaly.detected";
+        at: string;
+        data: Record<string, unknown>;
+    }): unknown;
 };
 
 // @public
@@ -233,6 +243,21 @@ export type ClientEvent = {
     type: "policy:shadow-error";
     resource: string;
     error: Error;
+}
+/**
+* The adaptive anomaly detector blocked a payment (#296). Emitted when the
+* `anomaly-adaptive` rule fails, before the `skip` event. The bridge
+* forwards it to the observability hub as `anomaly.detected`; the
+* `onAnomalyDetected` callback on the policy engine fires as well, as the
+* primary path when the engine is used without a client.
+*/
+| {
+    type: "anomaly:detected";
+    resource: string;
+    payee: string;
+    asset: string;
+    amount: string;
+    detail: string;
 } | {
     type: "error";
     resource: string;
@@ -768,6 +793,7 @@ export type TollwayClientOptions = ClientSettlers & {
     logger?: {
         warn(message: string): void;
     };
+    telemetry?: TollwayClientTelemetry;
     router?: ModelRouter;
     offerChecks?: OfferChecks;
     quarantine?: CounterpartyQuarantine;
@@ -780,6 +806,22 @@ export type TollwayClientOptions = ClientSettlers & {
     retry?: RetryOptions;
     fallback?: ChannelFallbackOptions;
     approval?: ApprovalOptions;
+};
+
+// @public
+export type TollwayClientTelemetry = {
+    startPaySpan(attributes: {
+        payee: string;
+        asset: string;
+        amount: string;
+        model: string;
+    }): (outcome: {
+        ok: true;
+        model: string;
+    } | {
+        ok: false;
+        error: Error;
+    }) => void;
 };
 
 // @public (undocumented)

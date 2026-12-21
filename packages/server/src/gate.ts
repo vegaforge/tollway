@@ -458,6 +458,22 @@ export type PaymentObserverEvent = {
 export type PaymentObserver = {
   record(metric: PaymentObserverMetric): void;
   emit(event: PaymentObserverEvent): Promise<unknown>;
+  /**
+   * Optional tracing hook (#367). Starts a verify span and returns a finish
+   * callback that takes the outcome. `GateTelemetry` from
+   * `@vegaforge/tollway-observability/telemetry` implements it.
+   */
+  startVerifySpan?(attributes: {
+    model: SettlementModel;
+    payee: string;
+    asset: string;
+  }): (outcome: { ok: true } | { ok: false; error: Error }) => void;
+  /** Optional tracing hook (#367): starts a settle span. */
+  startSettleSpan?(attributes: {
+    model: SettlementModel;
+    payee: string;
+    asset: string;
+  }): (outcome: { ok: true } | { ok: false; error: Error }) => void;
 };
 
 /**
@@ -915,6 +931,8 @@ type SettlementContext = {
   clock: () => number;
   servicePolicy?: { policy: ServicePolicy; store: ServicePolicyStore };
   onServicePolicyError?: (error: Error, payer: string) => void;
+  observer?: PaymentObserver;
+  onObserverError?: (error: unknown) => void;
   facilitatorTimeoutMs: number;
   ambiguousHoldMs: number;
   /** The 409 for a payment another request is settling, with its configured `Retry-After`. */
@@ -1384,6 +1402,11 @@ async function settleWithHandler<TPayment>(
   let verification:
     | { valid: true; payer: string; nonce: string }
     | { valid: false; reason: string };
+  const endVerify = observeSpan(context, "verify", {
+    model,
+    payee: offer.payTo,
+    asset: offer.asset,
+  });
   try {
     verification = await withDeadline(
       handler.verify({ payment, offer }),
@@ -1391,6 +1414,7 @@ async function settleWithHandler<TPayment>(
       context.facilitatorTimeoutMs,
     );
   } catch (error) {
+    endVerify({ ok: false, error: error instanceof Error ? error : new Error(String(error)) });
     // Nothing has settled yet, so a retry is always safe here. Only failures
     // the facilitator client classified as unavailability become a 503; any
     // other error is a defect and propagates (Directive 4).
@@ -1410,6 +1434,7 @@ async function settleWithHandler<TPayment>(
     throw error;
   }
   if (!verification.valid) {
+    endVerify({ ok: false, error: new Error(verification.reason) });
     // A fresh challenge rides along, so the agent can sign again without a
     // second unpaid request (#161, consistent with #43's 402).
     return reported(
@@ -1420,6 +1445,7 @@ async function settleWithHandler<TPayment>(
       }),
     );
   }
+  endVerify({ ok: true });
   // The cache lookup above used the derived nonce; a facilitator whose verify
   // disagrees with it would store under a key retries never look up.
   if (knownNonce !== undefined && verification.nonce !== knownNonce) {
@@ -1987,6 +2013,11 @@ async function settleAndRecord<TPayment>(
   // The hold starts with the call, so it bounds how long after sending the
   // payment can stay ambiguous. A definite answer in time ends it at once.
   const hold = startHold(context.ambiguousHoldMs);
+  const endSettle = observeSpan(context, "settle", {
+    model,
+    payee: offer.payTo,
+    asset: offer.asset,
+  });
   let settlement: HandlerSettlement;
   try {
     settlement = await withDeadline(
@@ -2003,6 +2034,7 @@ async function settleAndRecord<TPayment>(
       },
     );
   } catch (error) {
+    endSettle({ ok: false, error: error instanceof Error ? error : new Error(String(error)) });
     if (error instanceof FacilitatorDeadlineError) {
       return {
         ok: false,
@@ -2039,6 +2071,7 @@ async function settleAndRecord<TPayment>(
   hold.end();
 
   if (!settlement.settled) {
+    endSettle({ ok: false, error: new Error("the facilitator refused to settle the payment") });
     return {
       ok: false,
       outcome:
@@ -2049,6 +2082,8 @@ async function settleAndRecord<TPayment>(
             }),
     };
   }
+
+  endSettle({ ok: true });
 
   const receipt = await receiptFor(
     settlementRef(settlement),
@@ -2556,6 +2591,47 @@ export type PaidCallDeps = Omit<
  * and builds the settlement context both settle through, so replay, locking,
  * receipt signing and offer binding have one implementation.
  */
+/**
+ * Starts a tracing span through the observer when it supports tracing (#367).
+ * The finish callback is idempotent and never throws into the payment path.
+ */
+function observeSpan(
+  context: SettlementContext,
+  kind: "verify" | "settle",
+  attributes: { model: SettlementModel; payee: string; asset: string },
+): (outcome: { ok: true } | { ok: false; error: Error }) => void {
+  const observer = context.observer;
+  const start =
+    kind === "verify"
+      ? observer?.startVerifySpan?.bind(observer)
+      : observer?.startSettleSpan?.bind(observer);
+  if (!start) return () => {};
+  const reportFailure = (error: unknown): void => {
+    try {
+      context.onObserverError?.(error);
+    } catch (hookError) {
+      void hookError;
+    }
+  };
+  let finish: ((outcome: { ok: true } | { ok: false; error: Error }) => void) | undefined;
+  try {
+    finish = start(attributes);
+  } catch (error) {
+    reportFailure(error);
+    return () => {};
+  }
+  let ended = false;
+  return (outcome) => {
+    if (ended) return;
+    ended = true;
+    try {
+      finish?.(outcome);
+    } catch (error) {
+      reportFailure(error);
+    }
+  };
+}
+
 function settlementContext(
   deps: Omit<PaidCallDeps, "facilitator">,
   inFlight: Map<string, Promise<SettlementResult>>,
@@ -2594,6 +2670,8 @@ function settlementContext(
     ...(deps.receiptArchive ? { archive: deps.receiptArchive } : {}),
     ...(deps.onArchiveError ? { onArchiveError: deps.onArchiveError } : {}),
     ...(deps.onServicePolicyError ? { onServicePolicyError: deps.onServicePolicyError } : {}),
+    ...(deps.observer ? { observer: deps.observer } : {}),
+    ...(deps.onObserverError ? { onObserverError: deps.onObserverError } : {}),
     inFlight,
     lockTtlMs: deps.settlementLockTtlMs ?? DEFAULT_SETTLEMENT_LOCK_TTL_MS,
     facilitatorTimeoutMs,

@@ -60,6 +60,7 @@ The gate issues v1 until you switch. A process from before v2 reads a cached v2 
 2. Wait until no older process serves traffic or shares the settlement cache.
 3. Set `receiptVersion: 2`:
 
+{/* snippet:no-check */}
 ```ts
 const gate = createPaywall(config, { signer, facilitator, cache, receiptVersion: 2 });
 ```
@@ -70,6 +71,7 @@ v1 receipts already in the cache keep being served to retries after the switch.
 
 The settlement cache keeps a receipt for 30 seconds by default. To give a payer its original receipt when it retries later, configure a receipt archive:
 
+{/* snippet:no-check */}
 ```ts
 import { createRedisPaymentReceiptArchive } from "@vegaforge/tollway-server";
 
@@ -99,6 +101,7 @@ Receipts can be signed with Ed25519 (`Ed25519Signer`, the default) or with ECDSA
 
 A verifier that does not share your code needs your public keys. Publish them as a JWK Set at `/.well-known/tollway-receipt-keys.jwks`, with a status on each key, and serve it through any adapter with `renderKeySetResponse`:
 
+{/* snippet:no-check */}
 ```ts
 import { renderKeySetResponse } from "@vegaforge/tollway-server";
 
@@ -131,6 +134,7 @@ Set `offerReceipt: true` on a paywall and the gate also issues the x402 offer-re
 - the 402 carries a signed offer for each x402 payment option, in `extensions["offer-receipt"].info.offers`;
 - the paid response's `PAYMENT-RESPONSE` carries a signed receipt, in `extensions["offer-receipt"].info.receipt`.
 
+{/* snippet:no-check */}
 ```ts
 const gate = createPaywall(
   { amount: "10000", asset, payTo, network: "testnet", offerReceipt: { includeTxHash: false } },

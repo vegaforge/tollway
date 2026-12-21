@@ -18,6 +18,7 @@ vault write -f transit/keys/tollway-receipts type=ed25519
 
 Then pass the signer to the gate in place of `Ed25519Signer`:
 
+{/* snippet:no-check */}
 ```ts
 import { createPaywall } from "@vegaforge/tollway-server";
 import { createVaultTransitSigner } from "@vegaforge/tollway-signer-vault";

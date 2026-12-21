@@ -398,6 +398,9 @@ type AdaptiveConfig = NonNullable<NonNullable<Policy["anomaly"]>["adaptive"]>;
  * The policy's adaptive anomaly section after its shape checks, or undefined
  * when the policy has none. Every reader goes through here, so the checks
  * live in one place.
+ *
+ * This function is called once at engine construction (in `createPolicyEngine`)
+ * so a bad policy fails at startup, not on the first payment.
  */
 function adaptiveConfig(policy: Policy): AdaptiveConfig | undefined {
   const config = policy.anomaly?.adaptive;
@@ -410,6 +413,20 @@ function adaptiveConfig(policy: Policy): AdaptiveConfig | undefined {
       "invalid-policy",
       "anomaly.adaptive.warmupPeriods must be a positive integer",
     );
+  }
+  // Validate smoothing and sensitivity eagerly so a bad rational fails at
+  // engine creation, not when the first payment is evaluated (#296).
+  parseRational(config.smoothing, "anomaly.adaptive.smoothing");
+  parseRational(config.sensitivity, "anomaly.adaptive.sensitivity");
+  const [sNum, sDen] = parseRational(config.smoothing, "anomaly.adaptive.smoothing");
+  if (sNum > sDen) {
+    throw new TollwayError(
+      "invalid-policy",
+      "anomaly.adaptive.smoothing must be no greater than one",
+    );
+  }
+  if (config.maxBaselineGrowthPerMinute !== undefined) {
+    parseAmount(config.maxBaselineGrowthPerMinute);
   }
   return config;
 }
@@ -1022,6 +1039,9 @@ export function createPolicyEngine(
   const parsed = parsePolicy(input);
   if (!parsed.ok) throw new PolicyValidationError(parsed.issues);
   const policy = parsed.policy;
+  // Validate the adaptive config at construction, not on first use, so a
+  // bad smoothing or sensitivity value is caught at startup (#296).
+  adaptiveConfig(policy);
   const clock = opts?.clock ?? Date.now;
   const mode: PolicyMode = policy.mode ?? "enforce";
   const budgetTimezone = policy.budgets?.timezone ?? "UTC";

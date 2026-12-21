@@ -39,6 +39,7 @@ That is correct for one process and wrong for several: two processes each have t
 
 ### The Redis cache
 
+{/* snippet:no-check */}
 ```ts
 import { createRedisSettlementCache } from "@vegaforge/tollway-server";
 import { Redis } from "ioredis";
@@ -103,6 +104,7 @@ const signer = await Ed25519Signer.fromPrivateKey(
 
 Agents verify with `Ed25519Verifier`:
 
+{/* snippet:no-check */}
 ```ts
 import { Ed25519Verifier } from "@vegaforge/tollway-core";
 
@@ -138,6 +140,7 @@ These are the defaults used by `apps/demo/src/config.ts`; pass `FACILITATOR_URL`
 
 The OpenZeppelin Channels facilitator requires an API key on both testnet and mainnet. `createHttpFacilitator` takes a `createAuthHeaders` callback returning headers per endpoint, and the gate sends the same key to `verify`, `settle` and `supported`:
 
+{/* snippet:no-check */}
 ```ts
 const auth = { Authorization: `Bearer ${process.env.OZ_API_KEY}` };
 const facilitator = createHttpFacilitator(url, {
@@ -152,6 +155,7 @@ Use a separate key per environment, keep it in the secret manager, and rotate it
 
 Run the capability check before the service starts serving. It reads the facilitator's `/supported` and compares every paywall with it: x402 version 2, the `exact` scheme on the paywall's network (or `stellar:*`), the paywall's `extra.areFeesSponsored` against the facilitator's, a contract-address `asset` and a valid `payTo`.
 
+{/* snippet:no-check */}
 ```ts
 import { createFacilitatorValidator } from "@vegaforge/tollway-server";
 

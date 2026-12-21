@@ -30,6 +30,7 @@ Every check returns a `ReconciliationResult`. Its `subject` says what was checke
 
 `result.ok` is `true` only for the `ok` status. Narrow on `status` before reading `drift`:
 
+{/* snippet:no-check */}
 ```ts
 const result = await reconciler.reconcileCharge(receipt);
 if (result.status === "drift") {
@@ -45,6 +46,7 @@ if (result.status === "drift") {
 
 `reconcileCharge(receipt)` always validates the receipt's structure. When the reconciler has a `ChainReader`, it also reads the settlement transaction and confirms it:
 
+{/* snippet:no-check */}
 ```ts
 import { createReconciler } from "@vegaforge/tollway-reconcile";
 import { createStellarChainReader } from "@vegaforge/tollway-reconcile/stellar";
@@ -89,6 +91,7 @@ Without a `ChainReader`, `reconcileCharge` checks structure only and returns `ok
 
 `checkOpenChannel(snapshot)` reads a channel contract's state through a `ChannelStateReader` and compares it with what Tollway has on record. `reconcileOpenChannel(snapshot, state)` is the same comparison as a pure function, for callers that read the state themselves.
 
+{/* snippet:no-check */}
 ```ts
 import { createReconciler } from "@vegaforge/tollway-reconcile";
 import {

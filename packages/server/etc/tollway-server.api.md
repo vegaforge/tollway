@@ -1050,6 +1050,26 @@ export const PAYMENT_SIGNATURE_HEADER = "PAYMENT-SIGNATURE";
 export type PaymentObserver = {
     record(metric: PaymentObserverMetric): void;
     emit(event: PaymentObserverEvent): Promise<unknown>;
+    startVerifySpan?(attributes: {
+        model: SettlementModel;
+        payee: string;
+        asset: string;
+    }): (outcome: {
+        ok: true;
+    } | {
+        ok: false;
+        error: Error;
+    }) => void;
+    startSettleSpan?(attributes: {
+        model: SettlementModel;
+        payee: string;
+        asset: string;
+    }): (outcome: {
+        ok: true;
+    } | {
+        ok: false;
+        error: Error;
+    }) => void;
 };
 
 // @public
@@ -1641,8 +1661,8 @@ export type X402Terms = {
 
 // Warnings were encountered during analysis:
 //
-// dist/facilitator-BMH0UgTv.d.ts:760:9 - (ae-forgotten-export) The symbol "StellarSigner$1" needs to be exported by the entry point index.d.ts
-// dist/facilitator-BMH0UgTv.d.ts:931:9 - (ae-forgotten-export) The symbol "StellarSigner" needs to be exported by the entry point index.d.ts
+// dist/facilitator-Bxb-ne1k.d.ts:760:9 - (ae-forgotten-export) The symbol "StellarSigner$1" needs to be exported by the entry point index.d.ts
+// dist/facilitator-Bxb-ne1k.d.ts:931:9 - (ae-forgotten-export) The symbol "StellarSigner" needs to be exported by the entry point index.d.ts
 // dist/index.d.ts:69:9 - (ae-forgotten-export) The symbol "StellarSigner_2" needs to be exported by the entry point index.d.ts
 // dist/index.d.ts:196:9 - (ae-forgotten-export) The symbol "WatchtowerEvent" needs to be exported by the entry point index.d.ts
 // dist/index.d.ts:200:5 - (ae-forgotten-export) The symbol "ChannelState" needs to be exported by the entry point index.d.ts

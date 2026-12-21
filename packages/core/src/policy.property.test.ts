@@ -218,3 +218,152 @@ describe("createPolicyEngine invariants", () => {
     );
   });
 });
+
+// ---- Adaptive anomaly detector property tests (#296) ----------------------
+
+/**
+ * Property: a step increase of k times the baseline trips the adaptive
+ * anomaly detector within a bounded number of minutes.
+ *
+ * We build a policy with an EWMA detector whose sensitivity is chosen so a
+ * 10× step must trip within WARMUP + MAX_TRIP_PERIODS periods. The warmup
+ * fills the baseline; then one high-spend bucket is submitted per period.
+ * The detector must fire before MAX_TRIP_PERIODS have passed.
+ *
+ * The ramp-cap is intentionally absent so the baseline can rise freely and
+ * the worst-case trip time is determined purely by the sensitivity.
+ */
+describe("adaptive anomaly detector invariants (#296)", () => {
+  const ADAPTIVE_SEED = 0xa7b3c1d2;
+  const ADAPTIVE_ASSERT_OPTS = { seed: ADAPTIVE_SEED, numRuns: 100 };
+
+  // Warmup: 5 periods of normal spend before we look for a trip.
+  // Sensitivity 2/1 means threshold = baseline + 2 * deviation.
+  // After warmup on a steady stream deviation ≈ 0, so a 10× step
+  // exceeds baseline + 0 almost immediately.
+  // We allow up to 20 extra periods for the detector to trip.
+  const WARMUP_PERIODS = 5;
+  const MAX_TRIP_PERIODS = 20;
+  const WINDOW_MS_ADAPTIVE = 60_000;
+
+  it("a step increase of 10× the baseline trips within a bounded number of periods", async () => {
+    await fc.assert(
+      fc.asyncProperty(
+        // Vary the baseline spend (1–1000 per period) so the test covers
+        // different absolute amounts.
+        fc.bigInt({ min: 1n, max: 1_000n }),
+        fc.constantFrom("USDC:GA5Z", "EURC:GBBB" as const),
+        async (baselinePerPeriod, asset) => {
+          const stepAmount = baselinePerPeriod * 10n;
+          const payee = "svc-step";
+          const resource = "/api/step";
+          const model: SettlementModel = "x402";
+
+          let now = Date.parse("2026-06-01T00:00:00Z");
+          const engine = createPolicyEngine(
+            {
+              policyVersion: 1,
+              anomaly: {
+                adaptive: {
+                  kind: "ewma",
+                  smoothing: { numerator: "1", denominator: "4" },
+                  sensitivity: { numerator: "2", denominator: "1" },
+                  warmupPeriods: WARMUP_PERIODS,
+                  scope: "asset-payee",
+                },
+              },
+            },
+            { clock: () => now },
+          );
+
+          const intent = (amount: bigint): PaymentIntent => ({
+            payee,
+            resource,
+            amount: amount.toString(),
+            asset,
+            model,
+          });
+
+          // --- Warmup phase: record baseline spend for WARMUP_PERIODS buckets ---
+          for (let i = 0; i < WARMUP_PERIODS; i++) {
+            const bucketStart = Math.floor(now / WINDOW_MS_ADAPTIVE) * WINDOW_MS_ADAPTIVE;
+            // Record the baseline amount inside this bucket.
+            await engine.record(intent(baselinePerPeriod));
+            // Advance into the next bucket so the engine rolls the EWMA.
+            now = bucketStart + WINDOW_MS_ADAPTIVE + 1;
+          }
+
+          // --- Step phase: submit 10× amounts and check for a trip ---
+          let tripped = false;
+          for (let period = 0; period < MAX_TRIP_PERIODS; period++) {
+            const bucketStart = Math.floor(now / WINDOW_MS_ADAPTIVE) * WINDOW_MS_ADAPTIVE;
+            const decision = await engine.check(intent(stepAmount));
+            if (!decision.allowed && decision.rule === "anomaly-adaptive") {
+              tripped = true;
+              break;
+            }
+            // Record the step spend so it trains the EWMA for the next period.
+            await engine.record(intent(stepAmount));
+            now = bucketStart + WINDOW_MS_ADAPTIVE + 1;
+          }
+
+          expect(tripped).toBe(true);
+        },
+      ),
+      ADAPTIVE_ASSERT_OPTS,
+    );
+  });
+
+  it("does not trip during the warmup phase even on extreme spend", async () => {
+    let now = Date.parse("2026-06-02T00:00:00Z");
+    const engine = createPolicyEngine(
+      {
+        policyVersion: 1,
+        anomaly: {
+          adaptive: {
+            kind: "ewma",
+            smoothing: { numerator: "1", denominator: "4" },
+            sensitivity: { numerator: "2", denominator: "1" },
+            warmupPeriods: 5,
+            scope: "asset",
+          },
+        },
+      },
+      { clock: () => now },
+    );
+
+    const intent: PaymentIntent = {
+      payee: "svc-warmup",
+      resource: "/api/warmup",
+      amount: "999999",
+      asset: "USDC:GA5Z",
+      model: "x402",
+    };
+
+    // During warmup every payment must pass, however large.
+    for (let i = 0; i < 5; i++) {
+      const decision = await engine.check(intent);
+      expect(decision.allowed).toBe(true);
+      await engine.record(intent);
+      now += WINDOW_MS_ADAPTIVE + 1;
+    }
+  });
+
+  it("throws PolicyValidationError at engine creation for an invalid smoothing value", () => {
+    // smoothing > 1 is invalid and must fail at construction, not on first payment (#296).
+    expect(() =>
+      createPolicyEngine({
+        policyVersion: 1,
+        anomaly: {
+          adaptive: {
+            kind: "ewma",
+            // 3/2 > 1 is invalid
+            smoothing: { numerator: "3", denominator: "2" },
+            sensitivity: { numerator: "2", denominator: "1" },
+            warmupPeriods: 5,
+          },
+        },
+      }),
+    ).toThrow();
+  });
+});

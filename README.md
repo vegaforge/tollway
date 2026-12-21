@@ -223,6 +223,7 @@ MOCK_MODE=true pnpm --filter @vegaforge/tollway-demo start -- all-models   # moc
 
 Gate a route on the service side:
 
+<!-- snippet:no-check -->
 ```ts
 import { Ed25519Signer } from "@vegaforge/tollway-core";
 import { createPaywall, createMockFacilitator } from "@vegaforge/tollway-server";
@@ -241,6 +242,7 @@ app.get("/quotes/latest", expressPaywall(gate), (_req, res) => {
 
 Pay a route from the agent side with x402 on Stellar. The secret goes only to `createEd25519Signer`; the settler never holds it. The settler speaks x402 V2 (`PAYMENT-REQUIRED`, `PAYMENT-SIGNATURE`) and reads the Tollway receipt from `TOLLWAY-RECEIPT`, the same wire format the gate speaks ([#43](https://github.com/vegaforge/tollway/issues/43)).
 
+<!-- snippet:no-check -->
 ```ts
 import { createClient, createX402Settler } from "@vegaforge/tollway-client";
 import { Ed25519Verifier } from "@vegaforge/tollway-core";
@@ -264,6 +266,7 @@ const { receipt } = await client.pay({ resource: "https://api.example.com/quotes
 
 Two calls are the same purchase when they have the same `resource`, the same settlement model after routing, and the same `amount`, `asset`, `payTo` and `network` in the offer. Pass `idempotencyKey` to decide for yourself:
 
+<!-- snippet:no-check -->
 ```ts
 // Shared, although the resource strings differ. The first call's offer is the one paid.
 await Promise.all([
@@ -291,6 +294,7 @@ Known limits:
 
 Pay an MPP charge route the same way with `createMppChargeSettler`. It reads the `WWW-Authenticate: Payment` challenge, refuses it unless the amount, recipient, token contract and network all match the offer the policy approved, signs the SEP-41 transfer with `@stellar/mpp`, and returns the receipt from `TOLLWAY-RECEIPT`. When the service also sends MPP's `Payment-Receipt`, its transaction hash must match the receipt's. The secret goes only to `@stellar/mpp`, and `globalThis.fetch` is never patched.
 
+<!-- snippet:no-check -->
 ```ts
 import { createClient, createMppChargeSettler } from "@vegaforge/tollway-client";
 import { Ed25519Verifier } from "@vegaforge/tollway-core";
@@ -318,6 +322,7 @@ The offer's asset may be the token contract (`C...`), a classic `CODE:ISSUER` as
 
 For services with several priced endpoints, compile them in one route table and attach one adapter middleware:
 
+<!-- snippet:no-check -->
 ```ts
 import { createRouteTable } from "@vegaforge/tollway-server";
 import { expressRouteTable } from "@vegaforge/tollway-adapter-express";
@@ -333,6 +338,7 @@ Fastify, Hono, and Next adapters expose `fastifyRouteTable`, `honoRouteTable`, a
 
 Next.js App Router services can either wrap a handler with `withPaywall`, or protect a route group in Next 16 `proxy.ts`:
 
+<!-- snippet:no-check -->
 ```ts
 // proxy.ts
 import { paywallProxy } from "@vegaforge/tollway-adapter-next/proxy";

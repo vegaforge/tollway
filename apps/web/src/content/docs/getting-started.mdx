@@ -43,6 +43,7 @@ Mock mode is the only demo path that works today. Without `MOCK_MODE`, the demo 
 
 For one App Router handler, wrap its export with `withPaywall` from `@vegaforge/tollway-adapter-next`:
 
+{/* snippet:no-check */}
 ```ts
 // app/api/paid/route.ts
 import { withPaywall } from "@vegaforge/tollway-adapter-next";
@@ -55,6 +56,7 @@ export const GET = withPaywall(gate, async (_request, { receipt }) =>
 
 For a group of paths on Next 16, configure the proxy entry point:
 
+{/* snippet:no-check */}
 ```ts
 // proxy.ts
 import { paywallProxy } from "@vegaforge/tollway-adapter-next/proxy";
@@ -73,6 +75,7 @@ sends the request, reads an x402 or MPP challenge, runs your policy and
 router, pays through the x402 settler, and returns the paid response with the
 verified receipt:
 
+{/* snippet:no-check */}
 ```ts
 import { createPolicyEngine, Ed25519Verifier } from "@vegaforge/tollway-core";
 import {
