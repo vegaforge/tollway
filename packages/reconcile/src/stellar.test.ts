@@ -107,12 +107,13 @@ function event(spec: EventSpec = {}): xdr.ContractEvent {
     ...(spec.sacAsset !== undefined ? [xdr.ScVal.scvString(spec.sacAsset)] : []),
   ];
   const built = new xdr.ContractEvent({
-    ext: xdr.ExtensionPoint.v0(),
-    contractId: new xdr.ContractId(StrKey.decodeContract(spec.contract ?? USDC)),
-    type: spec.type === "system" ? xdr.ContractEventType.system : xdr.ContractEventType.contract,
-    body: xdr.ContractEventBody.v0(new xdr.ContractEventV0({ topics, data })),
+    ext: new xdr.ExtensionPoint(0),
+    contractId: StrKey.decodeContract(spec.contract ?? USDC) as unknown as xdr.ContractId,
+    type:
+      spec.type === "system" ? xdr.ContractEventType.system() : xdr.ContractEventType.contract(),
+    body: new xdr.ContractEventBody(0, new xdr.ContractEventV0({ topics, data })),
   });
-  return xdr.ContractEvent.fromXdr(built.toXdr("base64"), "base64");
+  return xdr.ContractEvent.fromXDR(built.toXDR("base64"), "base64");
 }
 
 const RETENTION = {

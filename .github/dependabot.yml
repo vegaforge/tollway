@@ -27,6 +27,17 @@ updates:
           - minor
           - patch
     ignore:
+      # @stellar/mpp 0.7.1, the newest release, calls `.toEnvelope().v1()`, which
+      # @stellar/stellar-sdk 17 removed, so MPP charge payments fail on 17 (the
+      # local-network suite shows it). @x402/* 2.32 and later need stellar-sdk
+      # 17. Stay on stellar-sdk 16 and @x402/* 2.31 until @stellar/mpp supports
+      # 17. Tracked in #501; remove these three entries in that PR.
+      - dependency-name: "@stellar/stellar-sdk"
+        update-types:
+          - version-update:semver-major
+      - dependency-name: "@x402/*"
+        versions:
+          - ">=2.32.0"
       # mppx 0.17.0 and later make npm's resolver spin at 100% CPU while it
       # installs the published packages, so a consumer's `npm install` would
       # not finish (scripts/check-package-consumers.sh shows it). 0.16.0, the

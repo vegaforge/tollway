@@ -132,15 +132,15 @@ function checkOperation(
   if (!operation || extra.length > 0 || operation.type !== "invokeHostFunction") {
     return reject("invalid_exact_stellar_payload_wrong_operation");
   }
-  if (operation.func.type !== "hostFunctionTypeInvokeContract") {
+  if (operation.func.switch().name !== "hostFunctionTypeInvokeContract") {
     return reject("invalid_exact_stellar_payload_wrong_operation");
   }
-  const invocation = operation.func.invokeContract;
-  if (Address.fromScAddress(invocation.contractAddress).toString() !== terms.asset) {
+  const invocation = operation.func.invokeContract();
+  if (Address.fromScAddress(invocation.contractAddress()).toString() !== terms.asset) {
     return reject("invalid_exact_stellar_payload_wrong_asset");
   }
-  const args = invocation.args;
-  if (invocation.functionName.toString() !== "transfer" || args.length !== 3) {
+  const args = invocation.args();
+  if (invocation.functionName().toString() !== "transfer" || args.length !== 3) {
     return reject("invalid_exact_stellar_payload_wrong_function_name");
   }
   const [, toArg, amountArg] = args as [xdr.ScVal, xdr.ScVal, xdr.ScVal];
@@ -163,20 +163,14 @@ function checkOperation(
   const auth = operation.auth ?? [];
   if (auth.length === 0) return reject("invalid_exact_stellar_payload_no_auth_entries");
   for (const entry of auth) {
-    // stellar-sdk 17 and Soroban simulation produce ADDRESS_V2 credentials
-    // (CAP-71); older clients send ADDRESS. `@x402/stellar` accepts both, so
-    // this check does too: it is never stricter than the facilitator.
-    const credentials = entry.credentials;
-    const address =
-      credentials.type === "sorobanCredentialsAddress"
-        ? credentials.address
-        : credentials.type === "sorobanCredentialsAddressV2"
-          ? credentials.addressV2
-          : undefined;
-    if (!address) {
+    const credentials = entry.credentials();
+    if (credentials.switch().name !== "sorobanCredentialsAddress") {
       return reject("invalid_exact_stellar_payload_unsupported_credential_type");
     }
-    if (latestLedger !== undefined && address.signatureExpirationLedger < latestLedger) {
+    if (
+      latestLedger !== undefined &&
+      credentials.address().signatureExpirationLedger() < latestLedger
+    ) {
       return reject("invalid_exact_stellar_signature_expired");
     }
   }

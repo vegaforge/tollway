@@ -92,7 +92,7 @@ function transferEnvelope(requirements: { asset: string; payTo: string; amount: 
     )
     .setTimeout(60)
     .build()
-    .toXdr();
+    .toXDR();
 }
 
 describe("GET /feed", () => {

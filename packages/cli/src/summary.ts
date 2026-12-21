@@ -42,9 +42,9 @@ async function payerOf(
     return { payerUnknown: `no Stellar passphrase is known for network ${network}` };
   }
   const sdk = await import("@stellar/stellar-sdk");
-  let parsed: ReturnType<typeof sdk.TransactionBuilder.fromXdr>;
+  let parsed: ReturnType<typeof sdk.TransactionBuilder.fromXDR>;
   try {
-    parsed = sdk.TransactionBuilder.fromXdr(transaction, passphrase);
+    parsed = sdk.TransactionBuilder.fromXDR(transaction, passphrase);
   } catch (error) {
     const reason = error instanceof Error ? error.message : String(error);
     return { payerUnknown: `the transaction envelope is not valid XDR: ${reason}` };
@@ -53,8 +53,8 @@ async function payerOf(
   for (const operation of inner.operations) {
     if (operation.type !== "invokeHostFunction") continue;
     const fn = operation.func;
-    if (fn.type !== "hostFunctionTypeInvokeContract") continue;
-    const [from] = fn.invokeContract.args;
+    if (fn.switch().name !== "hostFunctionTypeInvokeContract") continue;
+    const [from] = fn.invokeContract().args();
     if (from) return { payer: String(sdk.scValToNative(from)) };
   }
   return { payerUnknown: "the envelope invokes no contract call with a from address" };

@@ -158,5 +158,5 @@ function decode(
 }
 
 function symbolOf(value: xdr.ScVal): string | undefined {
-  return value.type === "scvSymbol" ? value.sym.toString() : undefined;
+  return value.switch().name === "scvSymbol" ? value.sym().toString() : undefined;
 }

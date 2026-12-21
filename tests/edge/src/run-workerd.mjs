@@ -9,12 +9,30 @@ const { version } = JSON.parse(
   await readFile(here("../node_modules/miniflare/package.json"), "utf8"),
 );
 
+// Miniflare 5 takes each worker as a `config` with its code as a manifest of
+// modules, not a script path.
+const distribution = here("../dist/");
 const miniflare = new Miniflare({
-  modules: true,
-  scriptPath: here("../dist/worker.js"),
-  // Pinned so a new workerd default cannot change behaviour under the test.
-  compatibilityDate: "2026-07-01",
-  compatibilityFlags: ["nodejs_compat"],
+  workers: [
+    {
+      config: {
+        name: "edge",
+        // Pinned so a new workerd default cannot change behaviour under the test.
+        compatibilityDate: "2026-07-01",
+        compatibilityFlags: ["nodejs_compat"],
+        manifest: {
+          mainModule: "worker.js",
+          modulesRoot: distribution,
+          modules: {
+            "worker.js": {
+              type: "esm",
+              contents: await readFile(`${distribution}worker.js`, "utf8"),
+            },
+          },
+        },
+      },
+    },
+  ],
 });
 
 let passed = false;

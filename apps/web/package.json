@@ -17,10 +17,10 @@
     "test:e2e": "next build && playwright test"
   },
   "dependencies": {
-    "@stellar/stellar-sdk": "17.5.0",
+    "@stellar/stellar-base": "15.0.0",
     "@vegaforge/tollway-core": "workspace:*",
     "@vegaforge/tollway-theme": "workspace:*",
-    "@x402/core": "^2.34.0",
+    "@x402/core": "2.31.0",
     "fumadocs-core": "^17.0.3",
     "fumadocs-mdx": "^16.1.6",
     "fumadocs-ui": "^17.0.3",

@@ -14,12 +14,12 @@
   },
   "dependencies": {
     "@hono/node-server": "2.1.13",
-    "@stellar/stellar-sdk": "17.5.0",
+    "@stellar/stellar-sdk": "16.4.1",
     "@vegaforge/tollway-adapter-hono": "workspace:*",
     "@vegaforge/tollway-client": "workspace:*",
     "@vegaforge/tollway-core": "workspace:*",
     "@vegaforge/tollway-server": "workspace:*",
-    "@x402/stellar": "^2.34.0",
+    "@x402/stellar": "2.31.0",
     "hono": "^5.0.4"
   },
   "devDependencies": {

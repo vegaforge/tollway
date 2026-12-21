@@ -99,5 +99,5 @@ export function envelope(options: EnvelopeOptions = {}): string {
   }
   const transaction = builder.setTimeout(60).build();
   transaction.sign(PAYER);
-  return transaction.toXdr();
+  return transaction.toXDR();
 }

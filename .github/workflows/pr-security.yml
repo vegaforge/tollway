@@ -325,6 +325,12 @@ jobs:
             AGPL-1.0-only, AGPL-1.0-or-later, AGPL-3.0-only, AGPL-3.0-or-later,
             GPL-2.0-only, GPL-2.0-or-later, GPL-3.0-only, GPL-3.0-or-later,
             SSPL-1.0, BUSL-1.1
+          # The license is Apache-2.0 (the package ships the full license text),
+          # but its manifest spells it "apache-2.0", which is not a valid SPDX
+          # identifier, so the review cannot classify it. One package at one
+          # version: a new version is checked again. Reviewed 2026-12-21; it is
+          # the code highlighter that Fumadocs 17 depends on.
+          allow-dependencies-licenses: pkg:npm/%40pierre/highlights@0.7.0
 
       - name: Rust dependency sources and bans (cargo-deny)
         if: hashFiles('pr/Cargo.lock') != ''

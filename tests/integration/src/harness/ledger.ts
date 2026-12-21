@@ -60,7 +60,7 @@ export async function submit(
 ): Promise<string> {
   const sent = await server.sendTransaction(transaction);
   if (sent.status !== "PENDING") {
-    const code = sent.errorResult?.result.type;
+    const code = sent.errorResult?.result().switch().name;
     throw new Error(`sendTransaction returned ${sent.status}${code ? ` (${code})` : ""}`);
   }
   const final = await server.pollTransaction(sent.hash, {

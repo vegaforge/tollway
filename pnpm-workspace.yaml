@@ -35,11 +35,12 @@ overrides:
   "sharp@<0.35.5": "0.35.5"
   "cross-spawn@>=7.0.0 <7.1.1": "^7.1.1"
   "ws@>=8.0.0 <8.23.0": "^8.23.2"
-  # @stellar/mpp 0.7.1, the newest release, still declares stellar-sdk ^15.1.0.
-  # This workspace runs stellar-sdk 17 (checked 2026-12-21). pnpm 12 replaces
+  # @stellar/mpp 0.7.1, the newest release, declares stellar-sdk ^15.1.0 and
+  # runs on 16 (checked 2026-12-21). It does not run on 17: it calls
+  # `.toEnvelope().v1()`, which 17 removed. pnpm 12 replaces
   # `peerDependencyRules` with a `:peer` override, which widens the declared
   # range instead of only silencing the warning.
-  "@stellar/stellar-sdk:peer": ">=15.1.0 <18"
+  "@stellar/stellar-sdk:peer": ">=15.1.0 <17"
 
 minimumReleaseAgeExclude:
   - "@ai-sdk/gateway@4.0.178"

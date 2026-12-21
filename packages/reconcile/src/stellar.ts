@@ -72,20 +72,20 @@ export function resolveAssetContractId(asset: string, network: StellarNetwork): 
  * when the recipient is muxed). Both shapes are accepted.
  */
 export function decodeTransferEvent(event: xdr.ContractEvent): ChainTransfer | undefined {
-  const contractId = event.contractId;
+  const contractId = event.contractId();
   if (contractId === null) return undefined;
-  if (event.type.value !== xdr.ContractEventType.contract.value) return undefined;
-  const body = event.body.v0;
-  const topics = body.topics;
+  if (event.type().value !== xdr.ContractEventType.contract().value) return undefined;
+  const body = event.body().v0();
+  const topics = body.topics();
   if (topics.length !== 3 && topics.length !== 4) return undefined;
   const [name, fromVal, toVal] = topics;
   if (name === undefined || fromVal === undefined || toVal === undefined) return undefined;
-  if (name.type !== "scvSymbol") return undefined;
-  if (name.sym.toString() !== "transfer") return undefined;
+  if (name.switch().value !== xdr.ScValType.scvSymbol().value) return undefined;
+  if (name.sym().toString() !== "transfer") return undefined;
 
   const from = addressOf(fromVal);
   const to = addressOf(toVal);
-  const amount = amountOf(body.data);
+  const amount = amountOf(body.data());
   if (from === undefined || to === undefined || amount === undefined) return undefined;
 
   return {
@@ -98,24 +98,32 @@ export function decodeTransferEvent(event: xdr.ContractEvent): ChainTransfer | u
 
 /** Account and contract addresses only: receipts name a G... payer and payee. */
 function addressOf(value: xdr.ScVal): string | undefined {
-  if (value.type !== "scvAddress") return undefined;
-  const address = value.address;
-  if (address.type !== "scAddressTypeAccount" && address.type !== "scAddressTypeContract") {
+  if (value.switch().value !== xdr.ScValType.scvAddress().value) return undefined;
+  const address = value.address();
+  const kind = address.switch().value;
+  if (
+    kind !== xdr.ScAddressType.scAddressTypeAccount().value &&
+    kind !== xdr.ScAddressType.scAddressTypeContract().value
+  ) {
     return undefined;
   }
   return Address.fromScAddress(address).toString();
 }
 
 function amountOf(data: xdr.ScVal): bigint | undefined {
-  if (data.type === "scvI128") {
+  const kind = data.switch().value;
+  if (kind === xdr.ScValType.scvI128().value) {
     const amount: unknown = scValToNative(data);
     return typeof amount === "bigint" && amount >= 0n ? amount : undefined;
   }
-  if (data.type === "scvMap") {
-    for (const entry of data.map ?? []) {
-      const key = entry.key;
-      if (key.type === "scvSymbol" && key.sym.toString() === "amount") {
-        return amountOf(entry.val);
+  if (kind === xdr.ScValType.scvMap().value) {
+    for (const entry of data.map() ?? []) {
+      const key = entry.key();
+      if (
+        key.switch().value === xdr.ScValType.scvSymbol().value &&
+        key.sym().toString() === "amount"
+      ) {
+        return amountOf(entry.val());
       }
     }
   }

@@ -1,6 +1,5 @@
 import {
   Address,
-  buildAuthorizationEntryPreimage,
   FeeBumpTransaction,
   hash,
   Keypair,
@@ -86,9 +85,9 @@ function transactionProofFailure(
   const passphrase = PASSPHRASE[context.network];
   let tx: Transaction;
   try {
-    const envelope = xdr.TransactionEnvelope.fromXdr(envelopeXdr, "base64");
+    const envelope = xdr.TransactionEnvelope.fromXDR(envelopeXdr, "base64");
     tx =
-      envelope.type === "envelopeTypeTxFeeBump"
+      envelope.switch().name === "envelopeTypeTxFeeBump"
         ? new FeeBumpTransaction(envelope, passphrase).innerTransaction
         : new Transaction(envelope, passphrase);
   } catch {
@@ -118,24 +117,21 @@ function transferOf(tx: Transaction): Transfer | string {
   if (tx.operations.length !== 1 || tx.operations[0]?.type !== "invokeHostFunction") {
     return "mpp credential transaction is not a single contract call";
   }
-  const operation = xdr.expectUnionVariant(tx.toEnvelope(), "envelopeTypeTx").v1.tx.operations[0];
+  const operation = tx.toEnvelope().v1().tx().operations()[0];
   if (!operation) return "mpp credential transaction is not a single contract call";
-  if (operation.body.type !== "invokeHostFunction") {
+  const invoke = operation.body().invokeHostFunctionOp();
+  const hostFunction = invoke.hostFunction();
+  if (hostFunction.switch().name !== "hostFunctionTypeInvokeContract") {
     return "mpp credential transaction is not a single contract call";
   }
-  const invoke = operation.body.invokeHostFunctionOp;
-  const hostFunction = invoke.hostFunction;
-  if (hostFunction.type !== "hostFunctionTypeInvokeContract") {
-    return "mpp credential transaction is not a single contract call";
-  }
-  const call = hostFunction.invokeContract;
-  const args = call.args;
+  const call = hostFunction.invokeContract();
+  const args = call.args();
   const from = args[0];
-  if (call.functionName.toString() !== "transfer" || args.length !== 3 || !from) {
+  if (call.functionName().toString() !== "transfer" || args.length !== 3 || !from) {
     return "mpp credential transaction is not a token transfer";
   }
   try {
-    return { from: Address.fromScVal(from).toString(), authEntries: invoke.auth };
+    return { from: Address.fromScVal(from).toString(), authEntries: invoke.auth() };
   } catch {
     return "mpp credential transaction is not a token transfer";
   }
@@ -146,13 +142,8 @@ function hasEnvelopeSignature(tx: Transaction, account: string): boolean {
   const key = Keypair.fromPublicKey(account);
   const hint = key.signatureHint();
   const txHash = tx.hash();
-  // The hint and the signature are byte wrappers in stellar-sdk 17. Compare the
-  // bytes themselves: a wrapper has no `length` or index, so a loose comparison
-  // would not match anything.
   return tx.signatures.some(
-    (decorated) =>
-      Buffer.from(decorated.hint.toBytes()).equals(Buffer.from(hint)) &&
-      key.verify(txHash, decorated.signature.toBytes()),
+    (decorated) => decorated.hint().equals(hint) && key.verify(txHash, decorated.signature()),
   );
 }
 
@@ -166,30 +157,25 @@ function isSignedAddressAuthorization(
   account: string,
   passphrase: string,
 ): boolean {
-  // stellar-sdk 17 builds ADDRESS_V2 credentials by default (CAP-71); older
-  // clients still send ADDRESS. Both carry the same fields. They differ in the
-  // payload the signature covers, which the SDK picks from the entry itself.
-  const credentials = entry.credentials;
-  const address =
-    credentials.type === "sorobanCredentialsAddress"
-      ? credentials.address
-      : credentials.type === "sorobanCredentialsAddressV2"
-        ? credentials.addressV2
-        : undefined;
-  if (!address) return false;
-  if (address.address.type !== "scAddressTypeAccount") return false;
-  if (Address.fromScAddress(address.address).toString() !== account) return false;
+  const credentials = entry.credentials();
+  if (credentials.switch().name !== "sorobanCredentialsAddress") return false;
+  const address = credentials.address();
+  if (address.address().switch().name !== "scAddressTypeAccount") return false;
+  if (Address.fromScAddress(address.address()).toString() !== account) return false;
 
-  const preimage = buildAuthorizationEntryPreimage(
-    entry,
-    address.signatureExpirationLedger,
-    passphrase,
+  const preimage = xdr.HashIdPreimage.envelopeTypeSorobanAuthorization(
+    new xdr.HashIdPreimageSorobanAuthorization({
+      networkId: hash(Buffer.from(passphrase)),
+      nonce: address.nonce(),
+      invocation: entry.rootInvocation(),
+      signatureExpirationLedger: address.signatureExpirationLedger(),
+    }),
   );
-  const payload = hash(preimage.toXdr());
+  const payload = hash(preimage.toXDR());
 
   let signatures: unknown;
   try {
-    signatures = scValToNative(address.signature);
+    signatures = scValToNative(address.signature());
   } catch {
     return false;
   }
