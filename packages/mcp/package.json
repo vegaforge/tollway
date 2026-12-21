@@ -43,7 +43,7 @@
     "@x402/core": "^2.31.0"
   },
   "devDependencies": {
-    "@modelcontextprotocol/sdk": "^1.32.2",
+    "@modelcontextprotocol/sdk": "^1.32.3",
     "@types/node": "^22.20.5",
     "tsup": "^9.0.0",
     "typescript": "^5.9.3",

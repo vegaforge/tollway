@@ -12,11 +12,11 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@modelcontextprotocol/sdk": "1.32.2",
+    "@modelcontextprotocol/sdk": "1.32.3",
     "@vegaforge/tollway-ai-sdk": "workspace:*",
     "@vegaforge/tollway-client": "workspace:*",
     "@vegaforge/tollway-core": "workspace:*",
-    "ai": "7.1.4",
+    "ai": "7.1.15",
     "zod": "^4.6.7"
   },
   "devDependencies": {
