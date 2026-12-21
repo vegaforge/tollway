@@ -1,5 +1,5 @@
 import type { Gate } from "@vegaforge/tollway-server";
-import { beforeAll, bench, describe } from "vitest";
+import { beforeAll, describe, test } from "vitest";
 import {
   BENCH_OPTIONS,
   CONCURRENT_CALLERS,
@@ -47,58 +47,49 @@ beforeAll(async () => {
 });
 
 describe("gate", () => {
-  bench(
-    "402 challenge",
-    async () => {
+  test("402 challenge", async ({ bench }) => {
+    await bench("402 challenge", async () => {
       expectChallenge(await x402Gate({ method: "GET", url: RESOURCE_PATH, headers: {} }));
-    },
-    BENCH_OPTIONS,
-  );
+    }).run(BENCH_OPTIONS);
+  });
 
-  bench(
-    "x402 fresh settlement",
-    async () => {
+  test("x402 fresh settlement", async ({ bench }) => {
+    await bench("x402 fresh settlement", async () => {
       const outcome = await x402Gate({
         method: "GET",
         url: RESOURCE_PATH,
         headers: { "PAYMENT-SIGNATURE": nextX402Payment() },
       });
       expectSettled(outcome, false);
-    },
-    BENCH_OPTIONS,
-  );
+    }).run(BENCH_OPTIONS);
+  });
 
-  bench(
-    "x402 replayed settlement",
-    async () => {
+  test("x402 replayed settlement", async ({ bench }) => {
+    await bench("x402 replayed settlement", async () => {
       const outcome = await replayGate({
         method: "GET",
         url: RESOURCE_PATH,
         headers: { "PAYMENT-SIGNATURE": REPLAYED_PAYMENT },
       });
       expectSettled(outcome, true);
-    },
-    BENCH_OPTIONS,
-  );
+    }).run(BENCH_OPTIONS);
+  });
 
-  bench(
-    "mpp-charge fresh settlement",
-    async () => {
+  test("mpp-charge fresh settlement", async ({ bench }) => {
+    await bench("mpp-charge fresh settlement", async () => {
       const outcome = await mppGate({
         method: "GET",
         url: RESOURCE_PATH,
         headers: { Authorization: `Payment ${nextMppPayment()}` },
       });
       expectSettled(outcome, false);
-    },
-    BENCH_OPTIONS,
-  );
+    }).run(BENCH_OPTIONS);
+  });
 
   // One sample is all N callers: the time until every one of them has an
   // answer. Exactly one of them may settle; the rest wait on it in process.
-  bench(
-    `x402 ${CONCURRENT_CALLERS} concurrent identical payments`,
-    async () => {
+  test(`x402 ${CONCURRENT_CALLERS} concurrent identical payments`, async ({ bench }) => {
+    await bench(`x402 ${CONCURRENT_CALLERS} concurrent identical payments`, async () => {
       const payment = nextConcurrentPayment();
       const outcomes = await Promise.all(
         Array.from({ length: CONCURRENT_CALLERS }, () =>
@@ -120,7 +111,6 @@ describe("gate", () => {
           throw new Error(`expected every caller to get the receipt, got ${outcome.kind}`);
         }
       }
-    },
-    BENCH_OPTIONS,
-  );
+    }).run(BENCH_OPTIONS);
+  });
 });

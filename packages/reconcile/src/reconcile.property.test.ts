@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 
 import {
@@ -144,7 +144,9 @@ describe("reconcileChannel property: inverse drift mapping", () => {
         honestStreamArb.filter((s) => s.lastCumulative > 0n),
         fc.bigInt({ min: 1n, max: 1_000_000n }),
         async ({ commitments, settlement, lastCumulative }, shortfall) => {
-          const cappedShortfall = shortfall > lastCumulative ? lastCumulative : shortfall;
+          // Amounts are bigint, which `Math.min` rejects with a TypeError.
+          let cappedShortfall = shortfall;
+          if (cappedShortfall > lastCumulative) cappedShortfall = lastCumulative;
           const newSettled = lastCumulative - cappedShortfall;
           const mutated: SettlementRecord = {
             ...settlement,

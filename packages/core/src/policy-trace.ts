@@ -180,8 +180,7 @@ export type PolicyTrace = z.infer<typeof policyTraceSchema>;
  * and why. Derived from a trace by {@link decisionFromTrace}.
  */
 export type PolicyDecision =
-  | { allowed: true }
-  | { allowed: false; rule: PolicyRuleName; detail: string };
+  { allowed: true } | { allowed: false; rule: PolicyRuleName; detail: string };
 
 /**
  * The one place a trace turns into a decision. `check()` uses it and so does

@@ -168,9 +168,11 @@ describe("expressPaywall with the x402 offer-receipt extension (#172)", () => {
       });
       expect(paid.status).toBe(200);
       const settle = decodePaymentResponseHeader(paid.headers.get(PAYMENT_RESPONSE_HEADER) ?? "");
-      const receipt = (
-        settle.extensions?.["offer-receipt"] as { info: { receipt: { signature: string } } }
-      ).info.receipt;
+      const offerReceipt = settle.extensions?.["offer-receipt"] as
+        | { info: { receipt: { signature: string } } }
+        | undefined;
+      if (!offerReceipt) throw new Error("the settle response carries no offer receipt");
+      const receipt = offerReceipt.info.receipt;
       expect(jwsPart(receipt.signature, 1)).toMatchObject({
         network: "stellar:testnet",
         // The same resource identifier the offer named.

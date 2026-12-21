@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { beforeAll, describe, expect, it } from "vitest";
 import { type SettlementModel, stellarNetworks } from "../types.js";
 import { type BuildReceiptInput, buildReceipt, signReceipt, verifyReceipt } from "./receipt.js";

@@ -56,9 +56,7 @@ export function toShareFragment(state: SharedState): ShareLink {
 }
 
 export type RestoredState =
-  | { kind: "none" }
-  | { kind: "invalid"; reason: string }
-  | { kind: "restored"; state: SharedState };
+  { kind: "none" } | { kind: "invalid"; reason: string } | { kind: "restored"; state: SharedState };
 
 const UNREADABLE: RestoredState = {
   kind: "invalid",

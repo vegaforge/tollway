@@ -15,14 +15,13 @@ function socketError(code: string): Error {
 }
 
 describe("isPreSendFailure", () => {
-  it.each([
-    "ECONNREFUSED",
-    "ENOTFOUND",
-    "EAI_AGAIN",
-  ])("treats %s anywhere in the cause chain as never sent", (code) => {
-    expect(isPreSendFailure(wrapped(socketError(code)))).toBe(true);
-    expect(isPreSendFailure(socketError(code))).toBe(true);
-  });
+  it.each(["ECONNREFUSED", "ENOTFOUND", "EAI_AGAIN"])(
+    "treats %s anywhere in the cause chain as never sent",
+    (code) => {
+      expect(isPreSendFailure(wrapped(socketError(code)))).toBe(true);
+      expect(isPreSendFailure(socketError(code))).toBe(true);
+    },
+  );
 
   it.each([
     ["a reset after the request was written", wrapped(socketError("ECONNRESET"))],

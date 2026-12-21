@@ -52,8 +52,7 @@ export type SizeDepositInput = {
 };
 
 export type SizeDepositDecision =
-  | { open: true; deposit: string; reason: string }
-  | { open: false; reason: string };
+  { open: true; deposit: string; reason: string } | { open: false; reason: string };
 
 function parseAmount(value: string, field: string): bigint {
   if (!/^[0-9]+$/.test(value)) {

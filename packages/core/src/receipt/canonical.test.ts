@@ -192,14 +192,14 @@ describe("canonicalJson", () => {
       expect(canonicalJson(fromBits(hex))).toBe(expected);
     });
 
-    it.each([
-      "7fffffffffffffff",
-      "7ff0000000000000",
-    ])("refuses the Appendix B non-finite number %s", (hex) => {
-      expect(() => canonicalJson(fromBits(hex))).toThrow(
-        expect.objectContaining({ code: "canonicalization-failed" }),
-      );
-    });
+    it.each(["7fffffffffffffff", "7ff0000000000000"])(
+      "refuses the Appendix B non-finite number %s",
+      (hex) => {
+        expect(() => canonicalJson(fromBits(hex))).toThrow(
+          expect.objectContaining({ code: "canonicalization-failed" }),
+        );
+      },
+    );
   });
 
   describe("canonicalBytes", () => {

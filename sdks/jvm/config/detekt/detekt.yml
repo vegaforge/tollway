@@ -17,7 +17,7 @@ style:
     ignorePropertyDeclaration: true
     ignoreCompanionObjectPropertyDeclaration: true
     ignoreNamedArgument: true
-    excludes: ['**/test/**']
+    excludes: ["**/test/**"]
   ForbiddenComment:
     active: true
 
@@ -35,8 +35,8 @@ exceptions:
     active: true
     # A verifier never throws on malformed external input; it reports a
     # reason instead (spec/receipt.md), so these catch broadly on purpose.
-    allowedExceptionNameRegex: '_|(ignore|expected).*'
+    allowedExceptionNameRegex: "_|(ignore|expected).*"
 
 naming:
   FunctionNaming:
-    excludes: ['**/test/**']
+    excludes: ["**/test/**"]

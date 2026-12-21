@@ -1,11 +1,11 @@
 # Toolchains for the whole repository, including the SDKs under sdks/.
 # CI reads these versions; see CONTRIBUTING.md for installation.
 [tools]
-node = "22.13.0"
-pnpm = "10.28.2"
-python = "3.14.4"
-uv = "0.13.12"
-rust = "1.93.1"
+node = "26.15.1"
+pnpm = "12.30.1"
+python = "3.14.11"
+uv = "0.14.0"
+rust = "1.100.1"
 go = "1.27.5"
 java = "temurin-21.0.10+7"
-dotnet = "10.0.100"
+dotnet = "10.0.405"

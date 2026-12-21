@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import type { CloseAdapterInput, MppChannelAdapter } from "./adapter.js";
 import { ChannelNotOpenError, CommitmentExceedsDepositError } from "./errors.js";
@@ -16,8 +16,7 @@ import { createChannelManager } from "./manager.js";
  */
 
 type Step =
-  | { kind: "commit"; amount: bigint; delayMs: number }
-  | { kind: "close"; delayMs: number };
+  { kind: "commit"; amount: bigint; delayMs: number } | { kind: "close"; delayMs: number };
 
 type Expected =
   | { kind: "accepted"; sequence: number; cumulative: bigint }

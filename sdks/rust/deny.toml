@@ -21,6 +21,15 @@ allow = [
     "CC0-1.0",
 ]
 
+# One crate, one licence. `webpki-root-certs` is the Mozilla CA bundle as data,
+# under the CDLA-Permissive-2.0 data licence. `rustls-platform-verifier` (which
+# reqwest 0.13's `rustls` feature uses) depends on it only for the wasm32 target
+# and in its own tests; native builds use the operating system's trust store.
+# cargo-deny checks every target, so it sees the crate. Reviewed 2026-12-21.
+exceptions = [
+    { allow = ["CDLA-Permissive-2.0"], crate = "webpki-root-certs" },
+]
+
 [bans]
 multiple-versions = "warn"
 wildcards = "deny"

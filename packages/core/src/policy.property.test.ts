@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { createPolicyEngine, type PaymentIntent, type Policy } from "./policy.js";
 import { type SettlementModel, settlementModels } from "./types.js";

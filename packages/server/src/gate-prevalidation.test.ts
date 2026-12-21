@@ -117,27 +117,30 @@ describe("local pre-validation before /verify", () => {
       envelope({ auth: "source-account" }),
       "invalid_exact_stellar_payload_unsupported_credential_type",
     ],
-  ])("refuses %s with a 402 and never calls the facilitator", async (_name, transaction, reason) => {
-    const { client, verify, settle } = realFacilitator();
-    const onRejected = vi.fn();
-    const outcome = await gateWith(client, { paymentPrevalidation: { onRejected } })(
-      paid(transaction),
-    );
-    expect(outcome).toMatchObject({
-      kind: "rejected",
-      status: 402,
-      code: "payment-invalid",
-      upstreamReason: reason,
-    });
-    if (outcome.kind !== "rejected") return;
-    // The fresh challenge lets the agent sign a correct payment at once.
-    expect(
-      decodePaymentRequiredHeader(outcome.headers?.[PAYMENT_REQUIRED_HEADER] ?? "").accepts,
-    ).toHaveLength(1);
-    expect(verify).not.toHaveBeenCalled();
-    expect(settle).not.toHaveBeenCalled();
-    expect(onRejected).toHaveBeenCalledWith({ reason, resource: request.url, rejectedTotal: 1 });
-  });
+  ])(
+    "refuses %s with a 402 and never calls the facilitator",
+    async (_name, transaction, reason) => {
+      const { client, verify, settle } = realFacilitator();
+      const onRejected = vi.fn();
+      const outcome = await gateWith(client, { paymentPrevalidation: { onRejected } })(
+        paid(transaction),
+      );
+      expect(outcome).toMatchObject({
+        kind: "rejected",
+        status: 402,
+        code: "payment-invalid",
+        upstreamReason: reason,
+      });
+      if (outcome.kind !== "rejected") return;
+      // The fresh challenge lets the agent sign a correct payment at once.
+      expect(
+        decodePaymentRequiredHeader(outcome.headers?.[PAYMENT_REQUIRED_HEADER] ?? "").accepts,
+      ).toHaveLength(1);
+      expect(verify).not.toHaveBeenCalled();
+      expect(settle).not.toHaveBeenCalled();
+      expect(onRejected).toHaveBeenCalledWith({ reason, resource: request.url, rejectedTotal: 1 });
+    },
+  );
 
   it("sends a payment that passes every local check to /verify", async () => {
     const { client, verify } = realFacilitator();

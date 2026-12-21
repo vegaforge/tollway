@@ -8,12 +8,13 @@
 #   with every workspace:* reference rewritten to a real version. Only that
 #   directory lands in the runtime stage.
 # ---------------------------------------------------------------------------
-FROM node:22-alpine@sha256:83d923b3c7447fd998cbada9d918d67f64efc7375a104f4ce681f0e8cd496400 AS build
+FROM node:26-alpine@sha256:5f34ae846dc28d3666d2929d94301a3cf79ca946c36f467525ee869dfb171e33 AS build
 
 WORKDIR /repo
 
-# Enable pnpm via corepack at the exact version the lockfile was produced with.
-RUN corepack enable && corepack prepare pnpm@10.28.2 --activate
+# Install pnpm at the exact version the lockfile was produced with. Node 25 and
+# later no longer bundle corepack, so npm (which the image does ship) installs it.
+RUN npm install --global pnpm@12.30.1
 
 # Copy workspace manifests first so this layer is cache-valid until any
 # package.json or the lockfile changes.
@@ -46,7 +47,7 @@ RUN pnpm deploy --filter @vegaforge/tollway-service --prod --legacy /deploy
 #   real (non-workspace) dependency versions. No build tooling is present.
 #   The process runs as the built-in unprivileged `node` user (uid 1000).
 # ---------------------------------------------------------------------------
-FROM node:22-alpine@sha256:83d923b3c7447fd998cbada9d918d67f64efc7375a104f4ce681f0e8cd496400
+FROM node:26-alpine@sha256:5f34ae846dc28d3666d2929d94301a3cf79ca946c36f467525ee869dfb171e33
 
 WORKDIR /app
 

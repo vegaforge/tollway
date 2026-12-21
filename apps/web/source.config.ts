@@ -1,11 +1,7 @@
-import { defineConfig, defineDocs, frontmatterSchema, metaSchema } from "fumadocs-mdx/config";
+import { defineConfig } from "fumadocs-mdx/config";
 
-export const docs = defineDocs({
-  dir: "src/content/docs",
-  docs: { schema: frontmatterSchema },
-  meta: { schema: metaSchema },
-});
-
+// Collections live in src/lib/source.ts since Fumadocs MDX 16; this file keeps
+// only the options that apply to every collection.
 export default defineConfig({
   mdxOptions: {
     // The default GitHub themes color keywords and parameter names at 3 to 4:1

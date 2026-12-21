@@ -227,14 +227,12 @@ describe("Prometheus exporter", () => {
     expect(value(payments, "tollway_payments_total", {})).toBe("1");
   });
 
-  it.each([
-    [[]],
-    [[1, 0.5]],
-    [[0]],
-    [[Number.POSITIVE_INFINITY]],
-  ])("refuses latency buckets %o", (buckets) => {
-    expect(() =>
-      createPrometheusExporter({ hub: createObservabilityHub(), latencyBucketsSeconds: buckets }),
-    ).toThrow(RangeError);
-  });
+  it.each([[[]], [[1, 0.5]], [[0]], [[Number.POSITIVE_INFINITY]]])(
+    "refuses latency buckets %o",
+    (buckets) => {
+      expect(() =>
+        createPrometheusExporter({ hub: createObservabilityHub(), latencyBucketsSeconds: buckets }),
+      ).toThrow(RangeError);
+    },
+  );
 });

@@ -6,7 +6,6 @@ import { createMDX } from "fumadocs-mdx/next";
 // the relative defaults point at files that do not exist.
 const withMDX = createMDX({
   configPath: fileURLToPath(new URL("./source.config.ts", import.meta.url)),
-  outDir: fileURLToPath(new URL("./.source", import.meta.url)),
 });
 
 /** @type {import('next').NextConfig} */

@@ -13,18 +13,19 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@hono/node-server": "2.1.11",
+    "@hono/node-server": "2.1.13",
     "@stellar/stellar-sdk": "16.4.1",
     "@vegaforge/tollway-adapter-hono": "workspace:*",
     "@vegaforge/tollway-client": "workspace:*",
     "@vegaforge/tollway-core": "workspace:*",
     "@vegaforge/tollway-server": "workspace:*",
-    "@x402/stellar": "^2.31.0",
-    "hono": "^4.13.19"
+    "@x402/stellar": "2.31.0",
+    "hono": "^5.0.4"
   },
   "devDependencies": {
     "@types/node": "^22.20.5",
-    "tsx": "^4.23.15",
-    "typescript": "^5.9.3"
+    "@typescript/native": "npm:typescript@^7.1.2",
+    "tsx": "^4.23.16",
+    "typescript": "npm:@typescript/typescript6@^6.0.2"
   }
 }

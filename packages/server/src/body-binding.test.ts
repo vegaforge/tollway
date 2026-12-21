@@ -1,5 +1,5 @@
 import { bindBodyToResource, bodyDigest, Ed25519Signer, utf8Bytes } from "@vegaforge/tollway-core";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { createInMemorySettlementCache } from "./cache.js";
 import { createMockFacilitator, type FacilitatorClient } from "./facilitator.js";
@@ -122,45 +122,46 @@ describe("body binding (#164)", () => {
     expect(challenge.challenge.resource.url).toBe("/infer");
   });
 
-  it.each([
-    0, 1,
-  ])("binds the body for every payment option: option %i paid for body A does not unlock body B", async (option) => {
-    // Two payment options (#158) on one body-bound route. Each option's
-    // offer carries the bound resource, so a payment made through either
-    // one is tied to the body it was priced for.
-    const twoOptions = {
-      resource: "/infer",
-      bindBody: { maxBytes: 1024 },
-      accepts: [
-        { amount: "10000", asset: "USDC:GA5Z", payTo: "GSERVICE", network: "testnet" },
-        { amount: "9000", asset: "EURC:GB7T", payTo: "GSERVICE", network: "testnet" },
-      ],
-    } satisfies PaywallConfig;
-    const cache = createInMemorySettlementCache();
-    const facilitator = countingFacilitator();
-    const gate = createPaywall(twoOptions, { signer, facilitator, cache });
-    const cheap = '{"prompt":"hi"}';
-    const challenge = await gate(post(cheap));
-    if (challenge.kind !== "payment-required") throw new Error("expected 402");
-    const bound = await bindBodyToResource("/infer", utf8Bytes(cheap));
-    expect(challenge.challenge.resource.url).toBe(bound);
-    expect(challenge.challenge.accepts).toHaveLength(2);
-    const header = pay(challenge, option);
+  it.each([0, 1])(
+    "binds the body for every payment option: option %i paid for body A does not unlock body B",
+    async (option) => {
+      // Two payment options (#158) on one body-bound route. Each option's
+      // offer carries the bound resource, so a payment made through either
+      // one is tied to the body it was priced for.
+      const twoOptions = {
+        resource: "/infer",
+        bindBody: { maxBytes: 1024 },
+        accepts: [
+          { amount: "10000", asset: "USDC:GA5Z", payTo: "GSERVICE", network: "testnet" },
+          { amount: "9000", asset: "EURC:GB7T", payTo: "GSERVICE", network: "testnet" },
+        ],
+      } satisfies PaywallConfig;
+      const cache = createInMemorySettlementCache();
+      const facilitator = countingFacilitator();
+      const gate = createPaywall(twoOptions, { signer, facilitator, cache });
+      const cheap = '{"prompt":"hi"}';
+      const challenge = await gate(post(cheap));
+      if (challenge.kind !== "payment-required") throw new Error("expected 402");
+      const bound = await bindBodyToResource("/infer", utf8Bytes(cheap));
+      expect(challenge.challenge.resource.url).toBe(bound);
+      expect(challenge.challenge.accepts).toHaveLength(2);
+      const header = pay(challenge, option);
 
-    const first = await gate(post(cheap, { [PAYMENT_SIGNATURE_HEADER]: header }));
-    if (first.kind !== "settled") throw new Error(`expected settled, got ${first.kind}`);
-    expect(first.receipt.receipt.resource).toBe(bound);
-    const settledCalls = facilitator.calls();
+      const first = await gate(post(cheap, { [PAYMENT_SIGNATURE_HEADER]: header }));
+      if (first.kind !== "settled") throw new Error(`expected settled, got ${first.kind}`);
+      expect(first.receipt.receipt.resource).toBe(bound);
+      const settledCalls = facilitator.calls();
 
-    // The same payment, now presented with a different body.
-    const other = await gate(
-      post('{"prompt":"write a novel"}', { [PAYMENT_SIGNATURE_HEADER]: header }),
-    );
-    // Refused as a payment already settled for another offer, before any
-    // facilitator call: the bound identity differs, so no receipt is reused.
-    expect(other).toMatchObject({ kind: "rejected", code: "offer-mismatch", status: 409 });
-    expect(facilitator.calls()).toBe(settledCalls);
-  });
+      // The same payment, now presented with a different body.
+      const other = await gate(
+        post('{"prompt":"write a novel"}', { [PAYMENT_SIGNATURE_HEADER]: header }),
+      );
+      // Refused as a payment already settled for another offer, before any
+      // facilitator call: the bound identity differs, so no receipt is reused.
+      expect(other).toMatchObject({ kind: "rejected", code: "offer-mismatch", status: 409 });
+      expect(facilitator.calls()).toBe(settledCalls);
+    },
+  );
 
   it("answers 413 over maxBytes without calling the facilitator", async () => {
     const facilitator = countingFacilitator();
@@ -218,19 +219,17 @@ describe("body binding (#164)", () => {
     });
   });
 
-  it.each([
-    0,
-    -1,
-    1.5,
-    Number.NaN,
-  ])("refuses maxBytes %s when the paywall is created", (maxBytes) => {
-    expect(() =>
-      createPaywall(
-        { ...config, bindBody: { maxBytes } },
-        { signer, facilitator: createMockFacilitator() },
-      ),
-    ).toThrow(TypeError);
-  });
+  it.each([0, -1, 1.5, Number.NaN])(
+    "refuses maxBytes %s when the paywall is created",
+    (maxBytes) => {
+      expect(() =>
+        createPaywall(
+          { ...config, bindBody: { maxBytes } },
+          { signer, facilitator: createMockFacilitator() },
+        ),
+      ).toThrow(TypeError);
+    },
+  );
 });
 
 describe("bodyDigest", () => {

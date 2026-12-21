@@ -30,12 +30,12 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  PYTHONDONTWRITEBYTECODE: '1'
+  PYTHONDONTWRITEBYTECODE: "1"
   # Tool versions. Each one is pinned and verified before it runs.
   OSV_SCANNER_VERSION: v2.7.0
   OSV_SCANNER_SHA256: 160c6253e2922e9e0a6a9771c5c4c40a4b3c6090b34a3cdd5e80c96cc2e4218b
-  CARGO_DENY_VERSION: 0.20.2
-  CARGO_DENY_SHA256: 9f12ed4c49936e09b48bf862b595cde2fe64fcbd9d74dfacac6131ca824c8d5f
+  CARGO_DENY_VERSION: 0.22.3
+  CARGO_DENY_SHA256: f035cdae94653ba549241b4ef9e442b35649e9f7f5c1ee462381571763a9ff8c
   # Go 1.25 is end of life and has unfixed standard-library vulnerabilities,
   # so govulncheck runs on a supported Go release. The vulnerability database
   # is fetched fresh on every run.
@@ -325,6 +325,12 @@ jobs:
             AGPL-1.0-only, AGPL-1.0-or-later, AGPL-3.0-only, AGPL-3.0-or-later,
             GPL-2.0-only, GPL-2.0-or-later, GPL-3.0-only, GPL-3.0-or-later,
             SSPL-1.0, BUSL-1.1
+          # The license is Apache-2.0 (the package ships the full license text),
+          # but its manifest spells it "apache-2.0", which is not a valid SPDX
+          # identifier, so the review cannot classify it. One package at one
+          # version: a new version is checked again. Reviewed 2026-12-21; it is
+          # the code highlighter that Fumadocs 17 depends on.
+          allow-dependencies-licenses: pkg:npm/%40pierre/highlights@0.7.0
 
       - name: Rust dependency sources and bans (cargo-deny)
         if: hashFiles('pr/Cargo.lock') != ''
@@ -350,7 +356,7 @@ jobs:
         if: hashFiles('pr/**/go.mod') != ''
         uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
-          go-version: '1.27.5'
+          go-version: "1.27.5"
           cache: false
       - name: Go module checksums and reachable vulnerabilities (govulncheck)
         if: hashFiles('pr/**/go.mod') != ''
@@ -358,7 +364,7 @@ jobs:
           # Use the Go installed above, never a toolchain the go.mod asks for,
           # and never run cgo (it would compile C from the pull request).
           GOTOOLCHAIN: local
-          CGO_ENABLED: '0'
+          CGO_ENABLED: "0"
         run: |
           GOBIN="$RUNNER_TEMP/bin" go install "golang.org/x/vuln/cmd/govulncheck@${GOVULNCHECK_VERSION}"
           status=0

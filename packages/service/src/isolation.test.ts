@@ -504,24 +504,25 @@ describe("table-driven cross-tenant route isolation", () => {
     },
   ];
 
-  it.each(
-    collectionCases,
-  )("$name returns only tenant A's empty partition and rejects query tenant overrides with 400", async (entry) => {
-    const harness = await buildHarness();
-    await seedTenantB(harness);
+  it.each(collectionCases)(
+    "$name returns only tenant A's empty partition and rejects query tenant overrides with 400",
+    async (entry) => {
+      const harness = await buildHarness();
+      await seedTenantB(harness);
 
-    const response = await harness.app.request(entry.path, { headers: bearer(KEY_A) });
-    expect(response.status).toBe(200);
-    const text = await response.text();
-    expect(text).not.toContain("GBRAVO");
-    expect(text).not.toContain("77777");
-    entry.assertEmptyForA(response, text);
+      const response = await harness.app.request(entry.path, { headers: bearer(KEY_A) });
+      expect(response.status).toBe(200);
+      const text = await response.text();
+      expect(text).not.toContain("GBRAVO");
+      expect(text).not.toContain("77777");
+      entry.assertEmptyForA(response, text);
 
-    const overrideRes = await harness.app.request(entry.overrideAttemptPath, {
-      headers: bearer(KEY_A),
-    });
-    expect(overrideRes.status).toBe(400);
-  });
+      const overrideRes = await harness.app.request(entry.overrideAttemptPath, {
+        headers: bearer(KEY_A),
+      });
+      expect(overrideRes.status).toBe(400);
+    },
+  );
 
   it.each([
     [
@@ -543,21 +544,24 @@ describe("table-driven cross-tenant route isolation", () => {
       "audit cursor",
       (s: Awaited<ReturnType<typeof seedTenantB>>) => `/v1/audit?limit=1&cursor=${s.cursors.audit}`,
     ],
-  ])("replaying tenant B's %s under tenant A's key returns 400, even on colliding channel ids", async (_label, makePath) => {
-    const harness = await buildHarness();
-    const seeded = await seedTenantB(harness);
-    // Open CH001 in tenant A as well so the channel id exists in both tenants.
-    await harness.channelManagers(TENANT_A).open({
-      counterparty: "GALPHA_SERVICE",
-      asset: ASSET,
-      deposit: "1000",
-      network: "testnet",
-    });
+  ])(
+    "replaying tenant B's %s under tenant A's key returns 400, even on colliding channel ids",
+    async (_label, makePath) => {
+      const harness = await buildHarness();
+      const seeded = await seedTenantB(harness);
+      // Open CH001 in tenant A as well so the channel id exists in both tenants.
+      await harness.channelManagers(TENANT_A).open({
+        counterparty: "GALPHA_SERVICE",
+        asset: ASSET,
+        deposit: "1000",
+        network: "testnet",
+      });
 
-    const response = await harness.app.request(makePath(seeded), { headers: bearer(KEY_A) });
-    expect(response.status).toBe(400);
-    expect(await response.json()).toMatchObject({ error: { code: "invalid-request" } });
-  });
+      const response = await harness.app.request(makePath(seeded), { headers: bearer(KEY_A) });
+      expect(response.status).toBe(400);
+      expect(await response.json()).toMatchObject({ error: { code: "invalid-request" } });
+    },
+  );
 
   it("rejects cursors replayed across two projects in the same org (org-alpha/proj-one vs org-alpha/proj-two)", async () => {
     const harness = await buildHarness();

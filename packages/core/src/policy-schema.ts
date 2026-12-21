@@ -372,8 +372,7 @@ export type PolicyIssue = {
  * the first, because an operator fixing a file wants the whole list.
  */
 export type PolicyParseResult =
-  | { ok: true; policy: Policy; migratedFrom?: number }
-  | { ok: false; issues: PolicyIssue[] };
+  { ok: true; policy: Policy; migratedFrom?: number } | { ok: false; issues: PolicyIssue[] };
 
 const LEGACY_POLICY_VERSION = 0;
 

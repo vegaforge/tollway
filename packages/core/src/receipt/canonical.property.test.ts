@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { TollwayError } from "../errors.js";
 import { canonicalJson, type JsonValue } from "./canonical.js";
@@ -12,12 +12,7 @@ const ASSERT_OPTS = { seed: SEED, numRuns: 200 };
 
 /** JSON plus `undefined` object properties, which canonicalJson must drop. */
 type NestedJson =
-  | string
-  | number
-  | boolean
-  | null
-  | NestedJson[]
-  | { [key: string]: NestedJson | undefined };
+  string | number | boolean | null | NestedJson[] | { [key: string]: NestedJson | undefined };
 
 /** Matches a lone surrogate, the one thing RFC 8785's I-JSON input forbids in a string. */
 const LONE_SURROGATE = /\p{Cs}/u;

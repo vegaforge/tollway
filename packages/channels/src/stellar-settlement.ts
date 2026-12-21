@@ -46,8 +46,7 @@ const PAGE_LIMIT = 200;
 const MAX_PAGES = 500;
 
 type DecodedEvent =
-  | { type: "close"; effectiveAtLedger: number }
-  | { type: "withdraw" | "refund"; amount: bigint };
+  { type: "close"; effectiveAtLedger: number } | { type: "withdraw" | "refund"; amount: bigint };
 
 /**
  * Scans the channel contract's events from `startLedger` and returns the

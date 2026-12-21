@@ -4,7 +4,7 @@ import {
   type RedisLikeClient,
 } from "@vegaforge/tollway-server";
 import RedisMock from "ioredis-mock";
-import { beforeAll, bench, describe } from "vitest";
+import { beforeAll, describe, test } from "vitest";
 import {
   BENCH_OPTIONS,
   createBenchGate,
@@ -44,29 +44,25 @@ beforeAll(async () => {
 });
 
 describe("gate with the Redis settlement cache (ioredis-mock)", () => {
-  bench(
-    "x402 fresh settlement",
-    async () => {
+  test("x402 fresh settlement", async ({ bench }) => {
+    await bench("x402 fresh settlement", async () => {
       const outcome = await gate({
         method: "GET",
         url: RESOURCE_PATH,
         headers: { "PAYMENT-SIGNATURE": nextPayment() },
       });
       expectSettled(outcome, false);
-    },
-    BENCH_OPTIONS,
-  );
+    }).run(BENCH_OPTIONS);
+  });
 
-  bench(
-    "x402 replayed settlement",
-    async () => {
+  test("x402 replayed settlement", async ({ bench }) => {
+    await bench("x402 replayed settlement", async () => {
       const outcome = await gate({
         method: "GET",
         url: RESOURCE_PATH,
         headers: { "PAYMENT-SIGNATURE": REPLAYED_PAYMENT },
       });
       expectSettled(outcome, true);
-    },
-    BENCH_OPTIONS,
-  );
+    }).run(BENCH_OPTIONS);
+  });
 });

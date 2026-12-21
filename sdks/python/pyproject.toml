@@ -20,24 +20,24 @@ telemetry = ["opentelemetry-api>=1.28,<2"]
 # tollway.wsgi's Flask extension imports Flask only when it is called.
 flask = ["flask>=3.1,<4"]
 # tollway.django_middleware imports Django only when a 402 is returned.
-django = ["django>=5.1,<6"]
+django = ["django>=5.1,<7"]
 # Agent framework integrations (#427): imported only via tollway.integrations.*
 langchain = ["httpx>=0.28,<1", "langchain-core>=1.0,<2"]
 llamaindex = ["httpx>=0.28,<1", "llama-index-core>=0.14,<1"]
-openai-agents = ["httpx>=0.28,<1", "openai-agents>=0.27,<1"]
+openai-agents = ["httpx>=0.28,<1", "openai-agents>=0.28,<1"]
 
 [dependency-groups]
 dev = [
-  "django>=5.1,<6",
-  "django-stubs>=5.1,<6",
+  "django>=5.1,<7",
+  "django-stubs>=5.1,<7",
   "flask>=3.1,<4",
   "httpx>=0.28,<1",
-  "hypothesis>=6.140,<7",
+  "hypothesis>=6.177,<7",
   "langchain-core>=1.0,<2",
   "llama-index-core>=0.14,<1",
   "mutmut>=3.10,<4",
-  "mypy>=1.18,<2",
-  "openai-agents>=0.27,<1",
+  "mypy>=2.5,<3",
+  "openai-agents>=0.28,<1",
   "opentelemetry-api>=1.28,<2",
   "pytest>=9,<10",
   "pytest-asyncio>=1,<2",

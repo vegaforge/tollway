@@ -270,7 +270,6 @@ async function main(): Promise<void> {
     const roots = typeRoots(dirs);
     const options: ts.CompilerOptions = {
       ...parsedConfig.options,
-      baseUrl: ROOT,
       paths: workspacePaths(dirs),
       noEmit: true,
       isolatedModules: false,

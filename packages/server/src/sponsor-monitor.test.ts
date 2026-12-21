@@ -96,18 +96,15 @@ describe("sponsor balance monitor", () => {
     expect(emit).toHaveBeenCalledOnce();
   });
 
-  it.each([
-    "1.5",
-    "-1",
-    "NaN",
-    "",
-    "1e7",
-  ])("marks invalid injected reader result %j stale", async (value) => {
-    const { monitor, readings, events } = setup([value]);
-    await monitor.poll();
-    expect(readings[0]).toMatchObject({ stale: true, error: expect.any(String) });
-    expect(events).toHaveLength(0);
-  });
+  it.each(["1.5", "-1", "NaN", "", "1e7"])(
+    "marks invalid injected reader result %j stale",
+    async (value) => {
+      const { monitor, readings, events } = setup([value]);
+      await monitor.poll();
+      expect(readings[0]).toMatchObject({ stale: true, error: expect.any(String) });
+      expect(events).toHaveLength(0);
+    },
+  );
 
   it("discovers only the configured network's signers, deduplicates them, and lets explicit accounts override discovery", async () => {
     const facilitator = createMockFacilitator();
@@ -327,18 +324,15 @@ describe("Horizon balance boundary", () => {
     expect(loadAccount).toHaveBeenCalledWith(account);
   });
 
-  it.each([
-    "1e7",
-    "-1",
-    "0.00000001",
-    "",
-    "NaN",
-  ])("rejects malformed native balance %j", async (balance) => {
-    const read = createHorizonSponsorBalanceReader(() => ({
-      loadAccount: async () => ({ balances: [{ asset_type: "native", balance }] }),
-    }));
-    await expect(read(account, "testnet")).rejects.toThrow();
-  });
+  it.each(["1e7", "-1", "0.00000001", "", "NaN"])(
+    "rejects malformed native balance %j",
+    async (balance) => {
+      const read = createHorizonSponsorBalanceReader(() => ({
+        loadAccount: async () => ({ balances: [{ asset_type: "native", balance }] }),
+      }));
+      await expect(read(account, "testnet")).rejects.toThrow();
+    },
+  );
 
   it.each([
     {},

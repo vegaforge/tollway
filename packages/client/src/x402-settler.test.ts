@@ -164,7 +164,8 @@ describe("createX402Settler", () => {
     expect(calls[0]?.init?.headers).toBeUndefined();
     expect(scheme.createPaymentPayload).toHaveBeenCalledWith(2, stellarExact);
 
-    const sent = (calls[1]?.init?.headers as Record<string, string>)[PAYMENT_SIGNATURE_HEADER];
+    const sentHeaders = calls[1]?.init?.headers as Record<string, string> | undefined;
+    const sent = sentHeaders?.[PAYMENT_SIGNATURE_HEADER];
     const decoded = decodePaymentSignatureHeader(sent ?? "");
     expect(decoded.x402Version).toBe(2);
     expect(decoded.accepted).toEqual(stellarExact);
@@ -447,7 +448,8 @@ describe("createX402Settler offerChecks (#209)", () => {
 
     expect(scheme.createPaymentPayload).toHaveBeenCalledTimes(1);
     expect(scheme.createPaymentPayload).toHaveBeenCalledWith(2, stellarExact);
-    const sent = (calls[1]?.init?.headers as Record<string, string>)[PAYMENT_SIGNATURE_HEADER];
+    const sentHeaders = calls[1]?.init?.headers as Record<string, string> | undefined;
+    const sent = sentHeaders?.[PAYMENT_SIGNATURE_HEADER];
     expect(decodePaymentSignatureHeader(sent ?? "").accepted.payTo).toBe(PAYEE);
   });
 

@@ -67,8 +67,7 @@ function unauthorized(message: string) {
 }
 
 type MatchedCredential =
-  | { kind: "tenant"; entry: ApiKeyConfig }
-  | { kind: "operator"; entry: OperatorKeyConfig };
+  { kind: "tenant"; entry: ApiKeyConfig } | { kind: "operator"; entry: OperatorKeyConfig };
 
 /**
  * Requires a configured, unrevoked key on every request it guards, and stores

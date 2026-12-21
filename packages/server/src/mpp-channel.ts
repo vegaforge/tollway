@@ -53,8 +53,7 @@ const sdkCumulativeSchema = z.object({ amount: z.string().regex(/^[0-9]+$/) });
 export type MppChannelVerifyInput = { payment: MppChannelPayment; offer: PaymentOffer };
 
 export type MppChannelVerifyResult =
-  | { valid: true; payer: string; nonce: string }
-  | { valid: false; reason: string };
+  { valid: true; payer: string; nonce: string } | { valid: false; reason: string };
 
 export type MppChannelSettleInput = {
   payment: MppChannelPayment;
@@ -98,8 +97,7 @@ export type MppChannelChallengeInput = {
 
 /** The MPP challenge for a registered channel, or why the channel was refused. */
 export type MppChannelChallengeResult =
-  | { ok: true; headers: Record<string, string> }
-  | ({ ok: false } & MppChannelRefusal);
+  { ok: true; headers: Record<string, string> } | ({ ok: false } & MppChannelRefusal);
 
 /** What {@link MppChannelHandler.reconcile} found and did. */
 export type MppChannelReconcileOutcome =
