@@ -33,14 +33,14 @@
     "mutation:incremental": "turbo run mutation:incremental --concurrency=1"
   },
   "devDependencies": {
-    "@arethetypeswrong/cli": "^0.18.5",
+    "@arethetypeswrong/cli": "^0.18.6",
     "@biomejs/biome": "2.4.16",
     "@changesets/cli": "^2.31.1",
-    "@microsoft/api-extractor": "^7.61.0",
-    "knip": "6.55.0",
+    "@microsoft/api-extractor": "^7.61.1",
+    "knip": "6.56.2",
     "lefthook": "^2.3.2",
     "publint": "^0.3.25",
-    "turbo": "^2.11.14",
+    "turbo": "^2.11.17",
     "typescript": "^5.9.3",
     "vite": "^7.3.8"
   },
