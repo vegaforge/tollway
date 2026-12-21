@@ -1595,6 +1595,52 @@ describe("settlers per model and supported models (#201, #205)", () => {
   });
 });
 
+describe("createClient telemetry (#367)", () => {
+  it("opens a pay span with the routed model and records settlement", async () => {
+    const started: Array<Record<string, string>> = [];
+    const ended: Array<{ ok: boolean; model?: string; message?: string }> = [];
+    const client = createClient({
+      network: "testnet",
+      settler: mockSettler(),
+      telemetry: {
+        startPaySpan(attributes) {
+          started.push(attributes);
+          return (outcome) => {
+            if (outcome.ok) ended.push({ ok: true, model: outcome.model });
+            else ended.push({ ok: false, message: outcome.error.message });
+          };
+        },
+      },
+    });
+
+    await client.pay({ resource: OFFER.resource, offer: OFFER });
+
+    expect(started).toEqual([
+      { payee: OFFER.payTo, asset: OFFER.asset, amount: OFFER.amount, model: "x402" },
+    ]);
+    expect(ended).toEqual([{ ok: true, model: "x402" }]);
+  });
+
+  it("records a failed pay span when settlement fails", async () => {
+    const ended: Array<{ ok: boolean; message?: string }> = [];
+    const client = createClient({
+      network: "testnet",
+      settler: { settle: vi.fn().mockRejectedValue(new Error("network")) },
+      telemetry: {
+        startPaySpan() {
+          return (outcome) => {
+            if (outcome.ok) ended.push({ ok: true });
+            else ended.push({ ok: false, message: outcome.error.message });
+          };
+        },
+      },
+    });
+
+    await expect(client.pay({ resource: OFFER.resource, offer: OFFER })).rejects.toThrow("network");
+    expect(ended).toEqual([{ ok: false, message: "network" }]);
+  });
+});
+
 // Regression lock for #189: a budget is reserved before the settler is called,
 // so payments in flight at the same time cannot all pass the same budget.
 describe("createClient policy reservations (#189)", () => {

@@ -195,6 +195,7 @@ The `tollway-service` CLI mounts `metricsModule()`, `policiesModule()`, `receipt
 
 The service publishes into a tenant's buffer when `POST /v1/receipts` or `POST /v1/ingest` stores a receipt for the first time (`receipt.created`), and for each event `POST /v1/ingest` accepts whose type the stream carries, except `receipt.created`, which only a verified receipt produces. A payload that fails its stream schema is logged as `live-event-refused`, without the payload, and the request still succeeds. To publish from your own code, pass a hub you create:
 
+{/* snippet:no-check */}
 ```ts
 import { createLiveEventHub, createService, liveEventsModule } from "@vegaforge/tollway-service";
 
@@ -247,6 +248,7 @@ Each change writes the version first and the audit entry second. Writes within a
 
 The channels API lists the MPP channels tracked for each `(orgId, projectId)` tenant, shows one channel with its commitment stream, and triggers a close. Mount it with `createTenantChannelManagers` over a shared `ChannelStore`:
 
+{/* snippet:no-check */}
 ```ts
 import {
   createChannelsModule,

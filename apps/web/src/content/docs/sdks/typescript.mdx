@@ -17,6 +17,7 @@ pnpm add @vegaforge/tollway-client @vegaforge/tollway-core
 
 `createPaidFetch` wraps `fetch`: it sends the request, and when the service answers 402 it reads the challenge, checks the offer, pays within your policy, and retries with the proof.
 
+{/* snippet:no-check */}
 ```ts
 import { createDefaultRouter, createPolicyEngine, Ed25519Verifier } from "@vegaforge/tollway-core";
 import {

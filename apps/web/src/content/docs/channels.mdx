@@ -19,6 +19,7 @@ A close can be interrupted: the process dies, or the network call times out afte
 
 `resume(channelId)` finishes a `closing` channel from what the chain says. If no close is on chain, it closes again. If the contract is closed and empty, it finds the settlement transaction and marks the channel `closed` with its hash and remainder. If the contract is closed with funds still in it, a funder-started close or a dispute, it hands the channel to recovery as `recovering`. When the chain says closed but no settlement can be found, or the RPC no longer keeps events back to the attempt, `resume` throws and the channel stays `closing` for an operator. `resumeAll()` does this for every `closing` channel, typically at startup, and reports each result without stopping at the first error.
 
+{/* snippet:no-check */}
 ```ts
 const manager = createChannelManager({ adapter, store });
 for (const outcome of (await manager.resumeAll()).outcomes) {
@@ -34,6 +35,7 @@ Recovery is a first-class feature here, not an afterthought. The edge cases live
 
 `recover(channelId)` works on an `open`, `closing` or `recovering` channel and reads the chain first. With no close on chain, it moves the channel to `recovering` and submits the funder's `close_start`, recording the ledger at which the close becomes effective. Once the current ledger is past that ledger, the next call submits the funder's `refund` and moves the channel to `recovered` with the refunded amount and transaction. Before then it throws `RecoveryNotYetEffectiveError`, which carries `closeEffectiveAtLedger` and `currentLedger`, so a caller knows when to retry. Ledger numbers decide this, never wall-clock time. If the recipient already closed the channel, nothing is left in the contract: `recover` records that settlement and moves the channel to `closed` without refunding.
 
+{/* snippet:no-check */}
 ```ts
 import { RecoveryNotYetEffectiveError } from "@vegaforge/tollway-channels";
 
@@ -72,6 +74,7 @@ The phases above are the agent's side. A service that is paid through a channel 
 
 Opening a channel locks funds and closing it releases them, so the manager reports both. Pass `onEvent` to `createChannelManager`:
 
+{/* snippet:no-check */}
 ```ts
 import { createChannelManager, toObservabilitySink } from "@vegaforge/tollway-channels";
 

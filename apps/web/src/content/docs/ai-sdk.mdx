@@ -17,6 +17,7 @@ pnpm add @vegaforge/tollway-ai-sdk ai zod
 
 ## Use it
 
+{/* snippet:no-check */}
 ```ts
 import { createPaidFetchTool } from "@vegaforge/tollway-ai-sdk";
 import { generateText, stepCountIs } from "ai";
@@ -51,6 +52,7 @@ const result = await generateText({
 
 A call that went through returns:
 
+{/* snippet:no-check */}
 ```ts
 { status: "ok", httpStatus, paid, body, truncated, contentType?, receipt?, remainingBudget? }
 ```

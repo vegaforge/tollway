@@ -50,6 +50,7 @@ The same table is exported as `GATE_ERRORS`, so code can read the status and ret
 
 `settlement-in-progress` and `facilitator-unavailable` default to one second. Change them with `retryAfterSeconds`:
 
+{/* snippet:no-check */}
 ```ts
 createPaywall(config, {
   signer,

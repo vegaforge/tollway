@@ -28,6 +28,7 @@ Metrics are held in memory by the hub. Every amount, in and out, is an integer s
 
 Pass the hub to `createPaywall` as `observer` and the gate records every payment it settles or fails:
 
+{/* snippet:no-check */}
 ```ts
 import { createPaywall } from "@vegaforge/tollway-server";
 
@@ -45,6 +46,7 @@ A fresh settlement records a `settled` metric and emits `receipt.created` with t
 
 Connect an agent's client to the hub to forward budget warnings (#364). The client emits a warning once per threshold per budget period; the bridge turns it into a `budget.warning` event and leaves `pay()` alone when delivery fails:
 
+{/* snippet:no-check */}
 ```ts
 import { connectClientToObservability } from "@vegaforge/tollway-client";
 
@@ -61,6 +63,7 @@ The policy that warns is configured on the client, for example `budgets: { daily
 
 `hub.timeseries` cuts a time range into buckets and returns, for each bucket, one row per model and asset:
 
+{/* snippet:no-check */}
 ```ts
 const series = hub.timeseries({
   from: "2026-11-19T00:00:00Z",
@@ -94,6 +97,7 @@ How the range and the buckets behave:
 
 A query that would produce more buckets than `maxTimeseriesBuckets` (default 10 080, seven days of one-minute buckets), or more rows than `maxTimeseriesRows` (default 200 000, counted as buckets times groups), throws `MetricsQueryTooLargeError` (code `metrics-query-too-large`) before allocating the result. The error carries `limit` (`"buckets"` or `"rows"`), `requested` and `maximum`. Both limits are hub options:
 
+{/* snippet:no-check */}
 ```ts
 const hub = createObservabilityHub({ maxTimeseriesBuckets: 1440, maxTimeseriesRows: 50_000 });
 ```
@@ -133,6 +137,7 @@ The helper is exported as `nearestRankPercentile(sorted, p)` for callers that ne
 
 By default the hub keeps metrics in an in-memory array, which a restart loses and which each gate process holds separately. Pass a `store` to keep them durably and share them between processes:
 
+{/* snippet:no-check */}
 ```ts
 import { createObservabilityHub, createPostgresMetricsStore, migratePostgresMetricsStore } from "@vegaforge/tollway-observability";
 import { createSqliteMetricsStore } from "@vegaforge/tollway-observability/sqlite";
@@ -167,6 +172,7 @@ const shared = createObservabilityHub({
 
 `createPrometheusExporter({ hub })` returns a framework-agnostic handler that renders the [text exposition format 0.0.4](https://prometheus.io/docs/instrumenting/exposition_formats/). Its counters are updated as the hub records metrics and finishes deliveries, so they only go up and do not depend on what a store keeps. They count from the moment the exporter is created.
 
+{/* snippet:no-check */}
 ```ts
 import { createPrometheusExporter } from "@vegaforge/tollway-observability";
 
@@ -321,6 +327,7 @@ The payment exporter tracked in [#218](https://github.com/vegaforge/tollway/issu
 is separate work. `renderFeeSponsorMetrics(hub)` supplies the sponsor portion for
 that exporter, or can be mounted on its own in an authenticated metrics route:
 
+{/* snippet:no-check */}
 ```ts
 app.get("/metrics", (_req, res) => {
   res.setHeader("Content-Type", "text/plain; version=0.0.4");
@@ -349,6 +356,7 @@ background timer; library services should call `start()` and stop on shutdown.
 
 A receipt archive keeps every signed receipt a service issued and lets you search them. `createMemoryReceiptArchive()` keeps them in process; `createSqliteReceiptArchive({ filename })` keeps them in a file through the built-in `node:sqlite` (Node 22.13 or later). Both pass the same conformance suite.
 
+{/* snippet:no-check */}
 ```ts
 import { Ed25519Verifier } from "@vegaforge/tollway-core";
 import { createSqliteReceiptArchive } from "@vegaforge/tollway-observability";

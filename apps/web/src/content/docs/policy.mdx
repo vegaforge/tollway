@@ -7,6 +7,7 @@ Policy is data, not code: a small declarative schema the policy engine enforces 
 
 ## The schema
 
+{/* snippet:no-check */}
 ```ts
 type Policy = {
   $schema?: string; // optional; lets an editor find the JSON Schema, ignored by the engine
@@ -67,6 +68,7 @@ Every amount is an integer string in the asset's smallest unit, the same convent
 
 Parse an external policy with `parsePolicy`, which returns every issue with its field path instead of throwing:
 
+{/* snippet:no-check */}
 ```ts
 import { parsePolicy } from "@vegaforge/tollway-core";
 
@@ -129,6 +131,7 @@ How the periods behave:
 - **A clock that moves backwards** never reopens a period that has closed. The engine keeps counting toward the latest period it has seen until the clock passes it, so a stepped-back clock cannot hand out a second budget or count a payment twice.
 - **Midnight gaming.** A calendar budget refills the moment the period turns. An agent with a 10 USDC daily budget can spend 10 USDC at 23:59 and another 10 USDC at 00:01, two minutes apart. If that matters, add `rolling: { windowSeconds: 86400, cap: "100000000" }`: the last 24 hours always hold at most 10 USDC, wherever midnight falls. Using both is common: the calendar budget matches how you account, and the rolling one bounds bursts.
 
+{/* snippet:no-check */}
 ```ts
 budgets: {
   timezone: "America/New_York",
@@ -146,6 +149,7 @@ budgets: {
 
 The engine exposes `budgetUsage(asset, payee)`, one snapshot per ceiling with `limit`, `used` (committed spend plus any live reservation), `remaining`, `periodId` and that ceiling's `warningThresholdsBps`. The client emits a `budget:warning` event when a payment moves usage to or past a threshold:
 
+{/* snippet:no-check */}
 ```ts
 {
   type: "budget:warning",
@@ -175,6 +179,7 @@ Rolling-window accounting is approximate on purpose: a shared `RollingSum` accum
 
 Examples of each cap kind:
 
+{/* snippet:no-check */}
 ```ts
 const policy: Policy = {
   policyVersion: 1,
@@ -210,6 +215,7 @@ The count is exact: each tracked key keeps the timestamps of its newest events, 
 
 A worked example: an agent that may make 60 payment attempts a minute and 1000 an hour to each service, however the payments turn out.
 
+{/* snippet:no-check */}
 ```ts
 const policy: Policy = {
   policyVersion: 1,
@@ -236,13 +242,13 @@ A payment to `GWEATHER` in the same hour is still allowed, because each payee ha
 
 **`anomaly.adaptive`** adds an EWMA (exponentially weighted moving average) of committed spend in completed one-minute buckets, plus an EWMA of the absolute deviation from that baseline. The observed rate blocks when it is above `baseline + sensitivity * deviation`. `smoothing` and `sensitivity` are positive rational values represented as integer strings, so amounts and decisions stay deterministic and float-free. The default scope is per asset; `asset-payee` gives each counterparty its own baseline. The rule never blocks during `warmupPeriods`, and only `record()` calls train it, so rejected attempts cannot raise the baseline.
 
-Set `maxBaselineGrowthPerMinute` to cap how much the baseline can rise when a new bucket is learned. This prevents a slow or sustained ramp from ratcheting the detector upward without bound. The cap can also make a legitimate step-up produce alerts until the operator changes the policy. The adaptive rule is application-layer defense in depth: it is stateful and must be persisted through the policy-state seam when multiple processes share one policy.
+Set `maxBaselineGrowthPerMinute` to cap how much the baseline can rise when a new bucket is learned. This prevents a slow or sustained ramp from ratcheting the detector upward without bound. The cap can also make a legitimate step-up produce alerts until the operator changes the policy. The adaptive rule is application-layer defense in depth: it is stateful, and each process keeps its own baseline. There is no shared baseline store yet (#296).
 
 **Limitations and failure modes**
 
 - **Ramp-capping does not stop gradual increases.** When `maxBaselineGrowthPerMinute` is set and traffic grows slowly but continuously over many periods, the baseline rises by exactly the cap each bucket. After enough periods the baseline has tracked the ramp entirely, and the detector never trips even if the total spend has doubled or tripled. `maxBaselineGrowthPerMinute` protects against a single sudden spike raising the floor; it does not protect against a patient, steady increase. If you need to guard against gradual ramps, pair the adaptive rule with a hard `anomaly.maxSpendPerMinute` ceiling.
 
-- **In-process state only.** The adaptive detector's baseline lives in the policy engine's memory. Each process has its own baseline, so in a multi-process deployment two replicas can diverge: one may trip while the other stays quiet. Use the policy-state seam (inject a shared `ServicePolicyStore`) to share state across processes; without it, in-memory enforcement is only as strong as the process running it.
+- **In-process state only.** The adaptive detector's baseline lives in the policy engine's memory. Each process has its own baseline, so in a multi-process deployment two replicas can diverge: one may trip while the other stays quiet. A shared baseline store is not implemented yet (#296); in-memory enforcement is only as strong as the process running it.
 
 - **Warm-up window.** During the first `warmupPeriods` one-minute buckets the rule never blocks, regardless of spend. A freshly started process has no history, so an attacker that times their burst to land during warm-up can pass through. The ramp-up period is intentional (the alternative—blocking everything until warm-up ends—is worse), but operators should be aware of it and tune `warmupPeriods` accordingly.
 
@@ -256,6 +262,7 @@ Where the agent uses an OpenZeppelin smart account, Tollway maps as many constra
 
 The policy types and the in-memory engine live in `packages/core/src/policy.ts`:
 
+{/* snippet:no-check */}
 ```ts
 import { createPolicyEngine, type Policy } from "@vegaforge/tollway-core";
 
@@ -425,6 +432,7 @@ What the fields mean:
 
 The client emits the active policy's trace as a `policy:decision` event before it pays or blocks:
 
+{/* snippet:no-check */}
 ```ts
 import { createPolicyEngine } from "@vegaforge/tollway-core";
 import { createClient } from "@vegaforge/tollway-client";

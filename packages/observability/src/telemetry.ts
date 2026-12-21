@@ -38,7 +38,10 @@ export interface TollwaySpan {
  * satisfies it structurally, as does any mock that sets the same methods.
  */
 export interface TollwayTracer {
-  startSpan(name: string, options?: { attributes?: Record<string, SpanAttributeValue> }): TollwaySpan;
+  startSpan(
+    name: string,
+    options?: { attributes?: Record<string, SpanAttributeValue> },
+  ): TollwaySpan;
 }
 
 /** Counter — only increment is used. */
@@ -172,10 +175,10 @@ export type GateTelemetry = {
 /**
  * Creates OTel-backed instrumentation for the Tollway gate (#367).
  *
- * Wire the returned `GateTelemetry` as the gate's `observer` and call
- * `startVerifySpan` / `startSettleSpan` around the facilitator calls.
- * Without a tracer or meter no work is done and no objects are allocated
- * on the hot path.
+ * Pass the returned `GateTelemetry` as the gate's `observer`: the gate calls
+ * `record` for metrics, `emit` for events, and opens the verify and settle
+ * spans through `startVerifySpan` / `startSettleSpan`. Without a tracer or
+ * meter no work is done and no objects are allocated on the hot path.
  *
  * @example
  * ```ts
@@ -303,25 +306,23 @@ export type ClientTelemetry = {
 /**
  * Creates OTel-backed instrumentation for the Tollway client (#367).
  *
+ * Pass the returned `ClientTelemetry` as the client's `telemetry` option:
+ * the client opens a `tollway.client.pay` span for each payment attempt and
+ * records the counter and latency histogram when it settles or fails.
+ *
  * @example
  * ```ts
  * import { trace, metrics } from "@opentelemetry/api";
  * import { createClientTelemetry } from "@vegaforge/tollway-observability/telemetry";
  * import { createClient } from "@vegaforge/tollway-client";
  *
- * const tel = createClientTelemetry({
- *   tracer: trace.getTracer("tollway-client"),
- *   meter: metrics.getMeter("tollway-client"),
+ * const client = createClient({
+ *   // …
+ *   telemetry: createClientTelemetry({
+ *     tracer: trace.getTracer("tollway-client"),
+ *     meter: metrics.getMeter("tollway-client"),
+ *   }),
  * });
- *
- * const client = createClient({ … });
- *
- * // Wrap pay() calls:
- * const finishSpan = tel.startPaySpan({ payee, asset, amount, model });
- * client.pay(request).then(
- *   (result) => finishSpan({ ok: true, model: result.model }),
- *   (err)    => finishSpan({ ok: false, error: err }),
- * );
  * ```
  */
 export function createClientTelemetry(options: ClientTelemetryOptions = {}): ClientTelemetry {
@@ -355,7 +356,11 @@ export function createClientTelemetry(options: ClientTelemetryOptions = {}): Cli
           "tollway.asset": attributes.asset,
         };
         if (outcome.ok) {
-          const attrs = { ...baseAttrs, "tollway.model": outcome.model, "tollway.outcome": "settled" };
+          const attrs = {
+            ...baseAttrs,
+            "tollway.model": outcome.model,
+            "tollway.outcome": "settled",
+          };
           span.setStatus({ code: "OK" });
           paymentsTotal.add(1, attrs);
           paymentLatency.record(latencyMs, attrs);
@@ -364,7 +369,11 @@ export function createClientTelemetry(options: ClientTelemetryOptions = {}): Cli
             outcome.error.constructor.name === "PolicyBlockedError" ||
             ("code" in outcome.error && outcome.error.code === "policy-blocked");
           const outcomeLabel = isPolicy ? "policy-blocked" : "failed";
-          const attrs = { ...baseAttrs, "tollway.model": attributes.model, "tollway.outcome": outcomeLabel };
+          const attrs = {
+            ...baseAttrs,
+            "tollway.model": attributes.model,
+            "tollway.outcome": outcomeLabel,
+          };
           span.recordException(outcome.error);
           span.setStatus({ code: "ERROR", message: outcome.error.message });
           paymentsTotal.add(1, attrs);

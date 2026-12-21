@@ -8,6 +8,9 @@
  */
 
 import { describe, expect, it } from "vitest";
+import { createObservabilityHub } from "./index.js";
+import { createMemoryMetricsStore } from "./memory-metrics-store.js";
+import type { PaymentMetric } from "./metrics.js";
 import type {
   TollwayCounter,
   TollwayHistogram,
@@ -23,9 +26,6 @@ import {
   NOOP_TRACER,
   SPAN_NAMES,
 } from "./telemetry.js";
-import { createObservabilityHub } from "./index.js";
-import { createMemoryMetricsStore } from "./memory-metrics-store.js";
-import type { PaymentMetric } from "./metrics.js";
 
 // ---------------------------------------------------------------------------
 // In-memory OTel stubs.
@@ -86,7 +86,9 @@ function makeMemoryMeter(): {
       counters[name] = [];
       const counter: TollwayCounter = {
         add(value, attributes = {}) {
-          (counters[name] ??= []).push({ value, attributes });
+          const entries = counters[name] ?? [];
+          entries.push({ value, attributes });
+          counters[name] = entries;
         },
       };
       return counter;
@@ -95,7 +97,9 @@ function makeMemoryMeter(): {
       histograms[name] = [];
       const histogram: TollwayHistogram = {
         record(value, attributes = {}) {
-          (histograms[name] ??= []).push({ value, attributes });
+          const entries = histograms[name] ?? [];
+          entries.push({ value, attributes });
+          histograms[name] = entries;
         },
       };
       return histogram;

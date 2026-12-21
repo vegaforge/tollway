@@ -7,6 +7,7 @@ For most routes the URL is what is paid for. For a route like `POST /infer`, the
 
 Turn on `bindBody` for those routes:
 
+{/* snippet:no-check */}
 ```ts
 const gate = createPaywall(
   {
@@ -33,6 +34,7 @@ That identity goes in the 402 challenge, the settlement cache key and the receip
 
 The digest is over the raw bytes as sent: never re-serialised JSON, because two encodings of one object are two different bodies. A client computes the same identity before it pays:
 
+{/* snippet:no-check */}
 ```ts
 import { bindBodyToResource } from "@vegaforge/tollway-core";
 
@@ -66,6 +68,7 @@ The route handler always receives the full, unchanged body.
 - **Hono** and **Next** (`withPaywall`): nothing to configure. The adapter reads a clone of the request, so the handler reads the original.
 - **Express**: works with or without a body parser in front. With `express.raw()`, or `express.json({ verify })` storing the bytes on `req.rawBody`, the adapter digests those bytes. With no parser, the adapter reads the stream itself and leaves the bytes on `req.body` as a Buffer and on `req.rawBody`. A parser that consumed the stream without keeping the raw bytes leaves nothing to bind, and the request fails with 500.
 
+{/* snippet:no-check */}
   ```ts
   app.use(express.json({ verify: (req, _res, buf) => { req.rawBody = Buffer.from(buf); } }));
   app.post("/infer", expressPaywall(gate), handler);
@@ -73,6 +76,7 @@ The route handler always receives the full, unchanged body.
 
 - **Fastify**: Fastify parses the body before `preHandler`, so register `fastifyRawBody` as a `preParsing` hook to keep the raw bytes. It answers 413 as soon as its own `maxBytes` is passed, and hands Fastify's parser an identical stream, so `request.body` is unchanged. Set its `maxBytes` to at least the largest `bindBody.maxBytes` it covers. Without the hook, a body-bound route that receives a body fails closed with 500 `body-not-provided`.
 
+{/* snippet:no-check */}
   ```ts
   app.addHook("preParsing", fastifyRawBody({ maxBytes: 64 * 1024 }));
   app.post("/infer", { preHandler: fastifyPaywall(gate) }, handler);

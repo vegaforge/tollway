@@ -397,6 +397,20 @@ export type ClientSettlers =
       settlers: Partial<Record<SettlementModel, ClientSettler>>;
     };
 
+/**
+ * Optional telemetry sink (#367). Structurally satisfied by `ClientTelemetry`
+ * from `@vegaforge/tollway-observability/telemetry`, so the client keeps its
+ * core-only dependency rule.
+ */
+export type TollwayClientTelemetry = {
+  startPaySpan(attributes: {
+    payee: string;
+    asset: string;
+    amount: string;
+    model: string;
+  }): (outcome: { ok: true; model: string } | { ok: false; error: Error }) => void;
+};
+
 export type TollwayClientOptions = ClientSettlers & {
   network: StellarNetwork;
   /**
@@ -418,6 +432,11 @@ export type TollwayClientOptions = ClientSettlers & {
   shadow?: PolicyEngine;
   /** Where construction-time warnings go. Defaults to `console`. */
   logger?: { warn(message: string): void };
+  /**
+   * Optional telemetry sink (#367). When set, each payment attempt that owns a
+   * settlement opens one `tollway.client.pay` span and records the outcome.
+   */
+  telemetry?: TollwayClientTelemetry;
   /** Optional router. When omitted, defaults to x402 unless `model` is on the request. */
   router?: ModelRouter;
   /**
@@ -968,6 +987,36 @@ export function createClient(options: TollwayClientOptions): TollwayClient {
     model: SettlementModel,
     settler: ClientSettler,
   ): Promise<Settled> {
+    const warnTelemetry = (error: unknown): void => {
+      (options.logger ?? console).warn(
+        `tollway-client: telemetry failed: ${normalizeError(error).message}`,
+      );
+    };
+    let finishSpan:
+      | ((outcome: { ok: true; model: string } | { ok: false; error: Error }) => void)
+      | undefined;
+    try {
+      finishSpan = options.telemetry?.startPaySpan({
+        payee: request.offer.payTo,
+        asset: request.offer.asset,
+        amount: request.offer.amount,
+        model,
+      });
+    } catch (error) {
+      warnTelemetry(error);
+    }
+    let spanEnded = false;
+    const finishTelemetry = (
+      outcome: { ok: true; model: string } | { ok: false; error: Error },
+    ): void => {
+      if (spanEnded || finishSpan === undefined) return;
+      spanEnded = true;
+      try {
+        finishSpan(outcome);
+      } catch (error) {
+        warnTelemetry(error);
+      }
+    };
     // `admit` evaluates and, when the policy allows the payment, counts it as
     // an attempt in the same step (issue #197). `reserve` does that too, and
     // also holds the payment's spend until it is committed or released (#189).
@@ -1203,6 +1252,7 @@ export function createClient(options: TollwayClientOptions): TollwayClient {
         }
       }
 
+      finishTelemetry({ ok: true, model: paidModel });
       emit({ type: "payment", resource: request.resource, model: paidModel, receipt });
       return {
         receipt,
@@ -1217,6 +1267,7 @@ export function createClient(options: TollwayClientOptions): TollwayClient {
       // that slot however it ended, so the next request may try again.
       if (model === "mpp-channel") cooldown?.release(cooldownKey(request.offer));
       const error = normalizeError(rawError);
+      finishTelemetry({ ok: false, error });
       emit({ type: "error", resource: request.resource, error });
       throw error;
     }
