@@ -50,7 +50,7 @@ service publishes.
   in the address bar; browsers never send that part to the server. A
   `PAYMENT-SIGNATURE` is never put in a link.
 - Decoding the Stellar transaction inside a signed payment loads
-  `@stellar/stellar-base` from this site only when you decode one.
+  `@stellar/stellar-sdk` (its base entry point) from this site only when you decode one.
 
 The playground does not fetch live challenges: cross-origin rules make that
 unreliable, and it would send requests on your behalf. To inspect a live

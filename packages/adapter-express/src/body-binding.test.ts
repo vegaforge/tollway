@@ -52,56 +52,55 @@ async function start(parser: "none" | "json-verify" | "raw") {
   return { post, calls, close: () => new Promise((resolve) => server.close(resolve)) };
 }
 
-describe.each([
-  "none",
-  "json-verify",
-  "raw",
-] as const)("Express (%s parser): body binding (#164)", (parser) => {
-  it("binds the digest, and the handler still gets the whole body", async () => {
-    const { post, close } = await start(parser);
-    try {
-      const challenge = await post(PROMPT_A);
-      expect(challenge.status).toBe(402);
-      const paid = await post(PROMPT_A, {
-        [PAYMENT_SIGNATURE_HEADER]: payFrom(challenge.headers.get(PAYMENT_REQUIRED_HEADER)),
-      });
-      expect(paid.status).toBe(200);
-      expect(await paid.json()).toEqual({ digest: await bodyDigest(utf8Bytes(PROMPT_A)) });
-      expect(decodeReceiptResource(paid.headers.get(TOLLWAY_RECEIPT_HEADER))).toBe(
-        await bindBodyToResource("/infer", utf8Bytes(PROMPT_A)),
-      );
-    } finally {
-      await close();
-    }
-  });
+describe.each(["none", "json-verify", "raw"] as const)(
+  "Express (%s parser): body binding (#164)",
+  (parser) => {
+    it("binds the digest, and the handler still gets the whole body", async () => {
+      const { post, close } = await start(parser);
+      try {
+        const challenge = await post(PROMPT_A);
+        expect(challenge.status).toBe(402);
+        const paid = await post(PROMPT_A, {
+          [PAYMENT_SIGNATURE_HEADER]: payFrom(challenge.headers.get(PAYMENT_REQUIRED_HEADER)),
+        });
+        expect(paid.status).toBe(200);
+        expect(await paid.json()).toEqual({ digest: await bodyDigest(utf8Bytes(PROMPT_A)) });
+        expect(decodeReceiptResource(paid.headers.get(TOLLWAY_RECEIPT_HEADER))).toBe(
+          await bindBodyToResource("/infer", utf8Bytes(PROMPT_A)),
+        );
+      } finally {
+        await close();
+      }
+    });
 
-  it("does not let a payment for body A unlock body B", async () => {
-    const { post, close } = await start(parser);
-    try {
-      const header = payFrom((await post(PROMPT_A)).headers.get(PAYMENT_REQUIRED_HEADER));
-      expect((await post(PROMPT_A, { [PAYMENT_SIGNATURE_HEADER]: header })).status).toBe(200);
-      expect((await post(PROMPT_B, { [PAYMENT_SIGNATURE_HEADER]: header })).status).not.toBe(200);
-    } finally {
-      await close();
-    }
-  });
+    it("does not let a payment for body A unlock body B", async () => {
+      const { post, close } = await start(parser);
+      try {
+        const header = payFrom((await post(PROMPT_A)).headers.get(PAYMENT_REQUIRED_HEADER));
+        expect((await post(PROMPT_A, { [PAYMENT_SIGNATURE_HEADER]: header })).status).toBe(200);
+        expect((await post(PROMPT_B, { [PAYMENT_SIGNATURE_HEADER]: header })).status).not.toBe(200);
+      } finally {
+        await close();
+      }
+    });
 
-  it("binds a chunked upload to the same digest as the whole body", async () => {
-    const { post, close } = await start(parser);
-    try {
-      const challenge = await post(chunked(PROMPT_A));
-      const paid = await post(chunked(PROMPT_A), {
-        [PAYMENT_SIGNATURE_HEADER]: payFrom(challenge.headers.get(PAYMENT_REQUIRED_HEADER)),
-      });
-      expect(paid.status).toBe(200);
-      expect(decodeReceiptResource(paid.headers.get(TOLLWAY_RECEIPT_HEADER))).toBe(
-        await bindBodyToResource("/infer", utf8Bytes(PROMPT_A)),
-      );
-    } finally {
-      await close();
-    }
-  });
-});
+    it("binds a chunked upload to the same digest as the whole body", async () => {
+      const { post, close } = await start(parser);
+      try {
+        const challenge = await post(chunked(PROMPT_A));
+        const paid = await post(chunked(PROMPT_A), {
+          [PAYMENT_SIGNATURE_HEADER]: payFrom(challenge.headers.get(PAYMENT_REQUIRED_HEADER)),
+        });
+        expect(paid.status).toBe(200);
+        expect(decodeReceiptResource(paid.headers.get(TOLLWAY_RECEIPT_HEADER))).toBe(
+          await bindBodyToResource("/infer", utf8Bytes(PROMPT_A)),
+        );
+      } finally {
+        await close();
+      }
+    });
+  },
+);
 
 /**
  * An upload that sends more than the limit at once and then never finishes:

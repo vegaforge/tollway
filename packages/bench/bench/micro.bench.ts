@@ -8,7 +8,7 @@ import {
   verifyReceipt,
 } from "@vegaforge/tollway-core";
 import { decodeHeader, deriveMppChargeNonce, encodeHeader } from "@vegaforge/tollway-server";
-import { beforeAll, bench, describe } from "vitest";
+import { beforeAll, describe, test } from "vitest";
 import { BENCH_OPTIONS, PRICE, RESOURCE_PATH, signer } from "../src/fixtures.js";
 
 /**
@@ -58,25 +58,20 @@ beforeAll(async () => {
 });
 
 describe("micro", () => {
-  bench(
-    "canonicalJson receipt body",
-    () => {
+  test("canonicalJson receipt body", async ({ bench }) => {
+    await bench("canonicalJson receipt body", () => {
       canonicalJson(body as JsonValue);
-    },
-    BENCH_OPTIONS,
-  );
+    }).run(BENCH_OPTIONS);
+  });
 
-  bench(
-    "canonicalJson offer binding",
-    () => {
+  test("canonicalJson offer binding", async ({ bench }) => {
+    await bench("canonicalJson offer binding", () => {
       canonicalJson(binding);
-    },
-    BENCH_OPTIONS,
-  );
+    }).run(BENCH_OPTIONS);
+  });
 
-  bench(
-    "buildReceipt (schema parse)",
-    () => {
+  test("buildReceipt (schema parse)", async ({ bench }) => {
+    await bench("buildReceipt (schema parse)", () => {
       buildReceipt({
         id: body.id,
         issuedAt: body.issuedAt,
@@ -89,51 +84,40 @@ describe("micro", () => {
         settlement: body.settlement,
         network: body.network,
       });
-    },
-    BENCH_OPTIONS,
-  );
+    }).run(BENCH_OPTIONS);
+  });
 
-  bench(
-    "signReceipt (Ed25519)",
-    async () => {
+  test("signReceipt (Ed25519)", async ({ bench }) => {
+    await bench("signReceipt (Ed25519)", async () => {
       await signReceipt(body, signer);
-    },
-    BENCH_OPTIONS,
-  );
+    }).run(BENCH_OPTIONS);
+  });
 
-  bench(
-    "verifyReceipt (Ed25519)",
-    async () => {
+  test("verifyReceipt (Ed25519)", async ({ bench }) => {
+    await bench("verifyReceipt (Ed25519)", async () => {
       const result = await verifyReceipt(signed, verifier);
       if (!result.valid) throw new Error(result.reason);
-    },
-    BENCH_OPTIONS,
-  );
+    }).run(BENCH_OPTIONS);
+  });
 
-  bench(
-    "encodeHeader receipt",
-    () => {
+  test("encodeHeader receipt", async ({ bench }) => {
+    await bench("encodeHeader receipt", () => {
       encodeHeader(signed);
-    },
-    BENCH_OPTIONS,
-  );
+    }).run(BENCH_OPTIONS);
+  });
 
-  bench(
-    "decodeHeader receipt",
-    () => {
+  test("decodeHeader receipt", async ({ bench }) => {
+    await bench("decodeHeader receipt", () => {
       decodeHeader<SignedReceipt>(encoded);
-    },
-    BENCH_OPTIONS,
-  );
+    }).run(BENCH_OPTIONS);
+  });
 
   // The x402 HTTP facilitator's nonce (deriveNonce in facilitator.ts) is not
   // exported. deriveMppChargeNonce is the same three steps (UTF-8 encode,
   // SHA-256 over WebCrypto, base64url), so it stands in for both.
-  bench(
-    "nonce digest (SHA-256, 600-byte payload)",
-    async () => {
+  test("nonce digest (SHA-256, 600-byte payload)", async ({ bench }) => {
+    await bench("nonce digest (SHA-256, 600-byte payload)", async () => {
       await deriveMppChargeNonce(PAYMENT_PAYLOAD);
-    },
-    BENCH_OPTIONS,
-  );
+    }).run(BENCH_OPTIONS);
+  });
 });

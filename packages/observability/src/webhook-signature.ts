@@ -13,13 +13,10 @@ export const WEBHOOK_SIGNATURE_HEADER = "Tollway-Signature";
 
 /** Why a signature was refused. The secret never appears in a reason. */
 export type SignatureFailureReason =
-  | "malformed-header"
-  | "timestamp-out-of-tolerance"
-  | "signature-mismatch";
+  "malformed-header" | "timestamp-out-of-tolerance" | "signature-mismatch";
 
 export type SignatureVerification =
-  | { valid: true }
-  | { valid: false; reason: SignatureFailureReason };
+  { valid: true } | { valid: false; reason: SignatureFailureReason };
 
 const SIGNATURE_PATTERN = /^t=(\d+),v1=([0-9a-f]{64})$/;
 

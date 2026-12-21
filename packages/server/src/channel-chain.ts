@@ -43,25 +43,22 @@ export type OnChainChannel = {
  */
 export function commitmentKeyFromInstance(storage: readonly xdr.ScMapEntry[]): string | null {
   for (const entry of storage) {
-    if (!isUnitVariant(entry.key(), "CommitmentKey")) continue;
-    const value = entry.val();
-    if (value.switch().value !== xdr.ScValType.scvBytes().value) return null;
-    const bytes = value.bytes();
+    if (!isUnitVariant(entry.key, "CommitmentKey")) continue;
+    const value = entry.val;
+    if (value.type !== "scvBytes") return null;
+    // `ScBytes` wraps the bytes in stellar-sdk 17; read them out.
+    const bytes = value.bytes.toBytes();
     return bytes.length === 32 ? StrKey.encodeEd25519PublicKey(bytes) : null;
   }
   return null;
 }
 
 function isUnitVariant(value: xdr.ScVal, name: string): boolean {
-  if (value.switch().value !== xdr.ScValType.scvVec().value) return false;
-  const items = value.vec();
+  if (value.type !== "scvVec") return false;
+  const items = value.vec;
   if (items?.length !== 1) return false;
   const [symbol] = items;
-  return (
-    symbol !== undefined &&
-    symbol.switch().value === xdr.ScValType.scvSymbol().value &&
-    symbol.sym().toString() === name
-  );
+  return symbol !== undefined && symbol.type === "scvSymbol" && symbol.sym.toString() === name;
 }
 
 /** Where to read chain state from. */
@@ -81,12 +78,16 @@ export async function readCommitmentKey(
     new xdr.LedgerKeyContractData({
       contract: Address.fromString(channel).toScAddress(),
       key: xdr.ScVal.scvLedgerKeyContractInstance(),
-      durability: xdr.ContractDataDurability.persistent(),
+      durability: xdr.ContractDataDurability.persistent,
     }),
   );
   const response = await server.getLedgerEntries(instanceKey);
   const [entry] = response.entries;
-  const storage = entry?.val.contractData().val().instance().storage();
+  const data = entry?.val;
+  const storage =
+    data?.type === "contractData" && data.contractData.val.type === "scvContractInstance"
+      ? data.contractData.val.instance.storage
+      : undefined;
   const key = storage ? commitmentKeyFromInstance(storage) : null;
   if (!key) {
     throw new Error(`channel ${channel} has no 32-byte commitment key in its instance storage`);

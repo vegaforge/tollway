@@ -1,13 +1,16 @@
 import { loader } from "fumadocs-core/source";
-import { docs } from "../../.source";
+import { metaSchema, pageSchema } from "fumadocs-core/source/schema";
+import { defineDocs } from "fumadocs-mdx/macro";
 
 /**
- * Single entry point for everything that reads the MDX corpus: the page tree
- * (sidebar), slug lookup, and static-params generation. Fumadocs MDX compiles
- * the content (wired by withMDX in next.config); we feed the generated
- * collection into the loader.
+ * The MDX corpus: its collection, then the single entry point everything that
+ * reads it uses (the page tree, slug lookup and static params). Fumadocs MDX
+ * compiles the content (wired by withMDX in next.config).
  */
-export const source = loader({
-  baseUrl: "/docs",
-  source: docs.toFumadocsSource(),
+export const docs = defineDocs({
+  dir: "src/content/docs",
+  docs: { schema: pageSchema },
+  meta: { schema: metaSchema },
 });
+
+export const source = loader(docs.toFumadocsSource(), { baseUrl: "/docs" });

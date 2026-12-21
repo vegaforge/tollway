@@ -6,7 +6,7 @@ import { withPaywall } from "@vegaforge/tollway-adapter-next";
 import express from "express";
 import Fastify, { type FastifyInstance } from "fastify";
 import { Hono } from "hono";
-import { afterAll, beforeAll, bench, describe } from "vitest";
+import { afterAll, beforeAll, describe, test } from "vitest";
 import {
   BENCH_OPTIONS,
   createBenchGate,
@@ -93,104 +93,88 @@ afterAll(async () => {
 describe("adapter: express (listen(0), keep-alive fetch)", () => {
   const nextPayment = paymentSequence("express");
 
-  bench(
-    "402 challenge",
-    async () => {
+  test("402 challenge", async ({ bench }) => {
+    await bench("402 challenge", async () => {
       const response = await fetch(expressUrl);
       await response.arrayBuffer();
       expectStatus(response.status, 402, "express");
-    },
-    BENCH_OPTIONS,
-  );
+    }).run(BENCH_OPTIONS);
+  });
 
-  bench(
-    "x402 fresh settlement",
-    async () => {
+  test("x402 fresh settlement", async ({ bench }) => {
+    await bench("x402 fresh settlement", async () => {
       const response = await fetch(expressUrl, {
         headers: { "PAYMENT-SIGNATURE": nextPayment() },
       });
       await response.arrayBuffer();
       expectStatus(response.status, 200, "express");
-    },
-    BENCH_OPTIONS,
-  );
+    }).run(BENCH_OPTIONS);
+  });
 });
 
 describe("adapter: fastify (inject)", () => {
   const nextPayment = paymentSequence("fastify");
 
-  bench(
-    "402 challenge",
-    async () => {
+  test("402 challenge", async ({ bench }) => {
+    await bench("402 challenge", async () => {
       const response = await fastifyApp.inject({ method: "GET", url: RESOURCE_PATH });
       expectStatus(response.statusCode, 402, "fastify");
-    },
-    BENCH_OPTIONS,
-  );
+    }).run(BENCH_OPTIONS);
+  });
 
-  bench(
-    "x402 fresh settlement",
-    async () => {
+  test("x402 fresh settlement", async ({ bench }) => {
+    await bench("x402 fresh settlement", async () => {
       const response = await fastifyApp.inject({
         method: "GET",
         url: RESOURCE_PATH,
         headers: { "PAYMENT-SIGNATURE": nextPayment() },
       });
       expectStatus(response.statusCode, 200, "fastify");
-    },
-    BENCH_OPTIONS,
-  );
+    }).run(BENCH_OPTIONS);
+  });
 });
 
 describe("adapter: hono (app.request)", () => {
   const nextPayment = paymentSequence("hono");
 
-  bench(
-    "402 challenge",
-    async () => {
+  test("402 challenge", async ({ bench }) => {
+    await bench("402 challenge", async () => {
       const response = await honoApp.request(RESOURCE_PATH);
       await response.arrayBuffer();
       expectStatus(response.status, 402, "hono");
-    },
-    BENCH_OPTIONS,
-  );
+    }).run(BENCH_OPTIONS);
+  });
 
-  bench(
-    "x402 fresh settlement",
-    async () => {
+  test("x402 fresh settlement", async ({ bench }) => {
+    await bench("x402 fresh settlement", async () => {
       const response = await honoApp.request(RESOURCE_PATH, {
         headers: { "PAYMENT-SIGNATURE": nextPayment() },
       });
       await response.arrayBuffer();
       expectStatus(response.status, 200, "hono");
-    },
-    BENCH_OPTIONS,
-  );
+    }).run(BENCH_OPTIONS);
+  });
 });
 
 describe("adapter: next (withPaywall handler)", () => {
   const nextPayment = paymentSequence("next");
   const url = `http://localhost${RESOURCE_PATH}`;
 
-  bench(
-    "402 challenge",
-    async () => {
+  test("402 challenge", async ({ bench }) => {
+    await bench("402 challenge", async () => {
       const response = await nextHandler(new Request(url));
       await response.arrayBuffer();
       expectStatus(response.status, 402, "next");
-    },
-    BENCH_OPTIONS,
-  );
+    }).run(BENCH_OPTIONS);
+  });
 
-  bench(
-    "x402 fresh settlement",
-    async () => {
+  test("x402 fresh settlement", async ({ bench }) => {
+    await bench("x402 fresh settlement", async () => {
       const response = await nextHandler(
         new Request(url, { headers: { "PAYMENT-SIGNATURE": nextPayment() } }),
       );
       await response.arrayBuffer();
       expectStatus(response.status, 200, "next");
-    },
-    BENCH_OPTIONS,
-  );
+    }).run(BENCH_OPTIONS);
+  });
 });

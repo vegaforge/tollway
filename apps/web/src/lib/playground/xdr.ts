@@ -1,7 +1,7 @@
 /**
  * Decodes the Stellar transaction inside an x402 PAYMENT-SIGNATURE.
  *
- * `@stellar/stellar-base` is several hundred kilobytes, so it is imported
+ * `@stellar/stellar-sdk/base` (the SDK without Horizon and RPC) is several hundred kilobytes, so it is imported
  * only when a signed payment is decoded. The docs pages and the rest of the
  * playground never load it.
  */
@@ -19,7 +19,7 @@ export type StellarTransfer = {
   amount: string | null;
 };
 
-type StellarBase = typeof import("@stellar/stellar-base");
+type StellarBase = typeof import("@stellar/stellar-sdk/base");
 
 function passphraseFor(stellar: StellarBase, network: string): string {
   if (network === "stellar:testnet") return stellar.Networks.TESTNET;
@@ -33,8 +33,8 @@ export async function decodeStellarTransfer(
   transactionXdr: string,
   network: string,
 ): Promise<StellarTransfer> {
-  const stellar = await import("@stellar/stellar-base");
-  const envelope = stellar.TransactionBuilder.fromXDR(
+  const stellar = await import("@stellar/stellar-sdk/base");
+  const envelope = stellar.TransactionBuilder.fromXdr(
     transactionXdr,
     passphraseFor(stellar, network),
   );
@@ -54,14 +54,17 @@ export async function decodeStellarTransfer(
   for (const operation of transaction.operations) {
     if (operation.type !== "invokeHostFunction") continue;
     const func = operation.func;
-    if (func.switch() !== stellar.xdr.HostFunctionType.hostFunctionTypeInvokeContract()) continue;
-    const call = func.invokeContract();
-    if (call.functionName().toString() !== "transfer") continue;
-    const [from, to, amount] = call.args();
+    if (func.type !== "hostFunctionTypeInvokeContract") continue;
+    const call = func.invokeContract;
+    if (call.functionName.toString() !== "transfer") continue;
+    const [from, to, amount] = call.args;
     if (from === undefined || to === undefined || amount === undefined) continue;
+    // An i128 reads back as a bigint. Anything else is not a token amount.
+    const value: unknown = stellar.scValToNative(amount);
+    if (typeof value !== "bigint") continue;
     result.payer = stellar.Address.fromScVal(from).toString();
     result.payee = stellar.Address.fromScVal(to).toString();
-    result.amount = stellar.scValToBigInt(amount).toString();
+    result.amount = value.toString();
     break;
   }
   return result;

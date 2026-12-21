@@ -55,8 +55,7 @@ export type ConformanceApp = {
  * with a plain-text `body` after `delayMs`, or throw.
  */
 export type ConformanceRoute =
-  | { status: number; body: string; delayMs?: number }
-  | { throws: true };
+  { status: number; body: string; delayMs?: number } | { throws: true };
 
 /** What an adapter driver must supply. */
 export type AdapterDriver = {

@@ -498,7 +498,7 @@ function transactionData(resourceFee, instructions, withAccount) {
       writeBytes: 512,
     }),
     resourceFee: xdr.Int64.fromString(String(resourceFee)),
-  }).toXDR("base64");
+  }).toXdr("base64");
 }
 
 const simulations = [
@@ -506,14 +506,14 @@ const simulations = [
     transactionData: transactionData(81234, 123456, false),
     minResourceFee: "81234",
     results: [
-      { auth: [unsignedAuthEntry().toXDR("base64")], xdr: xdr.ScVal.scvVoid().toXDR("base64") },
+      { auth: [unsignedAuthEntry().toXdr("base64")], xdr: xdr.ScVal.scvVoid().toXdr("base64") },
     ],
     latestLedger: LATEST_LEDGER,
   },
   {
     transactionData: transactionData(95678, 234567, true),
     minResourceFee: "95678",
-    results: [{ auth: [], xdr: xdr.ScVal.scvVoid().toXDR("base64") }],
+    results: [{ auth: [], xdr: xdr.ScVal.scvVoid().toXdr("base64") }],
     latestLedger: LATEST_LEDGER,
   },
 ];
@@ -545,7 +545,7 @@ const latestLedger = {
   protocolVersion: 23,
   sequence: LATEST_LEDGER,
   ledgerCloseTime: String(NOW_MS / 1000),
-  headerXdr: ledgerHeader.toXDR("base64"),
+  headerXdr: ledgerHeader.toXdr("base64"),
   metadataXdr: new xdr.LedgerCloseMeta(
     0,
     new xdr.LedgerCloseMetaV0({
@@ -559,7 +559,7 @@ const latestLedger = {
       upgradesProcessing: [],
       scpInfo: [],
     }),
-  ).toXDR("base64"),
+  ).toXdr("base64"),
 };
 const ledgerCloseTimes = Array.from({ length: 20 }, (_, index) =>
   new Date(NOW_MS - index * 6_000).toISOString().replace(".000Z", "Z"),

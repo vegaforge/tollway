@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 /**
- * Compares two `vitest bench --outputJson` results (base and head of a pull
+ * Compares two `vitest bench --reporter=json` results (base and head of a pull
  * request, measured in the same CI job) and decides whether the head made
  * the gate measurably slower. The rule was agreed in issue #248:
  *
@@ -31,30 +31,44 @@ export const REQUIRED_FAILURES = 2;
 const ATTRIBUTION_ONLY_PREFIXES = ["bench/micro.bench.ts"];
 
 /**
- * The part of Vitest's benchmark JSON this script reads. Vitest marks its
+ * The part of Vitest's JSON report this script reads. Vitest marks its
  * benchmark output as experimental, which is why the bench package pins
  * Vitest to an exact version; parsing here fails loudly if the shape moves.
- * Times are in milliseconds.
+ * Each benchmark is a task under a test, and its `latency` statistics are in
+ * milliseconds. `p50` is the median.
  */
-const benchmarkSchema = z.object({
+const taskSchema = z.object({
   name: z.string().min(1),
-  median: z.number().finite().nonnegative(),
-  p99: z.number().finite().nonnegative(),
-  sampleCount: z.number().int().nonnegative(),
+  latency: z.object({
+    p50: z.number().finite().nonnegative(),
+    p99: z.number().finite().nonnegative(),
+    samplesCount: z.number().int().nonnegative(),
+  }),
 });
 
 const benchResultSchema = z.object({
-  files: z.array(
+  testResults: z.array(
     z.object({
-      groups: z.array(
+      name: z.string().min(1),
+      assertionResults: z.array(
         z.object({
-          fullName: z.string().min(1),
-          benchmarks: z.array(benchmarkSchema),
+          ancestorTitles: z.array(z.string()),
+          benchmarks: z.array(z.object({ tasks: z.array(taskSchema) })).optional(),
         }),
       ),
     }),
   ),
 });
+
+/**
+ * The benchmark file as the keys name it: `bench/<name>.bench.ts`. Vitest
+ * reports an absolute path, which differs between the base and head trees.
+ */
+function benchFile(path: string): string {
+  const normal = path.replaceAll("\\", "/");
+  const at = normal.lastIndexOf("/bench/");
+  return at === -1 ? normal : normal.slice(at + 1);
+}
 
 export type Measurement = {
   /** Median time per operation, in milliseconds. */
@@ -79,21 +93,23 @@ export function parseBenchResult(json: unknown): BenchResult {
     throw new Error(`not a Vitest benchmark result: ${z.prettifyError(parsed.error)}`);
   }
   const result: BenchResult = new Map();
-  for (const file of parsed.data.files) {
-    for (const group of file.groups) {
-      for (const benchmark of group.benchmarks) {
-        const key = `${group.fullName} > ${benchmark.name}`;
-        if (result.has(key)) {
-          throw new Error(`benchmark "${key}" appears more than once`);
+  for (const file of parsed.data.testResults) {
+    for (const assertion of file.assertionResults) {
+      for (const benchmark of assertion.benchmarks ?? []) {
+        for (const task of benchmark.tasks) {
+          const key = [benchFile(file.name), ...assertion.ancestorTitles, task.name].join(" > ");
+          if (result.has(key)) {
+            throw new Error(`benchmark "${key}" appears more than once`);
+          }
+          if (task.latency.samplesCount === 0) {
+            throw new Error(`benchmark "${key}" has no samples`);
+          }
+          result.set(key, {
+            median: task.latency.p50,
+            p99: task.latency.p99,
+            samples: task.latency.samplesCount,
+          });
         }
-        if (benchmark.sampleCount === 0) {
-          throw new Error(`benchmark "${key}" has no samples`);
-        }
-        result.set(key, {
-          median: benchmark.median,
-          p99: benchmark.p99,
-          samples: benchmark.sampleCount,
-        });
       }
     }
   }

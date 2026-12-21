@@ -1025,15 +1025,18 @@ describe("createClient receipt bound to the paid offer (#202)", () => {
     ["resource", { resource: "/quotes/other" }],
     ["network", { network: "mainnet" }],
     ["model", { model: "mpp-charge", settlement: { kind: "transaction", txHash: "abc123" } }],
-  ] as const)("rejects a correctly signed receipt whose %s differs from the offer", async (field, overrides) => {
-    const receipt = await signedReceipt(overrides as BodyOverrides);
-    const client = createClient({ network: "testnet", settler: mockSettler(receipt), verifier });
+  ] as const)(
+    "rejects a correctly signed receipt whose %s differs from the offer",
+    async (field, overrides) => {
+      const receipt = await signedReceipt(overrides as BodyOverrides);
+      const client = createClient({ network: "testnet", settler: mockSettler(receipt), verifier });
 
-    const error = await rejection(client.pay({ resource: OFFER.resource, offer: OFFER }));
-    expect(error.code).toBe("receipt-offer-mismatch");
-    expect(error.field).toBe(field);
-    expect(error.message).toContain(field);
-  });
+      const error = await rejection(client.pay({ resource: OFFER.resource, offer: OFFER }));
+      expect(error.code).toBe("receipt-offer-mismatch");
+      expect(error.field).toBe(field);
+      expect(error.message).toContain(field);
+    },
+  );
 
   it("rejects a receipt signed for a cheaper payment than the offer", async () => {
     // The attack this closes: the service charges the offer price but signs
@@ -1148,15 +1151,14 @@ describe("createClient receipt bound to the paid offer (#202)", () => {
     await expect(client.pay({ resource: OFFER.resource, offer: OFFER })).resolves.toBeDefined();
   });
 
-  it.each([
-    -1,
-    Number.NaN,
-    Number.POSITIVE_INFINITY,
-  ])("refuses receiptMaxSkewMs of %s at creation", (value) => {
-    expect(() =>
-      createClient({ network: "testnet", settler: mockSettler(), receiptMaxSkewMs: value }),
-    ).toThrow(TypeError);
-  });
+  it.each([-1, Number.NaN, Number.POSITIVE_INFINITY])(
+    "refuses receiptMaxSkewMs of %s at creation",
+    (value) => {
+      expect(() =>
+        createClient({ network: "testnet", settler: mockSettler(), receiptMaxSkewMs: value }),
+      ).toThrow(TypeError);
+    },
+  );
 
   it("matches a full request URL to the offer's path resource", async () => {
     // The Express adapter binds the gate to req.originalUrl, a path, while

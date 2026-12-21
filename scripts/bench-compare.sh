@@ -72,7 +72,7 @@ run_suite() {
   echo "Round $round: running the suite on $side"
   local status=0
   (cd "$HEAD_TREE/packages/bench" &&
-    pnpm exec vitest bench --run --outputJson "$OUT/$side-$round.json") \
+    pnpm exec vitest bench --run --reporter=json --outputFile="$OUT/$side-$round.json") \
     >"$OUT/$side-$round.log" 2>&1 || status=$?
   return "$status"
 }

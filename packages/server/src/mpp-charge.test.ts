@@ -118,7 +118,7 @@ function transferXdr(options: {
     .setTimeout(60)
     .build();
   if (options.signer) tx.sign(options.signer);
-  return tx.toXDR();
+  return tx.toXdr();
 }
 
 /** A Soroban address authorization for `from`'s transfer, signed by `signer`. */
@@ -319,7 +319,9 @@ describe("createMppChargeHandler", () => {
         payload: (challengeId) => ({
           type: "signedHash",
           hash: TX_HASH,
-          sourceSignature: PAYER_KEY.sign(Buffer.from(`${challengeId}:${TX_HASH}`)).toString("hex"),
+          sourceSignature: Buffer.from(
+            PAYER_KEY.sign(Buffer.from(`${challengeId}:${TX_HASH}`)),
+          ).toString("hex"),
         }),
       });
 
@@ -387,9 +389,9 @@ describe("createMppChargeHandler", () => {
             payload: (challengeId) => ({
               type: "signedHash",
               hash: TX_HASH,
-              sourceSignature: OTHER_KEY.sign(Buffer.from(`${challengeId}:${TX_HASH}`)).toString(
-                "hex",
-              ),
+              sourceSignature: Buffer.from(
+                OTHER_KEY.sign(Buffer.from(`${challengeId}:${TX_HASH}`)),
+              ).toString("hex"),
             }),
           }),
         /source did not sign this payment/,

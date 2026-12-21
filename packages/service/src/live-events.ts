@@ -109,8 +109,7 @@ export type LiveEvent = {
 
 /** What {@link LiveEventHub.publish} did with an event. */
 export type LivePublishOutcome =
-  | { ok: true; id: number }
-  | { ok: false; reason: "invalid-payload"; issues: readonly string[] };
+  { ok: true; id: number } | { ok: false; reason: "invalid-payload"; issues: readonly string[] };
 
 /** Per-tenant event buffers that streams read from and modules publish into. */
 export interface LiveEventHub {
@@ -312,9 +311,7 @@ function parseTypeFilter(param: string | undefined): ReadonlySet<LiveEventType> 
  * from another hub's sequence (it must refetch), or a position in this one.
  */
 type ResumePoint =
-  | { kind: "fresh" }
-  | { kind: "other-epoch" }
-  | { kind: "position"; afterId: number };
+  { kind: "fresh" } | { kind: "other-epoch" } | { kind: "position"; afterId: number };
 
 const WIRE_ID = /^([a-z0-9]{1,32})-(\d{1,15})$/;
 

@@ -109,7 +109,7 @@ function transferEnvelope(): string {
     )
     .setTimeout(60)
     .build()
-    .toXDR();
+    .toXdr();
 }
 
 describe("tollway decode", () => {

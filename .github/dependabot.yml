@@ -27,37 +27,16 @@ updates:
           - minor
           - patch
     ignore:
-      # Biome 2.6 starts formatting Markdown, which would turn every open pull
-      # request's format check red at once. Move to it in a deliberate
-      # toolchain change that reformats the repository in one go.
-      - dependency-name: "@biomejs/biome"
-        update-types:
-          - version-update:semver-minor
-          - version-update:semver-major
-      # Vitest 5 rewrote the benchmark API, which breaks packages/bench and the
-      # benchmark and mutation workflows. The move is tracked in #496; remove
-      # this entry in that PR.
-      - dependency-name: "vitest"
-        update-types:
-          - version-update:semver-major
-      - dependency-name: "@vitest/*"
-        update-types:
-          - version-update:semver-major
-      # TypeScript 7 is the native compiler and breaks tools that use the
-      # compiler API. The move is tracked in #497; remove this entry in that PR.
-      - dependency-name: "typescript"
-        update-types:
-          - version-update:semver-major
-      # @x402/* 2.32 and later need @stellar/stellar-sdk 17, and mppx 0.9 and
-      # later hang the package-consumer check. The upgrade is tracked in #501;
-      # remove both entries in that PR.
-      - dependency-name: "@x402/*"
-        versions:
-          - ">=2.32.0"
+      # mppx 0.17.0 and later make npm's resolver spin at 100% CPU while it
+      # installs the published packages, so a consumer's `npm install` would
+      # not finish (scripts/check-package-consumers.sh shows it). 0.16.0, the
+      # newest that works, installs in under 30 seconds. Found by bisecting
+      # 0.9.0 to 0.23.6 on 2026-12-21; the cause is tracked in #501. Remove
+      # this entry when it is fixed.
       - dependency-name: "mppx"
         versions:
-          - ">=0.9.0"
-      # The engines field supports Node 22 and later, so the Node types must
+          - ">=0.17.0"
+      # The engines field supports Node 22.12 and later, so the Node types must
       # describe Node 22. Newer majors would let code use APIs Node 22 lacks.
       # Raise this together with engines.node.
       - dependency-name: "@types/node"
@@ -77,9 +56,3 @@ updates:
       codeql-action:
         patterns:
           - "github/codeql-action*"
-    ignore:
-      # changesets/action v2 only works with @changesets/cli v3. Tollway is on
-      # CLI v2, so stay on action v1 until the CLI moves to v3 in its own PR.
-      - dependency-name: changesets/action
-        update-types:
-          - version-update:semver-major

@@ -2,7 +2,7 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { buildReceipt, Ed25519Signer, signReceipt } from "@vegaforge/tollway-core";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { beforeAll, describe, expect, it } from "vitest";
 import { createMemoryReceiptStore, type ReceiptHistory } from "./receipt-store.js";
 import { createSqliteReceiptStore } from "./sqlite-store.js";

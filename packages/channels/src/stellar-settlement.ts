@@ -46,8 +46,7 @@ const PAGE_LIMIT = 200;
 const MAX_PAGES = 500;
 
 type DecodedEvent =
-  | { type: "close"; effectiveAtLedger: number }
-  | { type: "withdraw" | "refund"; amount: bigint };
+  { type: "close"; effectiveAtLedger: number } | { type: "withdraw" | "refund"; amount: bigint };
 
 /**
  * Scans the channel contract's events from `startLedger` and returns the
@@ -159,5 +158,5 @@ function decode(
 }
 
 function symbolOf(value: xdr.ScVal): string | undefined {
-  return value.switch().name === "scvSymbol" ? value.sym().toString() : undefined;
+  return value.type === "scvSymbol" ? value.sym.toString() : undefined;
 }

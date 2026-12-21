@@ -6,8 +6,8 @@ The full rulebook, for people and for coding agents, is [AGENTS.md](AGENTS.md). 
 
 ## Prerequisites
 
-- Node 22 or later
-- pnpm 10 or later (`corepack enable` or `npm i -g pnpm`)
+- Node 22.12 or later (`.nvmrc` pins Node 26, the current LTS)
+- pnpm 12 (`packageManager` pins 12.30.1; install it with `npm i -g pnpm`, or `corepack enable` on a Node release that still bundles corepack)
 
 Every toolchain, including the ones used by the SDKs under `sdks/`, is pinned
 in [mise.toml](mise.toml). Install [mise](https://mise.jdx.dev) and run

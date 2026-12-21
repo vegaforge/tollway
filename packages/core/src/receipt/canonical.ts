@@ -28,12 +28,7 @@ import { TollwayError } from "../errors.js";
 
 /** A value that survives a JSON round trip, which is all a receipt body may hold. */
 export type JsonValue =
-  | string
-  | number
-  | boolean
-  | null
-  | JsonValue[]
-  | { [key: string]: JsonValue };
+  string | number | boolean | null | JsonValue[] | { [key: string]: JsonValue };
 
 /**
  * The path to the value being serialised, kept as a stack of keys and array

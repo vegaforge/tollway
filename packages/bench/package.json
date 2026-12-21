@@ -6,7 +6,7 @@
   "license": "Apache-2.0",
   "type": "module",
   "scripts": {
-    "bench": "vitest bench --run --outputJson results/bench.json",
+    "bench": "vitest bench --run --reporter=json --outputFile=results/bench.json",
     "compare": "tsx src/cli.ts",
     "test": "vitest run",
     "typecheck": "tsc --noEmit"

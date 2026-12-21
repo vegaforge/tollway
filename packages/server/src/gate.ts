@@ -380,10 +380,7 @@ export type Gate = (request: TollwayRequest) => Promise<GateOutcome>;
 
 /** Why a two-phase payment was let go without settling. */
 export type AbandonReason =
-  | "handler-threw"
-  | "handler-failed"
-  | "response-too-large"
-  | "client-closed";
+  "handler-threw" | "handler-failed" | "response-too-large" | "client-closed";
 
 /** What `settle()` resolves to: the receipt, or why the payment did not settle. */
 export type SettleOutcome = Extract<GateOutcome, { kind: "settled" | "rejected" }>;

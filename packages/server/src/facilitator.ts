@@ -36,8 +36,7 @@ export type VerifyInput = {
  * signed payment.
  */
 export type VerifyResult =
-  | { valid: true; payer: string; nonce: string }
-  | { valid: false; reason: string };
+  { valid: true; payer: string; nonce: string } | { valid: false; reason: string };
 
 /** A verified x402 payment to settle, with the payer and nonce verification returned. */
 export type SettleInput = {

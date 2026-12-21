@@ -54,11 +54,7 @@ export type OfferChecks = {
 
 /** The checks an offer can fail, as reported in `checkName`. */
 export type OfferCheckName =
-  | "structural"
-  | "network"
-  | "allowedAssets"
-  | "maxAmount"
-  | "allowedPayees";
+  "structural" | "network" | "allowedAssets" | "maxAmount" | "allowedPayees";
 
 /**
  * Thrown when an offer fails a check. A `TollwayError` with code

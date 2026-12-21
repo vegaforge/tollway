@@ -107,7 +107,7 @@ describe("runDemo in live mode", () => {
     return {
       x402Version: 2,
       accepted: requirements,
-      payload: { transaction: transaction.toXDR() },
+      payload: { transaction: transaction.toXdr() },
     };
   };
 

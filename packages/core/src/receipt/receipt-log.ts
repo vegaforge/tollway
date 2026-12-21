@@ -125,8 +125,7 @@ export async function signReceiptLogCheckpoint(
 
 /** The result of {@link verifyReceiptLogCheckpoint}. */
 export type ReceiptLogCheckpointVerification =
-  | { valid: true; checkpoint: SignedReceiptLogCheckpoint }
-  | { valid: false; reason: string };
+  { valid: true; checkpoint: SignedReceiptLogCheckpoint } | { valid: false; reason: string };
 
 /**
  * Checks a checkpoint's shape and signature. Takes `unknown` because a

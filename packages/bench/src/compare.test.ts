@@ -13,38 +13,42 @@ const MICRO = "bench/micro.bench.ts > micro";
 
 type Entry = { group: string; name: string; median: number; p99?: number; samples?: number };
 
-/** Builds a document in the shape `vitest bench --outputJson` writes. */
+/**
+ * Builds a document in the shape `vitest bench --reporter=json` writes. A
+ * group is "<file> > <describe block>", the way the comparison keys read.
+ */
 function vitestJson(entries: Entry[]): unknown {
-  const groups = new Map<string, unknown[]>();
+  const files = new Map<string, unknown[]>();
   for (const entry of entries) {
-    const list = groups.get(entry.group) ?? [];
-    list.push({
-      id: `${entry.group}-${entry.name}`,
-      name: entry.name,
-      rank: 1,
-      rme: 1,
-      samples: [],
-      totalTime: 1000,
-      min: entry.median / 2,
-      max: entry.median * 3,
-      hz: 1000 / entry.median,
-      mean: entry.median,
-      median: entry.median,
-      p75: entry.median,
-      p99: entry.p99 ?? entry.median * 2,
-      p995: entry.median * 2,
-      p999: entry.median * 2,
-      sampleCount: entry.samples ?? 1000,
+    const [file = "", ...ancestors] = entry.group.split(" > ");
+    const results = files.get(file) ?? [];
+    results.push({
+      ancestorTitles: ancestors,
+      title: entry.name,
+      status: "passed",
+      benchmarks: [
+        {
+          name: [...ancestors, entry.name].join(" > "),
+          tasks: [
+            {
+              name: entry.name,
+              latency: {
+                p50: entry.median,
+                p99: entry.p99 ?? entry.median * 2,
+                samplesCount: entry.samples ?? 1000,
+              },
+            },
+          ],
+        },
+      ],
     });
-    groups.set(entry.group, list);
+    files.set(file, results);
   }
   return {
-    files: [
-      {
-        filepath: "/abs/bench/x.bench.ts",
-        groups: [...groups].map(([fullName, benchmarks]) => ({ fullName, benchmarks })),
-      },
-    ],
+    testResults: [...files].map(([file, assertionResults]) => ({
+      name: `/abs/checkout/packages/bench/${file}`,
+      assertionResults,
+    })),
   };
 }
 
@@ -72,9 +76,40 @@ describe("parseBenchResult", () => {
     expect(() => parseBenchResult({ results: [] })).toThrow(/not a Vitest benchmark result/);
     expect(() =>
       parseBenchResult({
-        files: [{ groups: [{ fullName: GATE, benchmarks: [{ name: "x", median: "fast" }] }] }],
+        testResults: [
+          {
+            name: "/abs/bench/gate.bench.ts",
+            assertionResults: [
+              {
+                ancestorTitles: ["gate"],
+                benchmarks: [{ tasks: [{ name: "x", latency: { p50: "fast" } }] }],
+              },
+            ],
+          },
+        ],
       }),
     ).toThrow(/not a Vitest benchmark result/);
+  });
+
+  it("keys a benchmark the same whichever checkout the absolute path comes from", () => {
+    const at = (root: string) =>
+      parseBenchResult({
+        testResults: [
+          {
+            name: `${root}/packages/bench/bench/gate.bench.ts`,
+            assertionResults: [
+              {
+                ancestorTitles: ["gate"],
+                benchmarks: [
+                  { tasks: [{ name: "x", latency: { p50: 1, p99: 2, samplesCount: 3 } }] },
+                ],
+              },
+            ],
+          },
+        ],
+      });
+    expect([...at("/tmp/base").keys()]).toEqual(["bench/gate.bench.ts > gate > x"]);
+    expect([...at("/tmp/head").keys()]).toEqual(["bench/gate.bench.ts > gate > x"]);
   });
 
   it("rejects a benchmark with no samples", () => {

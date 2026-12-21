@@ -204,20 +204,20 @@ describe("x402 fallback when a channel open fails (#183)", () => {
     });
   });
 
-  it.each([
-    "not-submitted",
-    "failed",
-  ] as const)("does not report an orphan when the open was %s", async (submission) => {
-    const onOrphanedChannel = vi.fn();
-    const client = createClient({
-      network: "testnet",
-      settler: channelSettler(openFailed(submission)).settler,
-      fallback: { x402: x402Settler().settler, onOrphanedChannel },
-    });
+  it.each(["not-submitted", "failed"] as const)(
+    "does not report an orphan when the open was %s",
+    async (submission) => {
+      const onOrphanedChannel = vi.fn();
+      const client = createClient({
+        network: "testnet",
+        settler: channelSettler(openFailed(submission)).settler,
+        fallback: { x402: x402Settler().settler, onOrphanedChannel },
+      });
 
-    await client.pay(channelPay);
-    expect(onOrphanedChannel).not.toHaveBeenCalled();
-  });
+      await client.pay(channelPay);
+      expect(onOrphanedChannel).not.toHaveBeenCalled();
+    },
+  );
 
   it("still pays when the orphan callback throws", async () => {
     const client = createClient({

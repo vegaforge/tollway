@@ -29,8 +29,7 @@ export type MppChargeVerifyInput = {
  * the payer and the nonce used to settle it at most once.
  */
 export type MppChargeVerifyResult =
-  | { valid: true; payer: string; nonce: string }
-  | { valid: false; reason: string };
+  { valid: true; payer: string; nonce: string } | { valid: false; reason: string };
 
 /** A verified MPP charge to settle, with the payer and nonce verification returned. */
 export type MppChargeSettleInput = {
@@ -42,8 +41,7 @@ export type MppChargeSettleInput = {
 
 /** The outcome of settling an MPP charge: the transaction hash, or why it failed. */
 export type MppChargeSettleResult =
-  | { settled: true; txHash: string }
-  | { settled: false; reason: string };
+  { settled: true; txHash: string } | { settled: false; reason: string };
 
 /** What a handler needs to build the MPP challenge for an unpaid request. */
 export type MppChargeChallengeInput = {

@@ -66,7 +66,7 @@ const facilitatorUrl = await listen(facilitatorServer.server);
 /** The address that signed the transfer's authorization entry. */
 function payerOf(payment) {
   const transaction = payment?.payload?.payload?.transaction;
-  const tx = stellar.TransactionBuilder.fromXDR(transaction, stellar.Networks.TESTNET);
+  const tx = stellar.TransactionBuilder.fromXdr(transaction, stellar.Networks.TESTNET);
   const entry = tx.operations[0].auth[0];
   return stellar.Address.fromScAddress(entry.credentials().address().address()).toString();
 }

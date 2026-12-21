@@ -67,8 +67,7 @@ export type ReceiptReconciliationInput = {
 
 /** What one runner check is about: a tracked channel, or a stored receipt. */
 export type RunSubject =
-  | { kind: "channel"; channelId: string }
-  | { kind: "receipt"; receiptId: string };
+  { kind: "channel"; channelId: string } | { kind: "receipt"; receiptId: string };
 
 /** The outcome of reconciling one subject in one run. */
 export type ReconciliationOutcome = {

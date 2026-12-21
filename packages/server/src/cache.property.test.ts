@@ -5,7 +5,7 @@ import {
   signedReceiptSchema,
   signReceipt,
 } from "@vegaforge/tollway-core";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import RedisMock from "ioredis-mock";
 import { beforeAll, describe, expect, it } from "vitest";
 import { createRedisSettlementCache, type RedisLikeClient, type SettlementEntry } from "./cache.js";

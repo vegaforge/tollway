@@ -9,7 +9,7 @@ import {
   type SignedReceipt,
   signReceipt,
 } from "@vegaforge/tollway-core";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { afterEach, beforeAll, describe, expect, it } from "vitest";
 import {
   createMemoryReceiptArchive,

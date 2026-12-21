@@ -29,10 +29,7 @@ import { TollwayError } from "@vegaforge/tollway-core";
 import type { PaidExchange } from "./exchange.js";
 
 export type SettlementOutcomeKind =
-  | "retryable-with-fresh-auth"
-  | "settlement-in-progress"
-  | "ambiguous"
-  | "fatal";
+  "retryable-with-fresh-auth" | "settlement-in-progress" | "ambiguous" | "fatal";
 
 /**
  * The payment terms a settler signed: what the next challenge must still

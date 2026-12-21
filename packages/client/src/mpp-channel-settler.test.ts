@@ -326,20 +326,19 @@ describe("createMppChannelSettler", () => {
     expect(error.message).toMatch(/wrong-increment/);
   });
 
-  it.each([
-    "channel-closed",
-    "channel-settling",
-    "channel-closing",
-  ])("maps %s to channel-not-open and stops choosing that channel", async (reason) => {
-    const channels = provider();
-    const { fetch } = scriptedFetch(
-      challengeResponse(),
-      refusalResponse(402, `${reason}: the channel is gone`),
-    );
-    const error = await rejection(settler(fetch, channels).settle(request));
-    expect(error.code).toBe("channel-not-open");
-    expect(channels.discard).toHaveBeenCalledWith(CHANNEL);
-  });
+  it.each(["channel-closed", "channel-settling", "channel-closing"])(
+    "maps %s to channel-not-open and stops choosing that channel",
+    async (reason) => {
+      const channels = provider();
+      const { fetch } = scriptedFetch(
+        challengeResponse(),
+        refusalResponse(402, `${reason}: the channel is gone`),
+      );
+      const error = await rejection(settler(fetch, channels).settle(request));
+      expect(error.code).toBe("channel-not-open");
+      expect(channels.discard).toHaveBeenCalledWith(CHANNEL);
+    },
+  );
 
   it("reports a refusal that is not the gate's JSON by its status", async () => {
     const { fetch } = scriptedFetch(challengeResponse(), new Response("<html>", { status: 503 }));

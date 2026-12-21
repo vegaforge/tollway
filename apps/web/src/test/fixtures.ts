@@ -25,7 +25,7 @@ export const PAYEE = "GCATS5YOVB6ROX2WUNKGNQ2MP3GMXDMKSG2O4N5CLX3A6W4PZGZZI55U";
 
 /**
  * A testnet transaction calling `transfer(PAYER, PAYEE, 10000)` on the USDC
- * contract, built once with @stellar/stellar-base 15 from fixed seeds (bytes
+ * contract, built once with the Stellar SDK from fixed seeds (bytes
  * of 1 and 2). It is a constant because key generation inside jsdom fails
  * on cross-realm Uint8Arrays.
  */

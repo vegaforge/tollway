@@ -30,8 +30,7 @@ export type ObservabilitySink = Pick<ObservabilityHub, "emit">;
 
 /** Either a single deployment sink or a per-tenant sink resolver. */
 export type ObservabilitySource =
-  | ObservabilitySink
-  | ((tenant: TenantScope) => ObservabilitySink | undefined);
+  ObservabilitySink | ((tenant: TenantScope) => ObservabilitySink | undefined);
 
 /** What a route module receives: the parsed config, the stores and the logger. */
 export type ServiceContext = {

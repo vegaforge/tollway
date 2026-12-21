@@ -59,16 +59,16 @@ const success = (retval: xdr.ScVal) =>
     latestLedger: LEDGER,
     minResourceFee: "100",
     transactionData: new xdr.SorobanTransactionData({
-      ext: new xdr.SorobanTransactionDataExt(0),
+      ext: xdr.SorobanTransactionDataExt.v0(),
       resources: new xdr.SorobanResources({
         footprint: new xdr.LedgerFootprint({ readOnly: [], readWrite: [] }),
         instructions: 0,
         diskReadBytes: 0,
         writeBytes: 0,
       }),
-      resourceFee: xdr.Int64.fromString("0"),
-    }).toXDR("base64"),
-    results: [{ auth: [], xdr: retval.toXDR("base64") }],
+      resourceFee: 0n,
+    }).toXdr("base64"),
+    results: [{ auth: [], xdr: retval.toXdr("base64") }],
   });
 const failure = (error: string) => rpc.parseRawSimulation({ id: "1", latestLedger: LEDGER, error });
 
@@ -80,12 +80,15 @@ function setup(replies: { rule: Reply; limit?: Reply }) {
     simulateTransaction: async (transaction) => {
       const operation = transaction.operations[0];
       if (operation?.type !== "invokeHostFunction") throw new Error("not a contract call");
-      const invocation = operation.func.invokeContract();
-      const method = invocation.functionName().toString();
+      if (operation.func.type !== "hostFunctionTypeInvokeContract") {
+        throw new Error("not a contract invocation");
+      }
+      const invocation = operation.func.invokeContract;
+      const method = invocation.functionName.toString();
       calls.push({
-        contract: Address.fromScAddress(invocation.contractAddress()).toString(),
+        contract: Address.fromScAddress(invocation.contractAddress).toString(),
         method,
-        args: invocation.args().map((arg) => scValToNative(arg)),
+        args: invocation.args.map((arg) => scValToNative(arg)),
       });
       const reply = method === "get_context_rule" ? replies.rule : replies.limit;
       if (!reply) throw new Error(`unexpected call to ${method}`);

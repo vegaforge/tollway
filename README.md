@@ -159,7 +159,7 @@ Apps: `apps/web` (landing page and docs), `apps/dashboard` (observability UI), `
 
 ## Quickstart
 
-Requires Node 22+ and pnpm 10+.
+Requires Node 22.12+ and pnpm 10+.
 
 Scaffold a fresh paid API with Express, Hono, or Next.js:
 

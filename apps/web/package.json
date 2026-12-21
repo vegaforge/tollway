@@ -7,18 +7,17 @@
   "type": "module",
   "scripts": {
     "dev": "next dev",
-    "predev": "pnpm run api && fumadocs-mdx",
+    "predev": "pnpm run api",
     "build": "next build",
-    "prebuild": "pnpm run api && fumadocs-mdx",
+    "prebuild": "pnpm run api",
     "start": "next start",
     "api": "typedoc && node typedoc/check-api.mjs",
-    "postinstall": "fumadocs-mdx",
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
     "test:e2e": "next build && playwright test"
   },
   "dependencies": {
-    "@stellar/stellar-base": "15.0.0",
+    "@stellar/stellar-sdk": "17.5.0",
     "@vegaforge/tollway-core": "workspace:*",
     "@vegaforge/tollway-theme": "workspace:*",
     "@x402/core": "^2.34.0",

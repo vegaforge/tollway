@@ -3,7 +3,7 @@ name: Release Rust SDK
 on:
   push:
     tags:
-      - 'sdks/rust/v*'
+      - "sdks/rust/v*"
 
 permissions:
   contents: read
@@ -30,7 +30,7 @@ jobs:
 
       - name: Install cargo-semver-checks
         env:
-          CARGO_SEMVER_CHECKS_VERSION: 0.40.0
+          CARGO_SEMVER_CHECKS_VERSION: 0.52.0
         run: cargo install cargo-semver-checks --locked --version "$CARGO_SEMVER_CHECKS_VERSION"
 
       - name: Semver checks
