@@ -36,7 +36,7 @@
   "devDependencies": {
     "@arethetypeswrong/cli": "^0.18.5",
     "@biomejs/biome": "2.4.16",
-    "@changesets/cli": "^2.31.1",
+    "@changesets/cli": "^3.2.0",
     "@microsoft/api-extractor": "^7.61.0",
     "knip": "6.55.0",
     "lefthook": "^2.3.2",
