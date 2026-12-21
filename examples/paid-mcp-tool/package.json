@@ -11,7 +11,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@modelcontextprotocol/sdk": "^1.32.2",
+    "@modelcontextprotocol/sdk": "^1.32.3",
     "@vegaforge/tollway-core": "workspace:*",
     "@vegaforge/tollway-mcp": "workspace:*",
     "@vegaforge/tollway-server": "workspace:*",
@@ -19,8 +19,9 @@
   },
   "devDependencies": {
     "@types/node": "^22.20.5",
-    "tsx": "^4.23.15",
-    "typescript": "^5.9.3",
-    "vitest": "^4.1.12"
+    "@typescript/native": "npm:typescript@^7.1.2",
+    "tsx": "^4.23.16",
+    "typescript": "npm:@typescript/typescript6@^6.0.2",
+    "vitest": "^5.1.2"
   }
 }

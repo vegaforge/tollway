@@ -13,13 +13,14 @@
   },
   "devDependencies": {
     "@types/node": "^22.20.5",
+    "@typescript/native": "npm:typescript@^7.1.2",
     "@vegaforge/tollway-adapter-hono": "workspace:*",
     "@vegaforge/tollway-adapter-next": "workspace:*",
     "@vegaforge/tollway-core": "workspace:*",
     "@vegaforge/tollway-server": "workspace:*",
     "esbuild": "^0.28.2",
-    "hono": "^4.13.19",
-    "miniflare": "4.20260730.0",
-    "typescript": "^5.9.3"
+    "hono": "^5.0.4",
+    "miniflare": "5.20261217.1",
+    "typescript": "npm:@typescript/typescript6@^6.0.2"
   }
 }
