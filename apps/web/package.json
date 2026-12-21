@@ -22,7 +22,7 @@
     "@vegaforge/tollway-core": "workspace:*",
     "@vegaforge/tollway-theme": "workspace:*",
     "@x402/core": "^2.31.0",
-    "fumadocs-core": "^16.20.4",
+    "fumadocs-core": "^17.0.2",
     "fumadocs-mdx": "^13.0.8",
     "fumadocs-ui": "^16.20.4",
     "next": "^16.5.1",
