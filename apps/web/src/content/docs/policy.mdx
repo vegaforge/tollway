@@ -238,6 +238,16 @@ A payment to `GWEATHER` in the same hour is still allowed, because each payee ha
 
 Set `maxBaselineGrowthPerMinute` to cap how much the baseline can rise when a new bucket is learned. This prevents a slow or sustained ramp from ratcheting the detector upward without bound. The cap can also make a legitimate step-up produce alerts until the operator changes the policy. The adaptive rule is application-layer defense in depth: it is stateful and must be persisted through the policy-state seam when multiple processes share one policy.
 
+**Limitations and failure modes**
+
+- **Ramp-capping does not stop gradual increases.** When `maxBaselineGrowthPerMinute` is set and traffic grows slowly but continuously over many periods, the baseline rises by exactly the cap each bucket. After enough periods the baseline has tracked the ramp entirely, and the detector never trips even if the total spend has doubled or tripled. `maxBaselineGrowthPerMinute` protects against a single sudden spike raising the floor; it does not protect against a patient, steady increase. If you need to guard against gradual ramps, pair the adaptive rule with a hard `anomaly.maxSpendPerMinute` ceiling.
+
+- **In-process state only.** The adaptive detector's baseline lives in the policy engine's memory. Each process has its own baseline, so in a multi-process deployment two replicas can diverge: one may trip while the other stays quiet. Use the policy-state seam (inject a shared `ServicePolicyStore`) to share state across processes; without it, in-memory enforcement is only as strong as the process running it.
+
+- **Warm-up window.** During the first `warmupPeriods` one-minute buckets the rule never blocks, regardless of spend. A freshly started process has no history, so an attacker that times their burst to land during warm-up can pass through. The ramp-up period is intentional (the alternative—blocking everything until warm-up ends—is worse), but operators should be aware of it and tune `warmupPeriods` accordingly.
+
+- **Config errors fail at startup.** `smoothing` greater than 1, a non-positive `warmupPeriods`, or an invalid `maxBaselineGrowthPerMinute` all throw `PolicyValidationError` from `createPolicyEngine`, not on the first payment. This is deliberate: a misconfigured engine should fail loudly at boot, not silently misbehave under traffic.
+
 ## Two layers of enforcement
 
 Where the agent uses an OpenZeppelin smart account, Tollway maps as many constraints as possible down to the on-chain smart-account policy, so the chain itself backs the limit. Where it does not, Tollway enforces at the application layer. Defense in depth, with the honest caveat that application-layer enforcement is only as strong as the process running it.

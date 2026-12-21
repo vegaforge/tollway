@@ -61,6 +61,9 @@ PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s scripts/tests -q
 echo -e "\n${BLUE}[4/5a] SDK gates${NC}"
 bash scripts/sdk-preflight.sh "$(pwd)" "$@"
 
+echo -e "\n${BLUE}[4/5b] Doc snippet check (#372)${NC}"
+pnpm check-doc-snippets
+
 if [ "$SKIP_BUILD" = "true" ]; then
   echo -e "\n${BLUE}[5/5] Build skipped (--fast). CI runs it on every pull request.${NC}"
 else

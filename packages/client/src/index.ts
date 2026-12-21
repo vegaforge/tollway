@@ -164,6 +164,21 @@ export type ClientEvent =
     }
   /** The shadow policy failed to evaluate or record. The payment is unaffected. */
   | { type: "policy:shadow-error"; resource: string; error: Error }
+  /**
+   * The adaptive anomaly detector blocked a payment (#296). Emitted when the
+   * `anomaly-adaptive` rule fails, before the `skip` event. The bridge
+   * forwards it to the observability hub as `anomaly.detected`; the
+   * `onAnomalyDetected` callback on the policy engine fires as well, as the
+   * primary path when the engine is used without a client.
+   */
+  | {
+      type: "anomaly:detected";
+      resource: string;
+      payee: string;
+      asset: string;
+      amount: string;
+      detail: string;
+    }
   | { type: "error"; resource: string; error: Error }
   /**
    * One budget ceiling crossed a warning threshold (#364). Emitted once per
@@ -1020,6 +1035,19 @@ export function createClient(options: TollwayClientOptions): TollwayClient {
         // decision below cannot disagree.
         const decision = decisionFromTrace(trace);
         if (!decision.allowed) {
+          // Surface an adaptive anomaly detection as its own event so the
+          // client-to-hub bridge can forward it (#296).
+          const adaptiveEntry = trace.entries.find((e) => e.id === "anomaly-adaptive");
+          if (adaptiveEntry?.outcome === "fail") {
+            emit({
+              type: "anomaly:detected",
+              resource: request.resource,
+              payee: intent.payee,
+              asset: intent.asset,
+              amount: intent.amount,
+              detail: adaptiveEntry.detail,
+            });
+          }
           emit({
             type: "skip",
             resource: request.resource,

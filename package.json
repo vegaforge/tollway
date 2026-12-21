@@ -29,6 +29,7 @@
     "version-packages": "changeset version",
     "release": "turbo run build && changeset publish",
     "knip": "knip --include dependencies,unlisted,binaries,unresolved",
+    "check-doc-snippets": "node --experimental-strip-types scripts/check-doc-snippets.ts --check",
     "mutation": "turbo run mutation --concurrency=1",
     "mutation:incremental": "turbo run mutation:incremental --concurrency=1"
   },
