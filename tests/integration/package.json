@@ -11,7 +11,7 @@
   },
   "devDependencies": {
     "@stellar/mpp": "0.7.1",
-    "@stellar/stellar-sdk": "^16.4.1",
+    "@stellar/stellar-sdk": "^17.5.0",
     "@types/express": "^5.0.6",
     "@types/node": "^22.20.5",
     "@vegaforge/tollway-adapter-express": "workspace:*",
