@@ -809,7 +809,7 @@ importers:
         version: link:../core
       hono:
         specifier: ^5.0.4
-        version: 5.0.4
+        version: 5.0.5
       tsup:
         specifier: ^9.0.0
         version: 9.0.0(@microsoft/api-extractor@7.61.2(@types/node@22.20.5))(@typescript/typescript6@6.0.2)(jiti@2.7.0)(postcss@8.5.33)(tsx@4.23.16)(yaml@2.9.1)
@@ -919,7 +919,7 @@ importers:
         version: 5.12.10
       hono:
         specifier: ^5.0.4
-        version: 5.0.4
+        version: 5.0.5
       ioredis-mock:
         specifier: ^9.0.0
         version: 9.0.0(@types/ioredis-mock@8.2.9(ioredis@6.2.0(supports-color@10.2.2)))(ioredis@6.2.0(supports-color@10.2.2))
@@ -1260,7 +1260,7 @@ importers:
     dependencies:
       '@hono/node-server':
         specifier: 2.1.13
-        version: 2.1.13(hono@5.0.4)
+        version: 2.1.13(hono@5.0.5)
       '@vegaforge/tollway-channels':
         specifier: workspace:*
         version: link:../channels
@@ -1272,7 +1272,7 @@ importers:
         version: link:../observability
       hono:
         specifier: ^5.0.4
-        version: 5.0.4
+        version: 5.0.5
       zod:
         specifier: ^4.6.7
         version: 4.6.7
@@ -1361,7 +1361,7 @@ importers:
         version: 0.28.2
       hono:
         specifier: ^5.0.4
-        version: 5.0.4
+        version: 5.0.5
       miniflare:
         specifier: 5.20261217.1
         version: 5.20261217.1(@types/node@22.20.5)
@@ -1418,7 +1418,7 @@ importers:
     dependencies:
       '@hono/node-server':
         specifier: 2.1.13
-        version: 2.1.13(hono@5.0.4)
+        version: 2.1.13(hono@5.0.5)
       '@stellar/stellar-sdk':
         specifier: 16.4.1
         version: 16.4.1(debug@4.4.3(supports-color@10.2.2))(supports-color@10.2.2)
@@ -1439,7 +1439,7 @@ importers:
         version: 2.31.0(debug@4.4.3(supports-color@10.2.2))(supports-color@10.2.2)
       hono:
         specifier: ^5.0.4
-        version: 5.0.4
+        version: 5.0.5
     devDependencies:
       '@types/node':
         specifier: ^22.20.5
@@ -4918,8 +4918,8 @@ packages:
     resolution: {integrity: sha512-KmXvQAXwcAHV+muzbIwoJ23niEB5nMoDVr9WcRkU8mvjUECm/1+7v4Jgp7P7a+H6MLFrh+vXrGonGrGS+RQfkA==}
     engines: {node: '>=16.9.0'}
 
-  hono@5.0.4:
-    resolution: {integrity: sha512-W/f29eDpgufXaNC7fciTRv5kWzK8clsJ5a6iK2qqqFA/z+t+Px7XkzV57TTwwOPLZEi2eCzYBEePyJ/vHQQ4nQ==}
+  hono@5.0.5:
+    resolution: {integrity: sha512-mvf36xYOsOlniL5LK7y1wyFKoF3YjoMDn82/IXNgTsYy9XXkpgr3/sfasrgo+ezNMwFjdS9uTOIjiHvtSztumw==}
     engines: {node: '>=22.12.0'}
 
   html-encoding-sniffer@7.0.0:
@@ -7526,9 +7526,9 @@ snapshots:
     dependencies:
       hono: 4.13.19
 
-  '@hono/node-server@2.1.13(hono@5.0.4)':
+  '@hono/node-server@2.1.13(hono@5.0.5)':
     dependencies:
-      hono: 5.0.4
+      hono: 5.0.5
 
   '@img/colour@1.1.0': {}
 
@@ -9903,7 +9903,7 @@ snapshots:
 
   hono@4.13.19: {}
 
-  hono@5.0.4: {}
+  hono@5.0.5: {}
 
   html-encoding-sniffer@7.0.0(@noble/hashes@2.4.0):
     dependencies:
