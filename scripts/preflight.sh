@@ -75,6 +75,8 @@ else
   bash scripts/check-package-exports.sh
   echo -e "\n${BLUE}[5/5c] Package consumers (ESM and CommonJS under node16)${NC}"
   bash scripts/check-package-consumers.sh
+  echo -e "\n${BLUE}[5/5d] create-tollway templates (scaffold, install, test)${NC}"
+  bash scripts/check-create-tollway-templates.sh
 fi
 
 echo -e "\n${GREEN}All preflight gates passed.${NC}"
