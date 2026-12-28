@@ -1,5 +1,17 @@
 name: Release Rust SDK
 
+# Publishes tollway-core and tollway-sdk to crates.io. tollway-client and
+# tollway-server are empty scaffolds (#548, #538) and are not published until
+# they carry real code and an agreed public API (#637).
+#
+# Triggered by pushing a version tag `sdks/rust/vX.Y.Z` after the version bump
+# and sdks/rust/CHANGELOG.md entry have landed on main. The maintainer
+# configures a CARGO_REGISTRY_TOKEN secret on the `crates-io` GitHub
+# environment, with required reviewers, before the first release. crates.io
+# has no OIDC trusted-publishing support for cargo yet, so a token scoped to
+# that protected environment is the only available authentication model: this
+# workflow never requests an `id-token`.
+
 on:
   push:
     tags:
@@ -13,13 +25,114 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  publish:
-    name: Publish Rust crates (crates.io trusted publishing)
+  verify:
+    name: Verify release metadata, gates and dry run
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
       contents: read
-      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      - name: Tag must point at a commit on main
+        run: |
+          git fetch origin main --depth=1
+          if ! git merge-base --is-ancestor "$GITHUB_SHA" origin/main; then
+            echo "The tagged commit is not on main." >&2
+            exit 1
+          fi
+
+      - name: Select the pinned toolchain
+        run: rustup show
+
+      - name: Check tag matches crate versions and CHANGELOG
+        working-directory: sdks/rust
+        env:
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          prefix="sdks/rust/v"
+          case "$REF_NAME" in
+            "$prefix"*) tag_version="${REF_NAME#"$prefix"}" ;;
+            *)
+              echo "Unexpected tag: $REF_NAME" >&2
+              exit 1
+              ;;
+          esac
+          for crate in tollway-core tollway-sdk; do
+            crate_version=$(cargo pkgid -p "$crate" | sed -E 's/.*[#@]//')
+            if [ "$crate_version" != "$tag_version" ]; then
+              echo "Tag $tag_version does not match $crate version $crate_version" >&2
+              exit 1
+            fi
+          done
+          if ! grep -qF "## [$tag_version]" CHANGELOG.md; then
+            echo "sdks/rust/CHANGELOG.md has no section for [$tag_version]" >&2
+            exit 1
+          fi
+
+      - name: Install cargo-deny and verify its checksum
+        env:
+          CARGO_DENY_VERSION: 0.22.3
+          CARGO_DENY_SHA256: f035cdae94653ba549241b4ef9e442b35649e9f7f5c1ee462381571763a9ff8c
+        run: |
+          mkdir -p "$RUNNER_TEMP/cargo-deny-bin"
+          curl -fsSLo "$RUNNER_TEMP/cargo-deny.tgz" \
+            "https://github.com/EmbarkStudios/cargo-deny/releases/download/${CARGO_DENY_VERSION}/cargo-deny-${CARGO_DENY_VERSION}-x86_64-unknown-linux-musl.tar.gz"
+          echo "${CARGO_DENY_SHA256}  $RUNNER_TEMP/cargo-deny.tgz" | sha256sum --check --strict
+          tar -xzf "$RUNNER_TEMP/cargo-deny.tgz" -C "$RUNNER_TEMP"
+          cp "$RUNNER_TEMP/cargo-deny-${CARGO_DENY_VERSION}-x86_64-unknown-linux-musl/cargo-deny" "$RUNNER_TEMP/cargo-deny-bin/cargo-deny"
+          chmod +x "$RUNNER_TEMP/cargo-deny-bin/cargo-deny"
+          echo "$RUNNER_TEMP/cargo-deny-bin" >> "$GITHUB_PATH"
+
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            ~/.cargo/bin/cargo-semver-checks
+            sdks/rust/target
+          key: ${{ runner.os }}-cargo-release-${{ hashFiles('sdks/rust/Cargo.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-cargo-release-
+            ${{ runner.os }}-cargo-
+
+      - name: Run the Rust SDK preflight
+        run: bash sdks/rust/scripts/preflight.sh
+
+      - name: Semver checks (skip a crate with no published baseline)
+        working-directory: sdks/rust
+        run: |
+          if ! command -v cargo-semver-checks >/dev/null 2>&1; then
+            cargo install cargo-semver-checks --locked --version 0.52.0
+          fi
+          for crate in tollway-core tollway-sdk; do
+            status=$(curl -fsS -o /dev/null -w '%{http_code}' "https://crates.io/api/v1/crates/$crate")
+            if [ "$status" = "404" ]; then
+              echo "$crate has no published baseline yet; skipping semver-checks for its first release."
+              continue
+            fi
+            cargo semver-checks check-release -p "$crate"
+          done
+
+      - name: Dry-run publish (dependency order)
+        working-directory: sdks/rust
+        run: |
+          cargo publish -p tollway-core --locked --dry-run
+          cargo publish -p tollway-sdk --locked --dry-run
+
+  publish:
+    name: Publish to crates.io
+    needs: [verify]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment:
+      name: crates-io
+      url: https://crates.io/crates/tollway-sdk
+    permissions:
+      contents: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -28,30 +141,10 @@ jobs:
       - name: Select the pinned toolchain
         run: rustup show
 
-      - name: Install cargo-semver-checks
-        env:
-          CARGO_SEMVER_CHECKS_VERSION: 0.52.0
-        run: cargo install cargo-semver-checks --locked --version "$CARGO_SEMVER_CHECKS_VERSION"
-
-      - name: Semver checks
-        working-directory: sdks/rust
-        run: |
-          cargo semver-checks check-release -p tollway-core
-          cargo semver-checks check-release -p tollway-client
-          cargo semver-checks check-release -p tollway-server
-          cargo semver-checks check-release -p tollway-sdk
-
       - name: Publish (dependency order)
         working-directory: sdks/rust
         env:
           CARGO_REGISTRY_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN }}
         run: |
-          # Maintainer setup required for OIDC trusted publishing on crates.io:
-          # configure a Trusted Publisher for each crate (tollway-core, tollway-client,
-          # tollway-server, tollway-sdk) to this GitHub repo/workflow/tag pattern.
-          # If using tokenless OIDC exchange, replace this with the crates.io
-          # trusted-publishing action/flow once enabled for the crates.
           cargo publish -p tollway-core --locked
-          cargo publish -p tollway-client --locked
-          cargo publish -p tollway-server --locked
           cargo publish -p tollway-sdk --locked

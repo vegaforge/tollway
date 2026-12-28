@@ -16,6 +16,13 @@ export interface Options {
   packageManager?: PackageManager;
   yes: boolean;
   force: boolean;
+  help: boolean;
+}
+
+export interface ScaffoldResult {
+  target: string;
+  template: TemplateName;
+  packageManager: PackageManager;
 }
 
 const templatesDirectory = join(dirname(fileURLToPath(import.meta.url)), "../templates");
@@ -38,7 +45,7 @@ export function parseOptions(args: string[]): Options {
     stdout.write(
       "Usage: create-tollway [--template express|hono|next] [--dir path] [--package-manager npm|pnpm|yarn] [--yes] [--force]\n",
     );
-    return { yes: true, force: false };
+    return { yes: false, force: false, help: true };
   }
   const template = parsed.values.template;
   if (template !== undefined && !isTemplate(template))
@@ -53,6 +60,7 @@ export function parseOptions(args: string[]): Options {
     packageManager: packageManager as PackageManager | undefined,
     yes: parsed.values.yes ?? false,
     force: parsed.values.force ?? false,
+    help: false,
   };
 }
 
@@ -74,11 +82,19 @@ async function ask(question: string, fallback: string): Promise<string> {
   }
 }
 
-async function fillVersions(
-  template: TemplateName,
-  target: string,
-  packageManager: PackageManager,
-): Promise<void> {
+async function askTemplate(fallback: TemplateName): Promise<TemplateName> {
+  const answer = await ask("Template: express, hono, or next", fallback);
+  if (!isTemplate(answer)) throw new Error("Template must be express, hono, or next");
+  return answer;
+}
+
+async function askPackageManager(fallback: PackageManager): Promise<PackageManager> {
+  const answer = await ask("Package manager: npm, pnpm, or yarn", fallback);
+  if (!isPackageManager(answer)) throw new Error("Package manager must be npm, pnpm, or yarn");
+  return answer;
+}
+
+async function fillVersions(target: string, packageManager: PackageManager): Promise<void> {
   const packageFile = join(target, "package.json");
   const manifest = JSON.parse(await readFile(packageFile, "utf8")) as {
     dependencies: Record<string, string>;
@@ -89,7 +105,6 @@ async function fillVersions(
       manifest.dependencies[dependency] = `^${await workspaceVersion(dependency)}`;
     }
   }
-  manifest.dependencies[frameworkPackage(template)] = frameworkVersion(template);
   await writeFile(packageFile, `${JSON.stringify(manifest, null, 2)}\n`);
   const readmePath = join(target, "README.md");
   const readme = await readFile(readmePath, "utf8");
@@ -113,28 +128,21 @@ async function workspaceVersion(name: string): Promise<string> {
   throw new Error(`Could not determine the installed version for ${name}`);
 }
 
-function frameworkPackage(template: TemplateName): string {
-  return template === "express" ? "express" : template === "hono" ? "hono" : "next";
-}
-
-function frameworkVersion(template: TemplateName): string {
-  return template === "express" ? "^5.1.0" : template === "hono" ? "^4.6.0" : "^15.5.0";
-}
-
-export async function scaffold(options: Options): Promise<string> {
+export async function scaffold(options: Options): Promise<ScaffoldResult> {
   let template = options.template;
   let dir = options.dir;
+  let packageManager = options.packageManager;
   if (!options.yes && stdin.isTTY) {
-    template ??= (await ask("Template: express, hono, or next", "express")) as TemplateName;
+    template ??= await askTemplate("express");
     dir ??= await ask("Project directory", "my-tollway-api");
-    options.packageManager ??= (await ask(
-      "Package manager: npm, pnpm, or yarn",
-      "npm",
-    )) as PackageManager;
+    packageManager ??= await askPackageManager("npm");
   }
   template ??= "express";
   dir ??= "my-tollway-api";
+  packageManager ??= "npm";
   if (!isTemplate(template)) throw new Error("Template must be express, hono, or next");
+  if (!isPackageManager(packageManager))
+    throw new Error("Package manager must be npm, pnpm, or yarn");
   const target = resolve(dir);
   await mkdir(target, { recursive: true });
   const entries = await readdir(target);
@@ -145,15 +153,15 @@ export async function scaffold(options: Options): Promise<string> {
     recursive: true,
     filter: (sourcePath) => basename(sourcePath) !== ".env",
   });
-  await fillVersions(template, target, options.packageManager ?? "npm");
-  return target;
+  await fillVersions(target, packageManager);
+  return { target, template, packageManager };
 }
 
 async function main(): Promise<void> {
   const options = parseOptions(process.argv.slice(2));
-  if (options.yes && !options.template && !options.dir) return;
-  const target = await scaffold(options);
-  stdout.write(`Created ${options.template ?? "express"} project in ${target}\n`);
+  if (options.help) return;
+  const result = await scaffold(options);
+  stdout.write(`Created ${result.template} project in ${result.target}\n`);
   stdout.write("Mock payment mode is enabled. See README.md to run the test.\n");
 }
 
