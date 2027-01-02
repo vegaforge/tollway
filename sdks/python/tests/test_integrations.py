@@ -15,9 +15,11 @@ from collections.abc import AsyncIterator
 from typing import Any
 
 import httpx
+import pytest
 from agents import Agent, ModelResponse, RunConfig, Runner, Usage
 from agents.items import TResponseOutputItem
 from agents.models.interface import Model, ModelTracing
+from agents.tool_context import ToolContext
 from langchain_core.language_models.fake_chat_models import GenericFakeChatModel
 from langchain_core.messages import AIMessage, BaseMessage
 from llama_index.core.agent.workflow import FunctionAgent
@@ -414,3 +416,311 @@ async def test_openai_agents_integration_with_fake_model_and_hooks() -> None:
     assert tool_events[1]["rule"] == "policy:budget"
     assert hooks.spend_summary()["totalsByAsset"] == {ASSET: "10000"}
     assert len(hooks.spend_summary()["receiptIds"]) == 1
+
+
+def _x402_challenge_header(price: str = "10000") -> str:
+    payload = {
+        "x402Version": 2,
+        "resource": {"url": f"{ORIGIN}/quotes"},
+        "accepts": [
+            {
+                "scheme": "exact",
+                "network": "stellar:testnet",
+                "asset": ASSET,
+                "amount": price,
+                "payTo": PAYEE,
+                "maxTimeoutSeconds": 60,
+            }
+        ],
+    }
+    return base64.b64encode(json.dumps(payload).encode()).decode("ascii")
+
+
+async def _invoke_through_framework(
+    framework: str,
+    executor: PaidFetchExecutor,
+    args: dict[str, Any],
+) -> dict[str, Any]:
+    if framework == "langchain":
+        tool = create_langchain_paid_fetch_tool(executor)
+        raw = await tool.ainvoke(args)
+        parsed: dict[str, Any] = json.loads(raw)
+        return parsed
+    if framework == "llamaindex":
+        li_tool = create_llamaindex_paid_fetch_tool(executor)
+        output = await li_tool.acall(**args)
+        parsed_li: dict[str, Any] = json.loads(output.content)
+        return parsed_li
+    if framework == "openai_agents":
+        oa_tool = create_openai_agents_paid_fetch_tool(executor)
+        args_json = json.dumps(args)
+        ctx: ToolContext[Any] = ToolContext(
+            context=None,
+            usage=Usage(),
+            tool_name="paid_fetch",
+            tool_call_id="call-test",
+            tool_arguments=args_json,
+        )
+        raw_oa = await oa_tool.on_invoke_tool(ctx, args_json)
+        parsed_oa: dict[str, Any] = json.loads(raw_oa)
+        return parsed_oa
+    raise AssertionError(f"unknown framework {framework!r}")
+
+
+@pytest.mark.parametrize("framework", ["langchain", "llamaindex", "openai_agents"])
+@pytest.mark.parametrize(
+    ("failure_mode", "expected_rule"),
+    [
+        ("missing-receipt-200", "missing-receipt"),
+        ("missing-receipt-500", "missing-receipt"),
+        ("redirect-after-payment", "redirect-after-payment"),
+        ("transport-error", "transport-error"),
+        ("invalid-receipt", "invalid-receipt"),
+    ],
+)
+async def test_unknown_outcome_commits_reservation_across_frameworks(
+    framework: str, failure_mode: str, expected_rule: str
+) -> None:
+    from tollway.headers import TOLLWAY_RECEIPT_HEADER, encode_header
+    from tollway.receipt import build_receipt
+
+    trusted_signer = Ed25519Signer.generate(key_id="trusted-key")
+    untrusted_signer = Ed25519Signer.generate(key_id="untrusted-key")
+    verifier = Ed25519Verifier.for_signer(trusted_signer)
+    now_ms = [1_700_000_000_000]
+    policy = create_policy_engine(
+        {"budgets": {"daily": "15000"}}, clock=lambda: now_ms[0]
+    )
+
+    forged_receipt = sign_receipt(
+        build_receipt(
+            id="rcpt-bad",
+            payer=PAYER,
+            payee=PAYEE,
+            amount="10000",
+            asset=ASSET,
+            resource=f"{ORIGIN}/quotes",
+            model="x402",
+            settlement={"kind": "transaction", "txHash": "b" * 64},
+            network="testnet",
+            issued_at="2026-12-18T10:00:00.000Z",
+        ),
+        untrusted_signer,
+    )
+
+    def _handler(request: httpx.Request) -> httpx.Response:
+        if "payment-signature" not in request.headers:
+            return httpx.Response(
+                402,
+                headers={"PAYMENT-REQUIRED": _x402_challenge_header("10000")},
+            )
+        if failure_mode == "missing-receipt-200":
+            return httpx.Response(200, text='{"data":"ok"}')
+        if failure_mode == "missing-receipt-500":
+            return httpx.Response(500, text="upstream failed")
+        if failure_mode == "redirect-after-payment":
+            return httpx.Response(
+                302, headers={"Location": "https://other.example.test/next"}
+            )
+        if failure_mode == "transport-error":
+            raise httpx.ReadTimeout("timeout after signed payment sent")
+        if failure_mode == "invalid-receipt":
+            return httpx.Response(
+                200,
+                headers={TOLLWAY_RECEIPT_HEADER: encode_header(forged_receipt)},
+                text='{"data":"unverified"}',
+            )
+        raise AssertionError(failure_mode)
+
+    async def _mock_payer(offer: PaymentOffer, request: httpx.Request) -> str:
+        return base64.b64encode(b'{"nonce":"n1"}').decode("ascii")
+
+    executor = PaidFetchExecutor(
+        PaidFetchConfig(
+            allowed_origins=[ORIGIN],
+            payer=_mock_payer,
+            network="testnet",
+            policy=policy,
+            verifier=verifier,
+            transport=httpx.MockTransport(_handler),
+        )
+    )
+
+    first = await _invoke_through_framework(
+        framework, executor, {"url": f"{ORIGIN}/quotes"}
+    )
+    assert first["status"] == "outcome-unknown"
+    assert first["paid"] is False
+    assert first["rule"] == expected_rule
+    assert first["remainingBudget"]["remaining"] == "5000"
+
+    # Advance past the reservation TTL to verify spend stays committed and never
+    # leaks back into available budget.
+    now_ms[0] += 600_000
+    assert policy.headroom(ASSET, PAYEE).headroom == "5000"
+
+    second = await _invoke_through_framework(
+        framework, executor, {"url": f"{ORIGIN}/quotes"}
+    )
+    assert second["status"] == "blocked"
+    assert second["rule"] == "policy:budget"
+
+
+class _CountingByteStream(httpx.AsyncByteStream):
+    def __init__(self, chunk_size: int, chunk_count: int) -> None:
+        self._chunk = b"a" * chunk_size
+        self._chunk_count = chunk_count
+        self.chunks_yielded = 0
+        self.closed = False
+
+    async def __aiter__(self) -> AsyncIterator[bytes]:
+        for _ in range(self._chunk_count):
+            self.chunks_yielded += 1
+            yield self._chunk
+
+    async def aclose(self) -> None:
+        self.closed = True
+
+
+@pytest.mark.parametrize("framework", ["langchain", "llamaindex", "openai_agents"])
+async def test_streaming_body_stops_early_across_frameworks(framework: str) -> None:
+    stream = _CountingByteStream(chunk_size=1_024, chunk_count=500)
+
+    class _StreamTransport(httpx.AsyncBaseTransport):
+        async def handle_async_request(self, request: httpx.Request) -> httpx.Response:
+            return httpx.Response(
+                200,
+                headers={"content-type": "text/plain"},
+                stream=stream,
+            )
+
+    async def _unused_payer(offer: PaymentOffer, request: httpx.Request) -> str:
+        raise AssertionError("free 200 should not call payer")
+
+    executor = PaidFetchExecutor(
+        PaidFetchConfig(
+            allowed_origins=[ORIGIN],
+            payer=_unused_payer,
+            max_body_bytes=64,
+            max_download_bytes=2_048,
+            transport=_StreamTransport(),
+        )
+    )
+
+    result = await _invoke_through_framework(
+        framework, executor, {"url": f"{ORIGIN}/large"}
+    )
+    assert result["status"] == "ok"
+    assert result["truncated"] is True
+    assert len(result["body"].encode("utf-8")) == 64
+    assert stream.chunks_yielded <= 2
+    assert stream.closed is True
+
+
+async def test_hard_download_ceiling_caps_stream_below_max_body_bytes() -> None:
+    stream = _CountingByteStream(chunk_size=64, chunk_count=200)
+
+    class _StreamTransport(httpx.AsyncBaseTransport):
+        async def handle_async_request(self, request: httpx.Request) -> httpx.Response:
+            return httpx.Response(200, stream=stream)
+
+    async def _unused_payer(offer: PaymentOffer, request: httpx.Request) -> str:
+        raise AssertionError("unused")
+
+    executor = PaidFetchExecutor(
+        PaidFetchConfig(
+            allowed_origins=[ORIGIN],
+            payer=_unused_payer,
+            max_body_bytes=512,
+            max_download_bytes=128,
+            transport=_StreamTransport(),
+        )
+    )
+    result = await executor.execute(f"{ORIGIN}/huge")
+    assert result.status == "ok"
+    assert result.truncated is True
+    assert len(result.body.encode("utf-8")) == 128
+    assert stream.chunks_yielded <= 2
+    assert stream.closed is True
+
+
+@pytest.mark.parametrize("framework", ["langchain", "llamaindex", "openai_agents"])
+async def test_request_body_size_limit_across_frameworks(framework: str) -> None:
+    seen_requests = 0
+
+    def _handler(request: httpx.Request) -> httpx.Response:
+        nonlocal seen_requests
+        seen_requests += 1
+        return httpx.Response(200, text="accepted")
+
+    async def _unused_payer(offer: PaymentOffer, request: httpx.Request) -> str:
+        raise AssertionError("unused")
+
+    executor = PaidFetchExecutor(
+        PaidFetchConfig(
+            allowed_origins=[ORIGIN],
+            payer=_unused_payer,
+            methods=("GET", "POST"),
+            max_request_body_bytes=64,
+            transport=httpx.MockTransport(_handler),
+        )
+    )
+
+    blocked = await _invoke_through_framework(
+        framework,
+        executor,
+        {"url": f"{ORIGIN}/submit", "method": "POST", "body": "x" * 65},
+    )
+    assert blocked["status"] == "blocked"
+    assert blocked["rule"] == "request-body-too-large"
+    assert seen_requests == 0
+
+    allowed = await _invoke_through_framework(
+        framework,
+        executor,
+        {"url": f"{ORIGIN}/submit", "method": "POST", "body": "x" * 64},
+    )
+    assert allowed["status"] == "ok"
+    assert allowed["httpStatus"] == 200
+    assert seen_requests == 1
+
+
+async def test_pre_payment_redirect_and_payer_error_preserve_budget() -> None:
+    policy = create_policy_engine({"budgets": {"daily": "15000"}})
+
+    def _redirect_handler(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(302, headers={"Location": "https://other.example.test/"})
+
+    async def _failing_payer(offer: PaymentOffer, request: httpx.Request) -> str:
+        raise RuntimeError("local signing key unavailable")
+
+    redirect_exec = PaidFetchExecutor(
+        PaidFetchConfig(
+            allowed_origins=[ORIGIN],
+            payer=_failing_payer,
+            policy=policy,
+            transport=httpx.MockTransport(_redirect_handler),
+        )
+    )
+    red = await redirect_exec.execute(f"{ORIGIN}/redirect")
+    assert red.status == "blocked"
+    assert red.rule == "redirect-not-allowed"
+    assert policy.headroom(ASSET, PAYEE).headroom == "15000"
+
+    def _challenge_handler(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(
+            402, headers={"PAYMENT-REQUIRED": _x402_challenge_header("10000")}
+        )
+
+    signer_fail_exec = PaidFetchExecutor(
+        PaidFetchConfig(
+            allowed_origins=[ORIGIN],
+            payer=_failing_payer,
+            policy=policy,
+            transport=httpx.MockTransport(_challenge_handler),
+        )
+    )
+    with pytest.raises(RuntimeError, match="local signing key unavailable"):
+        await signer_fail_exec.execute(f"{ORIGIN}/quotes")
+    # Reservation must be released when signing failed before sending payment.
+    assert policy.headroom(ASSET, PAYEE).headroom == "15000"

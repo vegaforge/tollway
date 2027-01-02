@@ -12,6 +12,8 @@ from __future__ import annotations
 
 from ._base import (
     DEFAULT_MAX_BODY_BYTES,
+    DEFAULT_MAX_DOWNLOAD_BYTES,
+    DEFAULT_MAX_REQUEST_BODY_BYTES,
     PAID_FETCH_METHODS,
     PaidFetchConfig,
     PaidFetchExecutor,
@@ -25,6 +27,8 @@ from ._base import (
 
 __all__ = [
     "DEFAULT_MAX_BODY_BYTES",
+    "DEFAULT_MAX_DOWNLOAD_BYTES",
+    "DEFAULT_MAX_REQUEST_BODY_BYTES",
     "PAID_FETCH_METHODS",
     "PaidFetchConfig",
     "PaidFetchExecutor",

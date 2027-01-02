@@ -1536,6 +1536,22 @@ DEFAULT_MAX_BODY_BYTES: int
 
 int([x]) -&gt; integer int(x, base=10) -&gt; integer
 
+### `DEFAULT_MAX_DOWNLOAD_BYTES`
+
+```python
+DEFAULT_MAX_DOWNLOAD_BYTES: int
+```
+
+int([x]) -&gt; integer int(x, base=10) -&gt; integer
+
+### `DEFAULT_MAX_REQUEST_BODY_BYTES`
+
+```python
+DEFAULT_MAX_REQUEST_BODY_BYTES: int
+```
+
+int([x]) -&gt; integer int(x, base=10) -&gt; integer
+
 ### `PAID_FETCH_METHODS`
 
 ```python
@@ -1547,7 +1563,7 @@ Built-in immutable sequence.
 ### `PaidFetchConfig`
 
 ```python
-class PaidFetchConfig(allowed_origins: 'Sequence[str]', payer: 'OfferPayer', network: 'StellarNetwork' = 'testnet', methods: 'Sequence[str]' = ('GET',), max_body_bytes: 'int' = 32768, policy: 'PolicyEngine | None' = None, offer_checks: 'OfferChecks | None' = None, verifier: 'ReceiptVerifier | None' = None, transport: 'httpx.AsyncBaseTransport | None' = None, spend_tracker: 'SpendTracker | None' = None, description: 'str | None' = None) -> None
+class PaidFetchConfig(allowed_origins: 'Sequence[str]', payer: 'OfferPayer', network: 'StellarNetwork' = 'testnet', methods: 'Sequence[str]' = ('GET',), max_body_bytes: 'int' = 32768, max_download_bytes: 'int | None' = None, max_request_body_bytes: 'int' = 65536, policy: 'PolicyEngine | None' = None, offer_checks: 'OfferChecks | None' = None, verifier: 'ReceiptVerifier | None' = None, transport: 'httpx.AsyncBaseTransport | None' = None, spend_tracker: 'SpendTracker | None' = None, description: 'str | None' = None) -> None
 ```
 
 Configuration for a model-facing paid HTTP tool.
