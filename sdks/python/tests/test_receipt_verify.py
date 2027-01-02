@@ -196,3 +196,124 @@ def test_receipt_log_verification_valid_tamper_and_truncation() -> None:
     assert not mod.valid
     assert mod.kind == "modified-entry"
     assert mod.seq == 1
+
+
+def test_keyset_verifier_rejects_invalid_documents() -> None:
+    from tollway.encoding import bytes_to_base64url
+    from tollway.errors import TollwayError
+
+    ed_jwk = Ed25519Signer.generate(key_id="ed-valid").public_jwk()
+    ec_jwk = EcdsaP256Signer.generate(key_id="ec-valid").public_jwk()
+
+    invalid_documents: list[tuple[str, Any]] = [
+        ("unknown-state-typo", {"keys": [{**ed_jwk, "status": {"state": "revokd"}}]}),
+        (
+            "unknown-state-suspended",
+            {"keys": [{**ed_jwk, "status": {"state": "suspended"}}]},
+        ),
+        ("non-dict-status-string", {"keys": [{**ed_jwk, "status": "active"}]}),
+        ("non-dict-status-none", {"keys": [{**ed_jwk, "status": None}]}),
+        ("non-dict-status-list", {"keys": [{**ed_jwk, "status": ["active"]}]}),
+        (
+            "status-extra-member",
+            {"keys": [{**ed_jwk, "status": {"state": "active", "note": "x"}}]},
+        ),
+        (
+            "retired-missing-timestamp",
+            {"keys": [{**ed_jwk, "status": {"state": "retired"}}]},
+        ),
+        (
+            "retired-bad-timestamp",
+            {
+                "keys": [
+                    {**ed_jwk, "status": {"state": "retired", "retiredAt": "not-iso"}}
+                ]
+            },
+        ),
+        ("wrong-crv-okp", {"keys": [{**ed_jwk, "crv": "Ed448"}]}),
+        ("wrong-crv-ec", {"keys": [{**ec_jwk, "crv": "P-384"}]}),
+        ("alg-kty-mismatch-okp", {"keys": [{**ed_jwk, "alg": "ES256"}]}),
+        ("alg-kty-mismatch-ec", {"keys": [{**ec_jwk, "alg": "EdDSA"}]}),
+        ("wrong-kty", {"keys": [{**ed_jwk, "kty": "RSA"}]}),
+        ("wrong-use", {"keys": [{**ed_jwk, "use": "enc"}]}),
+        (
+            "short-key-okp",
+            {"keys": [{**ed_jwk, "x": bytes_to_base64url(b"\x01" * 16)}]},
+        ),
+        (
+            "short-key-ec-x",
+            {"keys": [{**ec_jwk, "x": bytes_to_base64url(b"\x01" * 31)}]},
+        ),
+        (
+            "off-curve-ec-point",
+            {
+                "keys": [
+                    {
+                        **ec_jwk,
+                        "x": bytes_to_base64url(b"\x01" * 32),
+                        "y": bytes_to_base64url(b"\x01" * 32),
+                    }
+                ]
+            },
+        ),
+        ("padded-key-x", {"keys": [{**ed_jwk, "x": ed_jwk["x"] + "="}]}),
+        ("extra-member-on-entry", {"keys": [{**ed_jwk, "extra": True}]}),
+        ("extra-member-on-document", {"keys": [ed_jwk], "unexpected": 1}),
+        ("empty-kid", {"keys": [{**ed_jwk, "kid": ""}]}),
+        ("duplicate-kid", {"keys": [ed_jwk, {**ed_jwk}]}),
+        ("bad-doc-expires-at", {"keys": [ed_jwk], "expiresAt": "2026-12-18"}),
+    ]
+
+    for label, doc in invalid_documents:
+        with pytest.raises(TollwayError, match=".+") as exc_info:
+            KeySetVerifier(doc)
+        assert exc_info.value.code == "invalid-key-set", label
+
+
+def test_keyset_verifier_accepts_optional_metadata_and_resists_mutation() -> None:
+    signer = Ed25519Signer.generate(key_id="ed-mut")
+    entry: dict[str, Any] = {**signer.public_jwk()}
+    doc: dict[str, Any] = {
+        "keys": [entry],
+        "issuedAt": "2026-12-18T00:00:00.000Z",
+        "expiresAt": "2026-12-19T00:00:00.000Z",
+    }
+    verifier = KeySetVerifier(doc)
+    entry["status"] = {"state": "revoked"}
+    doc["keys"].clear()
+
+    receipt = sign_receipt(
+        build_receipt(
+            id="r-mut",
+            payer="GPAYER",
+            payee="GPAYEE",
+            amount="10",
+            asset="USDC",
+            resource="/mut",
+            model="x402",
+            settlement={"kind": "transaction", "txHash": "c" * 64},
+            network="testnet",
+            issued_at="2026-12-18T10:00:00.000Z",
+        ),
+        signer,
+    )
+    assert verify_receipt(receipt, verifier).valid
+
+
+def test_ed25519_verifier_raises_on_malformed_configured_key() -> None:
+    from tollway.encoding import bytes_to_base64url
+    from tollway.errors import TollwayError
+
+    signer = Ed25519Signer.generate(key_id="k1")
+    malformed_configs: list[dict[str, Any]] = [
+        {"k1": "not!!valid-base64url"},
+        {"k1": bytes_to_base64url(signer.public_key) + "="},
+        {"k1": bytes_to_base64url(b"\x00" * 16)},
+        {"k1": b"\x00" * 31},
+        {"k1": b"\x00" * 33},
+        {"": signer.public_key},
+    ]
+    for config in malformed_configs:
+        with pytest.raises(TollwayError) as exc_info:
+            Ed25519Verifier(config)
+        assert exc_info.value.code == "invalid-signing-key"

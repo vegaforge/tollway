@@ -68,17 +68,41 @@ def decode_x402_header(value: str) -> Any:  # noqa: ANN401 - decoded JSON is arb
         raise TollwayError("invalid-signature-encoding", "invalid x402 header") from exc
 
 
+_BASE64URL_BARE = re.compile(r"[A-Za-z0-9_-]*")
+_BASE64_STD_BARE = re.compile(r"[A-Za-z0-9+/]*")
+
+
 def encode_header(value: Any) -> str:
     """Encode a Tollway header as base64url JSON without padding."""
     return base64.urlsafe_b64encode(_json_bytes(value)).rstrip(b"=").decode("ascii")
 
 
+def _decode_header_bytes(value: str) -> bytes:
+    bare = value.rstrip("=")
+    pad_len = len(value) - len(bare)
+    if pad_len > 2 or (pad_len > 0 and len(value) % 4 != 0) or len(bare) % 4 == 1:
+        raise TollwayError("invalid-signature-encoding", "invalid Tollway header")
+    if not (_BASE64URL_BARE.fullmatch(bare) or _BASE64_STD_BARE.fullmatch(bare)):
+        raise TollwayError("invalid-signature-encoding", "invalid Tollway header")
+    url_bare = bare.replace("+", "-").replace("/", "_")
+    padded = url_bare + "=" * (-len(url_bare) % 4)
+    try:
+        raw = base64.urlsafe_b64decode(padded)
+    except (binascii.Error, ValueError) as exc:
+        raise TollwayError(
+            "invalid-signature-encoding", "invalid Tollway header"
+        ) from exc
+    if base64.urlsafe_b64encode(raw).rstrip(b"=").decode("ascii") != url_bare:
+        raise TollwayError("invalid-signature-encoding", "invalid Tollway header")
+    return raw
+
+
 def decode_header(value: str) -> Any:  # noqa: ANN401 - decoded JSON is arbitrary
     """Decode a base64url Tollway header."""
+    raw = _decode_header_bytes(value)
     try:
-        padded = value + "=" * (-len(value) % 4)
-        return json.loads(base64.urlsafe_b64decode(padded).decode("utf-8"))
-    except (binascii.Error, UnicodeError, ValueError) as exc:
+        return json.loads(raw.decode("utf-8"))
+    except (UnicodeError, ValueError) as exc:
         raise TollwayError(
             "invalid-signature-encoding", "invalid Tollway header"
         ) from exc

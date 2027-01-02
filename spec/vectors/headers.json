@@ -205,6 +205,39 @@
     },
     {
       "expected": {
+        "throws": true
+      },
+      "input": {
+        "header": "TOLLWAY-RECEIPT",
+        "value": "eyJh!!IjoxMjN9"
+      },
+      "name": "tollway-header-rejects-non-alphabet-chars",
+      "why": "Characters outside base64url are rejected instead of silently ignored."
+    },
+    {
+      "expected": {
+        "throws": true
+      },
+      "input": {
+        "header": "TOLLWAY-RECEIPT",
+        "value": "eyJhIjoxfQ==="
+      },
+      "name": "tollway-header-rejects-excess-padding",
+      "why": "Excess trailing padding is non-canonical and rejected."
+    },
+    {
+      "expected": {
+        "throws": true
+      },
+      "input": {
+        "header": "TOLLWAY-RECEIPT",
+        "value": "eyJh=IjoxMjN9"
+      },
+      "name": "tollway-header-rejects-interior-padding",
+      "why": "Interior padding characters are non-canonical and rejected."
+    },
+    {
+      "expected": {
         "value": "first"
       },
       "input": {

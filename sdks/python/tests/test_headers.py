@@ -90,3 +90,27 @@ def test_header_lookup_is_case_insensitive_and_takes_the_first_value() -> None:
 def test_header_lookup_returns_none_for_empty_or_missing_values() -> None:
     assert read_header({"X-Empty": []}, "x-empty") is None
     assert read_header({}, "missing") is None
+
+
+@pytest.mark.parametrize(
+    "bad_header",
+    [
+        "eyJh!!IjoxMjN9",  # non-alphabet characters in middle
+        "eyJhIjoxMjN9!!",  # non-alphabet characters at end
+        "eyJh IjoxfQ",  # whitespace inside payload
+        "eyJhIjoxfQ===",  # excess trailing padding (3 '=')
+        "eyJhIjoxfQ=",  # truncated padding (needs '==')
+        "eyJhIjoxMjN9=",  # spurious padding on 4-char multiple
+        "eyJhIjoxMn0==",  # extra padding when only one '=' is valid
+        "eyJh=IjoxMjN9",  # interior '='
+        "eyJhIjoxMjN9A",  # impossible base64 length (len % 4 == 1)
+        "e31=",  # non-canonical trailing pad bits for "{}" (canonical is "e30=")
+        "eyJhIjoi+/--In0",  # mixed standard base64 and base64url alphabets
+    ],
+)
+def test_tollway_headers_reject_malformed_base64url_and_padding(
+    bad_header: str,
+) -> None:
+    with pytest.raises(TollwayError) as error:
+        decode_header(bad_header)
+    assert error.value.code == "invalid-signature-encoding"
