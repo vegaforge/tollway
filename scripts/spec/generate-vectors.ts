@@ -343,6 +343,24 @@ async function main(): Promise<void> {
           () => decodeHeader("%%%not-base64%%%"),
           "A Tollway header outside base64url is refused before JSON parsing.",
         ),
+        expectThrow(
+          "tollway-header-rejects-non-alphabet-chars",
+          { header: TOLLWAY_RECEIPT_HEADER, value: "eyJh!!IjoxMjN9" },
+          () => decodeHeader("eyJh!!IjoxMjN9"),
+          "Characters outside base64url are rejected instead of silently ignored.",
+        ),
+        expectThrow(
+          "tollway-header-rejects-excess-padding",
+          { header: TOLLWAY_RECEIPT_HEADER, value: "eyJhIjoxfQ===" },
+          () => decodeHeader("eyJhIjoxfQ==="),
+          "Excess trailing padding is non-canonical and rejected.",
+        ),
+        expectThrow(
+          "tollway-header-rejects-interior-padding",
+          { header: TOLLWAY_RECEIPT_HEADER, value: "eyJh=IjoxMjN9" },
+          () => decodeHeader("eyJh=IjoxMjN9"),
+          "Interior padding characters are non-canonical and rejected.",
+        ),
         {
           name: "header-lookup-is-case-insensitive",
           input: {

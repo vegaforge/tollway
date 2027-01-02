@@ -9,11 +9,12 @@ key statuses.
 from __future__ import annotations
 
 import json
+import re
 import uuid
 from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import UTC, datetime
-from typing import Any, Protocol
+from typing import Any, Literal, Protocol
 
 from cryptography.exceptions import InvalidSignature
 from cryptography.hazmat.primitives import hashes
@@ -190,15 +191,45 @@ class Ed25519Verifier:
     """Verify Ed25519/EdDSA signatures against trusted public keys by keyId."""
 
     def __init__(self, public_keys: Mapping[str, bytes | str]) -> None:
-        self._keys: dict[str, bytes] = {}
+        self._keys: dict[str, ed25519.Ed25519PublicKey] = {}
         for key_id, raw in public_keys.items():
+            if not isinstance(key_id, str) or not key_id:
+                raise TollwayError(
+                    "invalid-signing-key",
+                    "trusted Ed25519 keyId must be a non-empty string",
+                )
             if isinstance(raw, str):
                 try:
-                    self._keys[key_id] = base64url_to_bytes(raw)
-                except TollwayError:
-                    self._keys[key_id] = b""
+                    raw_bytes = base64url_to_bytes(raw)
+                except TollwayError as exc:
+                    raise TollwayError(
+                        "invalid-signing-key",
+                        f"trusted Ed25519 key {key_id!r} must be unpadded base64url",
+                        exc,
+                    ) from exc
+            elif isinstance(raw, (bytes, bytearray)):
+                raw_bytes = bytes(raw)
             else:
-                self._keys[key_id] = raw
+                raise TollwayError(
+                    "invalid-signing-key",
+                    f"trusted Ed25519 key {key_id!r} must be bytes or base64url",
+                )
+            if len(raw_bytes) != ED25519_PUBLIC_KEY_BYTES:
+                raise TollwayError(
+                    "invalid-signing-key",
+                    f"trusted Ed25519 key {key_id!r} must be "
+                    f"{ED25519_PUBLIC_KEY_BYTES} bytes, got {len(raw_bytes)}",
+                )
+            try:
+                self._keys[key_id] = ed25519.Ed25519PublicKey.from_public_bytes(
+                    raw_bytes
+                )
+            except ValueError as exc:
+                raise TollwayError(
+                    "invalid-signing-key",
+                    f"trusted Ed25519 key {key_id!r} is not a valid public key",
+                    exc,
+                ) from exc
 
     @classmethod
     def for_signer(cls, signer: Ed25519Signer) -> Ed25519Verifier:
@@ -209,13 +240,10 @@ class Ed25519Verifier:
         """Return True when the signature matches the trusted Ed25519 key."""
         if canonical_algorithm(sig_input.algorithm) != EDDSA_ALGORITHM:
             return False
-        raw_pub = self._keys.get(sig_input.key_id)
-        if raw_pub is None or len(raw_pub) != ED25519_PUBLIC_KEY_BYTES:
-            return False
-        if len(sig_input.signature) != 64:
+        pub = self._keys.get(sig_input.key_id)
+        if pub is None or len(sig_input.signature) != 64:
             return False
         try:
-            pub = ed25519.Ed25519PublicKey.from_public_bytes(raw_pub)
             pub.verify(sig_input.signature, sig_input.message)
             return True
         except (InvalidSignature, ValueError):
@@ -267,8 +295,193 @@ class EcdsaP256Signer:
         return normalise_low_s(raw)
 
 
-def _verify_es256_coords(
-    x_b64: str, y_b64: str, signature: bytes, message: bytes
+_KEY_SET_DOC_FIELDS = frozenset({"keys", "issuedAt", "expiresAt"})
+_OKP_ENTRY_FIELDS = frozenset({"kty", "crv", "x", "kid", "alg", "use", "status"})
+_EC_ENTRY_FIELDS = frozenset({"kty", "crv", "x", "y", "kid", "alg", "use", "status"})
+_ACTIVE_STATUS_FIELDS = frozenset({"state"})
+_RETIRED_STATUS_FIELDS = frozenset({"state", "retiredAt"})
+_REVOKED_STATUS_FIELDS = frozenset({"state", "revokedAt"})
+_ISO_DATETIME = re.compile(
+    r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})"
+)
+
+
+def _parse_strict_iso_ms(value: Any, path: str) -> int:
+    if not isinstance(value, str) or not _ISO_DATETIME.fullmatch(value):
+        raise TollwayError(
+            "invalid-key-set", f"{path}: expected ISO 8601 datetime string"
+        )
+    ms = _parse_iso_ms(value)
+    if ms is None:
+        raise TollwayError(
+            "invalid-key-set", f"{path}: expected ISO 8601 datetime string"
+        )
+    return ms
+
+
+def _decode_fixed_b64url(value: Any, expected_len: int, path: str) -> bytes:
+    if not isinstance(value, str) or not value:
+        raise TollwayError(
+            "invalid-key-set", f"{path}: expected base64url without padding"
+        )
+    try:
+        raw = base64url_to_bytes(value)
+    except TollwayError as exc:
+        raise TollwayError(
+            "invalid-key-set", f"{path}: expected base64url without padding", exc
+        ) from exc
+    if len(raw) != expected_len:
+        raise TollwayError(
+            "invalid-key-set", f"{path}: expected {expected_len} bytes, got {len(raw)}"
+        )
+    return raw
+
+
+@dataclass(frozen=True)
+class _KeyStatus:
+    state: Literal["active", "retired", "revoked"]
+    retired_at: str | None = None
+    retired_ms: int | None = None
+
+
+@dataclass(frozen=True)
+class _ValidatedKeyEntry:
+    kid: str
+    kty: Literal["OKP", "EC"]
+    alg: str
+    status: _KeyStatus
+    public_key: ed25519.Ed25519PublicKey | ec.EllipticCurvePublicKey
+
+
+def _parse_key_status(raw_status: Any, path: str) -> _KeyStatus:
+    if not isinstance(raw_status, Mapping):
+        raise TollwayError("invalid-key-set", f"{path}: status must be an object")
+    state = raw_status.get("state")
+    if state == "active":
+        unknown = set(raw_status.keys()) - _ACTIVE_STATUS_FIELDS
+        if unknown:
+            raise TollwayError(
+                "invalid-key-set",
+                f"{path}: unexpected field(s) {', '.join(sorted(map(str, unknown)))}",
+            )
+        return _KeyStatus(state="active")
+    if state == "retired":
+        unknown = set(raw_status.keys()) - _RETIRED_STATUS_FIELDS
+        if unknown:
+            raise TollwayError(
+                "invalid-key-set",
+                f"{path}: unexpected field(s) {', '.join(sorted(map(str, unknown)))}",
+            )
+        retired_at = raw_status.get("retiredAt")
+        retired_ms = _parse_strict_iso_ms(retired_at, f"{path}.retiredAt")
+        return _KeyStatus(
+            state="retired", retired_at=str(retired_at), retired_ms=retired_ms
+        )
+    if state == "revoked":
+        unknown = set(raw_status.keys()) - _REVOKED_STATUS_FIELDS
+        if unknown:
+            raise TollwayError(
+                "invalid-key-set",
+                f"{path}: unexpected field(s) {', '.join(sorted(map(str, unknown)))}",
+            )
+        if "revokedAt" in raw_status:
+            _parse_strict_iso_ms(raw_status["revokedAt"], f"{path}.revokedAt")
+        return _KeyStatus(state="revoked")
+    raise TollwayError(
+        "invalid-key-set",
+        f"{path}.state: unsupported key status state {state!r}",
+    )
+
+
+def _parse_key_entry(entry: Any, index: int) -> _ValidatedKeyEntry:
+    path = f"keys.{index}"
+    if not isinstance(entry, Mapping):
+        raise TollwayError("invalid-key-set", f"{path}: entry must be an object")
+    kid = entry.get("kid")
+    if not isinstance(kid, str) or not kid:
+        raise TollwayError("invalid-key-set", f"{path}.kid: expected non-empty string")
+    if "use" in entry and entry["use"] != "sig":
+        raise TollwayError("invalid-key-set", f"{path}.use: expected 'sig'")
+    status = (
+        _parse_key_status(entry["status"], f"{path}.status")
+        if "status" in entry
+        else _KeyStatus(state="active")
+    )
+    kty = entry.get("kty")
+    if kty == "OKP":
+        unknown = set(entry.keys()) - _OKP_ENTRY_FIELDS
+        if unknown:
+            raise TollwayError(
+                "invalid-key-set",
+                f"{path}: unexpected field(s) {', '.join(sorted(map(str, unknown)))}",
+            )
+        if entry.get("crv") != ED25519_ALGORITHM:
+            raise TollwayError(
+                "invalid-key-set", f"{path}.crv: expected {ED25519_ALGORITHM!r}"
+            )
+        if entry.get("alg") != EDDSA_ALGORITHM:
+            raise TollwayError(
+                "invalid-key-set", f"{path}.alg: expected {EDDSA_ALGORITHM!r}"
+            )
+        x_bytes = _decode_fixed_b64url(
+            entry.get("x"), ED25519_PUBLIC_KEY_BYTES, f"{path}.x"
+        )
+        try:
+            pub: ed25519.Ed25519PublicKey | ec.EllipticCurvePublicKey = (
+                ed25519.Ed25519PublicKey.from_public_bytes(x_bytes)
+            )
+        except ValueError as exc:
+            raise TollwayError(
+                "invalid-key-set",
+                f"{path}: key {kid} could not be imported",
+                exc,
+            ) from exc
+        return _ValidatedKeyEntry(
+            kid=kid,
+            kty="OKP",
+            alg=EDDSA_ALGORITHM,
+            status=status,
+            public_key=pub,
+        )
+    if kty == "EC":
+        unknown = set(entry.keys()) - _EC_ENTRY_FIELDS
+        if unknown:
+            raise TollwayError(
+                "invalid-key-set",
+                f"{path}: unexpected field(s) {', '.join(sorted(map(str, unknown)))}",
+            )
+        if entry.get("crv") != "P-256":
+            raise TollwayError("invalid-key-set", f"{path}.crv: expected 'P-256'")
+        if entry.get("alg") != ES256_ALGORITHM:
+            raise TollwayError(
+                "invalid-key-set", f"{path}.alg: expected {ES256_ALGORITHM!r}"
+            )
+        x_bytes = _decode_fixed_b64url(entry.get("x"), P256_SCALAR_BYTES, f"{path}.x")
+        y_bytes = _decode_fixed_b64url(entry.get("y"), P256_SCALAR_BYTES, f"{path}.y")
+        try:
+            pub = ec.EllipticCurvePublicNumbers(
+                int.from_bytes(x_bytes, "big"),
+                int.from_bytes(y_bytes, "big"),
+                ec.SECP256R1(),
+            ).public_key()
+        except ValueError as exc:
+            raise TollwayError(
+                "invalid-key-set",
+                f"{path}: key {kid} could not be imported",
+                exc,
+            ) from exc
+        return _ValidatedKeyEntry(
+            kid=kid,
+            kty="EC",
+            alg=ES256_ALGORITHM,
+            status=status,
+            public_key=pub,
+        )
+    raise TollwayError("invalid-key-set", f"{path}.kty: unsupported key type {kty!r}")
+
+
+def _verify_es256_public_key(
+    pub: ec.EllipticCurvePublicKey, signature: bytes, message: bytes
 ) -> bool:
     if len(signature) != P256_SIGNATURE_BYTES:
         return False
@@ -279,6 +492,16 @@ def _verify_es256_coords(
     if r == 0 or r >= P256_N or s == 0:
         return False
     try:
+        pub.verify(encode_dss_signature(r, s), message, ec.ECDSA(hashes.SHA256()))
+        return True
+    except (InvalidSignature, ValueError):
+        return False
+
+
+def _verify_es256_coords(
+    x_b64: str, y_b64: str, signature: bytes, message: bytes
+) -> bool:
+    try:
         x_bytes = base64url_to_bytes(x_b64)
         y_bytes = base64url_to_bytes(y_b64)
         if len(x_bytes) != P256_SCALAR_BYTES or len(y_bytes) != P256_SCALAR_BYTES:
@@ -288,10 +511,9 @@ def _verify_es256_coords(
             int.from_bytes(y_bytes, "big"),
             ec.SECP256R1(),
         ).public_key()
-        pub.verify(encode_dss_signature(r, s), message, ec.ECDSA(hashes.SHA256()))
-        return True
-    except (InvalidSignature, TollwayError, ValueError):
+    except (TollwayError, ValueError):
         return False
+    return _verify_es256_public_key(pub, signature, message)
 
 
 class EcdsaP256Verifier:
@@ -325,17 +547,28 @@ class KeySetVerifier:
     """Verify receipts against a Tollway key-set document (Ed25519 + ES256)."""
 
     def __init__(self, document: Mapping[str, Any]) -> None:
+        if not isinstance(document, Mapping):
+            raise TollwayError("invalid-key-set", "key-set document must be an object")
+        unknown = set(document.keys()) - _KEY_SET_DOC_FIELDS
+        if unknown:
+            raise TollwayError(
+                "invalid-key-set",
+                f"key-set document has unexpected field(s) "
+                f"{', '.join(sorted(map(str, unknown)))}",
+            )
+        if "issuedAt" in document:
+            _parse_strict_iso_ms(document["issuedAt"], "issuedAt")
+        if "expiresAt" in document:
+            _parse_strict_iso_ms(document["expiresAt"], "expiresAt")
         keys_raw = document.get("keys")
         if not isinstance(keys_raw, list):
             raise TollwayError("invalid-key-set", "key-set document must have keys")
-        self._entries: dict[str, dict[str, Any]] = {}
-        for entry in keys_raw:
-            if not isinstance(entry, dict) or not isinstance(entry.get("kid"), str):
-                raise TollwayError("invalid-key-set", "key-set entry missing kid")
-            kid = entry["kid"]
-            if kid in self._entries:
-                raise TollwayError("invalid-key-set", f"duplicate kid {kid}")
-            self._entries[kid] = dict(entry)
+        self._entries: dict[str, _ValidatedKeyEntry] = {}
+        for index, raw_entry in enumerate(keys_raw):
+            entry = _parse_key_entry(raw_entry, index)
+            if entry.kid in self._entries:
+                raise TollwayError("invalid-key-set", f"duplicate kid {entry.kid}")
+            self._entries[entry.kid] = entry
 
     def check(self, sig_input: SignatureInput) -> SignatureCheck:
         """Check signature, algorithm binding, and key status."""
@@ -347,48 +580,52 @@ class KeySetVerifier:
         entry = self._entries.get(sig_input.key_id)
         if entry is None:
             return SignatureCheck(valid=False, reason=f"unknown key {sig_input.key_id}")
-        entry_alg = str(entry.get("alg", ""))
-        if canonical_algorithm(entry_alg) != canonical_algorithm(sig_input.algorithm):
+        if canonical_algorithm(entry.alg) != canonical_algorithm(sig_input.algorithm):
             return SignatureCheck(
                 valid=False,
-                reason=f"key {sig_input.key_id} is bound to {entry_alg}, "
+                reason=f"key {sig_input.key_id} is bound to {entry.alg}, "
                 f"not {sig_input.algorithm}",
             )
-        status = entry.get("status") or {"state": "active"}
-        state = status.get("state", "active") if isinstance(status, dict) else "active"
-        if state == "revoked":
+        status = entry.status
+        if status.state == "revoked":
             return SignatureCheck(
                 valid=False, reason=f"key {sig_input.key_id} is revoked"
             )
-        if state == "retired":
-            retired_at = status.get("retiredAt") if isinstance(status, dict) else None
-            retired_ms = (
-                _parse_iso_ms(retired_at) if isinstance(retired_at, str) else None
-            )
+        if status.state == "retired":
             issued_ms = _read_issued_at_ms(sig_input.message)
-            if retired_ms is None or issued_ms is None:
+            if status.retired_ms is None or issued_ms is None:
                 return SignatureCheck(
                     valid=False,
                     reason=f"key {sig_input.key_id} is retired and issuedAt "
                     "is unreadable",
                 )
-            if issued_ms >= retired_ms:
+            if issued_ms >= status.retired_ms:
                 return SignatureCheck(
                     valid=False,
-                    reason=f"key {sig_input.key_id} was retired at {retired_at}, "
-                    "before this receipt was issued",
+                    reason=f"key {sig_input.key_id} was retired at "
+                    f"{status.retired_at}, before this receipt was issued",
                 )
-        kty = entry.get("kty")
-        if kty == "OKP":
-            ok = Ed25519Verifier({sig_input.key_id: str(entry.get("x", ""))}).verify(
-                sig_input
+        elif status.state != "active":
+            return SignatureCheck(
+                valid=False,
+                reason=f"key {sig_input.key_id} has unsupported status {status.state}",
             )
-        elif kty == "EC":
-            ok = _verify_es256_coords(
-                str(entry.get("x", "")),
-                str(entry.get("y", "")),
-                sig_input.signature,
-                sig_input.message,
+        if entry.kty == "OKP" and isinstance(
+            entry.public_key, ed25519.Ed25519PublicKey
+        ):
+            if len(sig_input.signature) != 64:
+                ok = False
+            else:
+                try:
+                    entry.public_key.verify(sig_input.signature, sig_input.message)
+                    ok = True
+                except (InvalidSignature, ValueError):
+                    ok = False
+        elif entry.kty == "EC" and isinstance(
+            entry.public_key, ec.EllipticCurvePublicKey
+        ):
+            ok = _verify_es256_public_key(
+                entry.public_key, sig_input.signature, sig_input.message
             )
         else:
             ok = False
